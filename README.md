@@ -108,6 +108,11 @@ riftv/                   # Main Python package
   uart.py                # UART capture from firmware JSON-line streams
   classify.py            # Result classification: Masked, Critical, Crash, etc.
   analysis.py            # Physical memory analysis by tensor, operator, and offset
+  adaptive_campaign.py   # Opt-in adaptive lifecycle, provenance, and holdout
+  adaptive_protocol.py   # Dynamic UART groups, correlation, and reset recovery
+  adaptive_sfi.py        # Audited import and ranking of conventional SFI seeds
+  adaptive_search.py     # Beam search, random comparison, and checkpoints
+  targeted_metrics.py    # Directed ASR, preservation, and application coverage
 
 configs/                 # Example YAML configurations
   registerfi_example.yaml
@@ -115,6 +120,8 @@ configs/                 # Example YAML configurations
   hybrid_campaign.yaml
   multi_injection_memory_example.yaml
   multi_injection_register_example.yaml
+  registerfi_sfi_seed.yaml
+  registerfi_adaptive.yaml
 
 firmware/                # ESP32 firmware project
   src/
@@ -262,6 +269,7 @@ Each experiment is defined by a YAML file with the following sections:
 | `model` | Paths to the `.tflite` model and `.npz` subset |
 | `campaign` | Campaign type, fault duration, target operators, and model-specific options |
 | `sampling` | Stratified sampling method, confidence, margin, prior probability, seed, and grouping columns |
+| `adaptive` | Optional directed RegisterFI search; disabled by default |
 | `firmware` | Firmware source directory, PlatformIO platform, board, framework, and target |
 | `serial` | Serial port, baud rate, boot timeout, and transport mode |
 | `output` | Output directory and generated formats |
@@ -337,6 +345,172 @@ Tested examples:
 
 - `ESP32-C3 Super Mini` → *"USB Serial Device (COM17)"* → `transport: usb_serial_jtag`
 - `ESP32-C6 DevKitC WiFi ZigBee N4` → *"USB-Enhanced-SERIAL CH343 (COM18)"* → `transport: uart0`
+
+## Adaptive RegisterFI (opcional)
+
+O modo estatístico continua sendo o padrão: os YAMLs existentes e o comando
+`riftv configs/registerfi_example.yaml` mantêm o fluxo
+`prepare -> build -> flash -> run -> analyze`. Omitir `adaptive` ou definir
+`adaptive.enabled: false` mantém esse comportamento, incluindo MemoryFI, híbrido
+e grupos estáticos. O modo adaptativo é ativado apenas por `adaptive.enabled: true`
+em uma campanha `register`.
+
+O piloto adaptativo recebe grupos de um ou dois bits pela UART sem recompilar
+entre candidatos. O host confirma indivíduos descobertos em uma SFI convencional,
+expande um beam, compara com pares aleatórios por semente e enumeração de um
+domínio reduzido, congela os vencedores e permite avaliação posterior em holdout.
+O alvo padrão é a transição de classe `1 -> 8`; origem/alvo são configuráveis.
+
+### Execução no PowerShell
+
+Revise modelo, subconjunto, placa, porta e transporte nos dois YAMLs abaixo.
+Os exemplos usam ESP32-C6, `COM18` e ponte USB-UART (`uart0`); uma conexão USB
+nativa requer `usb_serial_jtag`. Use diretórios novos para experimentos novos.
+
+```powershell
+# 1. SFI estatística convencional, com falhas individuais e golden.
+riftv configs/registerfi_sfi_seed.yaml
+
+# 2. Auditar a origem e gerar ranking rastreável ao CSV (sem acessar a placa).
+riftv configs/registerfi_adaptive.yaml --step adaptive-audit
+
+# 3. Preparar, compilar e gravar UM binário com grupos dinâmicos.
+riftv configs/registerfi_adaptive.yaml --step prepare --step build --step flash
+
+# 4. Piloto: duas configurações distintas no mesmo binário, com ACK e bitmaps.
+# Use uma pasta separada da busca, para não confundir seus custos/checkpoints.
+riftv configs/registerfi_adaptive.yaml --step adaptive-pilot --run-dir runs/adaptive_pilot
+
+# 5. Busca, comparações e retomada (mesma configuração/firmware/dados).
+riftv configs/registerfi_adaptive.yaml --step adaptive-search
+riftv configs/registerfi_adaptive.yaml --step adaptive-search --run-dir runs/adaptive_register_1_to_8
+
+# 6. Holdout somente depois de congelar os grupos em best_group.json.
+riftv configs/registerfi_adaptive.yaml --step adaptive-evaluate --run-dir runs/adaptive_register_1_to_8
+```
+
+`riftv configs/registerfi_adaptive.yaml` faz auditoria obrigatória, preparação,
+build/flash e busca. O holdout é uma etapa explícita. A API Python oferece
+`Experiment.adaptive_audit()`, `adaptive_pilot()`, `adaptive_search()` e
+`adaptive_evaluate()`. `run()` em uma configuração adaptativa executa a busca.
+
+### Origem SFI e separação de dados
+
+`adaptive.initial_sfi_csv` aponta para `classified_results.csv` ou `results.csv`
+de uma campanha RegisterFI **individual**. O importador usa coordenadas reais,
+golden, status e evidência de injeção; `Critical` nunca é interpretado como uma
+transição dirigida. Os relatórios incluem linhas/fault IDs de origem, exclusões,
+contagens e ranking exploratório. `ra`, `sp` e `gp` são excluídos apenas do piloto.
+
+Para reaproveitar diretamente o experimento histórico citado, use
+`configs/registerfi_adaptive_historical.yaml`. Ele aponta para
+`analysis_runs/lenet5_registerfi_mnist_crash_until_1_20260513_064149/classified_results.csv`
+e para seu `run_manifest.json`, mantendo a campanha dirigida `1 -> 8`, o limite
+de grupos 1/2 e a conexão USB nativa no `COM3`.
+
+```powershell
+# somente auditoria/ranking, sem placa
+riftv configs/registerfi_adaptive_historical.yaml --step adaptive-audit
+
+# confirmação física dos candidatos históricos no firmware adaptativo já gravado
+riftv configs/registerfi_adaptive_historical.yaml --step adaptive-pilot --run-dir runs/historical_pilot_com3
+
+# busca completa; será liberada somente quando a origem tiver proveniência completa
+riftv configs/registerfi_adaptive_historical.yaml --step adaptive-search --run-dir runs/historical_search_com3
+```
+
+As novas campanhas arquivam YAML, hashes do modelo/subconjunto/CSV e os binários
+do build no diretório da execução. Uma origem de busca precisa desses artefatos
+e de hashes compatíveis em `run_manifest.json`. Não se exige que o binário SFI
+seja igual ao adaptativo: os indivíduos são reconfirmados no novo firmware.
+O hash retornado pelo protocolo identifica o ELF via `esp_app_get_description`;
+ele permanece igual entre grupos e integra a identidade do checkpoint.
+
+Os CSVs históricos em `analysis_runs` podem ser auditados e produzir um ranking,
+mas seus manifests atuais não têm hash do firmware. `adaptive-audit` registra
+essa lacuna em `sfi_source_manifest.json`; `adaptive-search` bloqueia a origem
+incompleta. Não preencha hashes retrospectivos por suposição: execute uma nova
+SFI ou recupere os artefatos originais verificáveis. `adaptive-pilot` permite
+testar coordenadas históricas auditáveis, conservando essa limitação no relatório.
+
+Antes do ranking, o host congela IDs de busca e holdout em `dataset_split.json`.
+Por padrão, usa divisão estratificada reproduzível com `seed` e
+`holdout_fraction`; é possível fornecer **ambas** as listas `search_image_ids` e
+`holdout_image_ids`. Somente IDs de busca entram no ranking e no score da busca.
+Todas as imagens já devem estar no mesmo NPZ/firmware. Um holdout exposto em
+análises anteriores não se torna independente por essa divisão: para avaliação
+final independente, prepare dados novos antes da campanha SFI. Após avaliar o
+holdout, a sessão não aceita novas etapas de otimização.
+
+### Métricas, orçamento e arquivos
+
+ASR integral considera somente imagens da classe de origem com golden correto;
+crashes, timeouts e grupos parcialmente aplicados contam como não sucessos.
+ASR condicional usa apenas inferências concluídas com aplicação completa. A
+preservação usa controles de outras classes com golden correto. Disponibilidade,
+cobertura de aplicação, status, contagens brutas e intervalos de Wilson descritivos
+acompanham os percentuais. Esses intervalos não justificam generalização após
+seleção adaptativa.
+
+`max_group_evaluations` limita cada método, incluindo os indivíduos confirmados.
+O mesmo cache de observações é compartilhado pelas comparações; as sementes
+aleatórias mudam a ordem de seleção, sem tratar imagens repetidas como novas
+observações independentes. O beam pode parar ao alcançar `target_asr` sob os
+limiares de disponibilidade/aplicação configurados. A enumeração reduzida ocorre
+com até 12 indivíduos; `exhaustive_complete` informa se o orçamento cobriu todo
+o domínio válido. Os custos da SFI inicial aparecem separadamente.
+O custo distingue grupos únicos medidos, avaliações lógicas de cada método,
+inferências despachadas, recuperações, tempo no host e `device_execution_us`
+dos jobs que devolveram resultado. O tempo de jobs que travaram e o aumento
+incremental de Flash/RAM entre builds exigem medição adicional na placa.
+
+Arquivos principais: `manifest.json`, `sfi_source_manifest.json`,
+`sfi_ranking.csv/json`, `protocol.jsonl`, `candidates.jsonl`,
+`observations.csv/jsonl`, `scores.csv`, `score_vs_evaluations.csv`,
+`checkpoint.json`, `comparison.json`, `best_group.json` e `holdout_report.json`.
+Interrupções retomam grupos confirmados pelo cache; uma avaliação incompleta
+é refeita com outro `evaluation_id`, preservando suas tentativas no log.
+
+### Protocolo e limites do piloto
+
+O build adaptativo acrescenta `FI_DYNAMIC_GROUP=1` e `MULTI_FI_MAX_COUNT=2`.
+`capabilities`, `set_group`, `run_dynamic` e `clear_group` usam JSONL com `seq`,
+grupo/imagem, `boot_id` e hash do firmware. O parser bounded rejeita entradas
+inválidas, duplicatas, linhas truncadas e payloads excessivos. Os grupos ficam
+em RAM estável; `set_group` só configura. Cada inferência inicializa o bitmap,
+e a ISR marca o membro quando aplica seu bit-flip. Máscaras `1` e `3` comprovam,
+respectivamente, aplicação de um indivíduo e de ambos os membros de um par.
+
+O piloto restringe pares ao mesmo operador, slot e número de slots. Após reset,
+o cliente refaz capabilities/golden/perfilamento e reenvia o grupo; a tentativa
+que falhou continua registrada como falha. Uma mudança no golden ou no binário
+interrompe a sessão. Uma recuperação impossível conserva o log e interrompe a
+busca, sem sintetizar sucessos.
+
+```powershell
+python -m pytest tests -q
+# O teste nativo do parser usa g++ e os fontes cJSON do ESP-IDF em cache,
+# ou IDF_PATH. É ignorado quando essas dependências não estão disponíveis.
+```
+
+A validação em mocks ou compilação não comprova aplicação física de bits.
+Execute o piloto na placa para verificar máscaras, recuperação e compatibilidade
+entre um indivíduo estático e o mesmo indivíduo dinâmico. Não há alegação de
+mínimo global de bits, garantia de ASR ou portabilidade HIL para ESP32-C3.
+
+Validação desta implementação: **42 testes aprovados e 11 ignorados**, incluindo
+parser C++ nativo; sintaxe RISC-V verificada nos modos memória, registradores
+estáticos e dinâmicos. O build adaptativo completo para ESP32-C6 foi concluído,
+incluindo linkedição, bootloader, partições, ELF e BIN. A imagem passou na
+verificação de checksum e hash do esptool. Foi usado um projeto isolado com
+dependências locais (PlatformIO espressif32 6.13.0, ESP-IDF 5.5.3, GCC 14.2.0,
+TFLM 1.3.5 e ESP-NN 1.2.1), compilando a aplicação e suas dependências.
+O builder usa arquivo de argumentos na geração do script de link para contornar
+o limite de comando do Windows; também encaminha os defaults ao CMake e aplica
+flash de 4MB e UART0 de 460800 baud conforme o YAML.
+Os artefatos e o relatório estão em `runs/_verification/complete_adaptive/`, e o
+pacote de gravação em `runs/_verification/adaptive_esp32c6_firmware.zip`.
+Nenhum teste físico foi realizado na ESP32.
 
 ## Result Classification
 

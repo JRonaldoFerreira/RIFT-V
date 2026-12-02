@@ -311,6 +311,14 @@ class Experiment:
         )
         print(f"[experiment] Installed {len(installed)} headers → {self.cfg.firmware_src_path}", file=sys.stderr)
 
+        from riftv.adaptive_sfi import sha256
+        if self.cfg.adaptive.enabled:
+            identity = ('#pragma once\n'
+                        f'#define FI_MODEL_SHA256 "{sha256(self.cfg.tflite_path)}"\n'
+                        f'#define FI_SUBSET_SHA256 "{sha256(self.cfg.subset_npz_path)}"\n')
+            (self.artifacts.headers_dir / "adaptive_identity.h").write_text(identity, encoding="utf-8")
+            (self.cfg.firmware_src_path / "adaptive_identity.h").write_text(identity, encoding="utf-8")
+
         # Write run manifest
         manifest = {
             "experiment": self.cfg.name,
@@ -319,6 +327,10 @@ class Experiment:
             "output_dir": str(self.out_dir),
             "tflite": str(self.cfg.tflite_path),
             "subset_npz": str(self.cfg.subset_npz_path),
+            "model_sha256": sha256(self.cfg.tflite_path),
+            "subset_sha256": sha256(self.cfg.subset_npz_path),
+            "adaptive_enabled": self.cfg.adaptive.enabled,
+            "multi_injection_enabled": bool(self.cfg.campaign.multi_injection and self.cfg.campaign.multi_injection.enabled),
             "sampling": {
                 "confidence": self.cfg.sampling.confidence,
                 "margin": self.cfg.sampling.margin,
@@ -326,6 +338,17 @@ class Experiment:
                 "seed": self.cfg.sampling.seed,
             },
         }
+        if self.cfg._config_path:
+            snapshot = self.out_dir / "config.yaml"
+            snapshot.write_bytes(self.cfg._config_path.read_bytes())
+        else:
+            from dataclasses import asdict
+            snapshot = self.out_dir / "config.json"
+            snapshot.write_text(json.dumps(asdict(self.cfg), default=str, indent=2), encoding="utf-8")
+        manifest["config_snapshot"] = str(snapshot)
+        manifest["config_sha256"] = sha256(snapshot)
+        from dataclasses import asdict
+        manifest["resolved_config"] = json.loads(json.dumps(asdict(self.cfg), default=str))
         manifest_path = self.out_dir / "run_manifest.json"
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         print(f"[experiment] Manifest → {manifest_path}", file=sys.stderr)
@@ -347,7 +370,31 @@ class Experiment:
         ctype = self.cfg.campaign.type
         print(f"[experiment] Building firmware (env={ctype})...", file=sys.stderr)
         pio_builder.build(self.cfg, ctype, verbose=verbose)
+        self._record_build()
         print("[experiment] Build succeeded.", file=sys.stderr)
+
+    def _record_build(self) -> None:
+        """Persist actual artifacts, never synthesize hashes for historical runs."""
+        from riftv.adaptive_sfi import sha256
+        manifest_path = self.out_dir / "run_manifest.json"
+        if not manifest_path.exists():
+            return
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        build_dir = self.cfg.firmware_src_path.parent / ".pio" / "build" / pio_builder._pio_env_name(self.cfg.campaign.type)
+        binary = build_dir / "firmware.bin"
+        archived_binary = self.out_dir / "firmware.bin"
+        has_results = any((self.out_dir / name).exists() for name in ("results.csv", "results.jsonl", "classified_results.csv"))
+        if has_results and binary.exists() and (not archived_binary.exists() or sha256(binary) != sha256(archived_binary)):
+            raise ValueError("Existing results cannot be attributed to this build. Use a new output directory for a new SFI campaign.")
+        for name, key in (("firmware.bin", "firmware_sha256"), ("firmware.elf", "firmware_file_elf_sha256")):
+            path = build_dir / name
+            if path.exists():
+                import shutil
+                archived = self.out_dir / name
+                shutil.copy2(path, archived)
+                manifest[key] = sha256(archived)
+                manifest[key + "_path"] = str(archived.resolve())
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     # ------------------------------------------------------------------ #
     # Step 3: FLASH
@@ -362,6 +409,7 @@ class Experiment:
         port = upload_port or self.cfg.serial.port
         print(f"[experiment] Flashing via {port} (env={ctype})...", file=sys.stderr)
         pio_builder.flash(self.cfg, ctype, upload_port=port, verbose=verbose)
+        self._record_build()
         print("[experiment] Flash succeeded.", file=sys.stderr)
 
     # ------------------------------------------------------------------ #
@@ -369,7 +417,9 @@ class Experiment:
     # ------------------------------------------------------------------ #
 
     def run(self, stop_after: Optional[int] = None) -> Path:
-        """Capture campaign results via UART. Returns the CSV path."""
+        """Capture statistical results (CSV), or run the opt-in adaptive search (JSON)."""
+        if self.cfg.adaptive.enabled:
+            return self.adaptive_search()
         import numpy as np
         import pandas as pd
 
@@ -409,7 +459,29 @@ class Experiment:
             groups_csv=groups_csv,
         )
         print(f"[experiment] Capture complete → {csv}", file=sys.stderr)
+        manifest_path = self.out_dir / "run_manifest.json"
+        if manifest_path.exists() and csv.exists():
+            from riftv.adaptive_sfi import sha256
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["results_sha256"] = sha256(csv)
+            manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         return csv
+
+    def adaptive_audit(self) -> Path:
+        from riftv.adaptive_campaign import AdaptiveCampaign
+        return AdaptiveCampaign(self.cfg, self.out_dir).audit()
+
+    def adaptive_pilot(self) -> Path:
+        from riftv.adaptive_campaign import AdaptiveCampaign
+        return AdaptiveCampaign(self.cfg, self.out_dir).search(pilot=True)
+
+    def adaptive_search(self) -> Path:
+        from riftv.adaptive_campaign import AdaptiveCampaign
+        return AdaptiveCampaign(self.cfg, self.out_dir).search()
+
+    def adaptive_evaluate(self) -> Path:
+        from riftv.adaptive_campaign import AdaptiveCampaign
+        return AdaptiveCampaign(self.cfg, self.out_dir).evaluate()
 
     # ------------------------------------------------------------------ #
     # Step 4b: REBUILD-CSV — regenerate results.csv from JSONL
@@ -463,6 +535,13 @@ class Experiment:
         classified_csv = self.out_dir / "classified_results.csv"
         print(f"[experiment] Classifying {results_csv}...", file=sys.stderr)
         classify_results(results_csv, classified_csv)
+        manifest_path = self.out_dir / "run_manifest.json"
+        if manifest_path.exists():
+            from riftv.adaptive_sfi import sha256
+
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["classified_results_sha256"] = sha256(classified_csv)
+            manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         print(f"[experiment] Classified → {classified_csv}", file=sys.stderr)
         return classified_csv
 
@@ -712,7 +791,14 @@ class Experiment:
 
         Returns the path to the classified results CSV.
         For hybrid campaigns, returns a dict mapping sub-campaign name to CSV path.
+        Adaptive campaigns return best_group.json; holdout is evaluated explicitly.
         """
+        if self.cfg.adaptive.enabled:
+            # Fail before build/flash if the required initial SFI is unauditable.
+            from riftv.adaptive_campaign import AdaptiveCampaign
+            from riftv.adaptive_sfi import import_sfi
+            campaign = AdaptiveCampaign(self.cfg, self.out_dir)
+            import_sfi(self.cfg, self.out_dir, campaign.split, strict=True)
         self.prepare()
 
         if self.cfg.campaign.type == "hybrid":
@@ -727,6 +813,8 @@ class Experiment:
         if not skip_flash:
             self.flash(verbose=verbose)
 
+        if self.cfg.adaptive.enabled:
+            return self.adaptive_search()
         self.run(stop_after=stop_after)
         return self.analyze()
 

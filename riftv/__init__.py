@@ -6,8 +6,11 @@ reliability on RISC-V microcontrollers.
 
 __version__ = "0.2.0"
 
-from riftv.config import ExperimentConfig, load_config
+from riftv.config import AdaptiveConfig, ExperimentConfig, load_config
 from riftv.experiment import Experiment
+from riftv.adaptive_campaign import AdaptiveCampaign
+from riftv.adaptive_search import RegisterFault
+from riftv.targeted_metrics import targeted_metrics
 from riftv.model_utils import quantize_model, prepare_test_subset
 from riftv.analysis import (
     CampaignData,
@@ -37,6 +40,10 @@ __all__ = [
     "ExperimentConfig",
     "Experiment",
     "load_config",
+    "AdaptiveConfig",
+    "AdaptiveCampaign",
+    "RegisterFault",
+    "targeted_metrics",
     # Model utilities
     "quantize_model",
     "prepare_test_subset",

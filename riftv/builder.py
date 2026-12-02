@@ -44,6 +44,7 @@ def _find_project_dir(cfg: ExperimentConfig) -> Path:
 def _context_fingerprint(cfg: ExperimentConfig, pio_env: str) -> str:
     """Return a short hash of board+flash_size+env+defaults to detect changes."""
     blob = json.dumps({
+        "builder_schema": 3,  # Apply SDK defaults and configurable UART baud.
         "board": cfg.firmware.board,
         "platform": cfg.firmware.platform,
         "framework": cfg.firmware.framework,
@@ -54,6 +55,9 @@ def _context_fingerprint(cfg: ExperimentConfig, pio_env: str) -> str:
         "tensor_arena_size_kb": cfg.firmware.tensor_arena_size_kb,
         "serial_transport": cfg.serial.transport,
         "pio_env": pio_env,
+        "adaptive_enabled": cfg.adaptive.enabled,
+        "extra_build_flags": cfg.firmware.extra_build_flags,
+        "fault_duration": cfg.campaign.fault_duration,
     }, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
 
@@ -154,6 +158,9 @@ def _generate_ini(
 
     flags: List[str] = ["-DTF_LITE_STATIC_MEMORY"]
     flags.extend(cfg.firmware.extra_build_flags)
+    if cfg.adaptive.enabled:
+        cfg.adaptive.validate(cfg.campaign)
+        flags.extend(["-DFI_DYNAMIC_GROUP=1", "-DMULTI_FI_MAX_COUNT=2"])
     if cfg.campaign.fault_duration == "transient":
         flags.append("-DFI_FAULT_TRANSIENT=1")
 
@@ -216,6 +223,9 @@ def _generate_ini(
         f"build_flags =",
         f"    {flags_str}",
     ]
+    if os.name == "nt":
+        post_script = Path(__file__).with_name("pio_windows_ldgen.py").resolve().as_posix()
+        lines.append(f"extra_scripts = post:{post_script}")
 
     # flash_size override
     if cfg.firmware.flash_size:
@@ -227,7 +237,10 @@ def _generate_ini(
 
     # sdkconfig_defaults chain
     if sdk_defaults:
-        lines.append(f"board_build.sdkconfig_defaults = {';'.join(sdk_defaults)}")
+        # PlatformIO's ESP-IDF builder reads build.cmake_extra_args; it does
+        # not forward a build.sdkconfig_defaults board option to CMake.
+        defaults_arg = ";".join(Path(p).as_posix() for p in sdk_defaults)
+        lines.append(f'board_build.cmake_extra_args = -DSDKCONFIG_DEFAULTS="{defaults_arg}"')
 
     ini_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return ini_path
@@ -251,6 +264,10 @@ def _generate_sdkconfig_runtime(
     if cfg.serial.transport == "usb_serial_jtag":
         content_lines.append("CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y")
     else:
+        # ESP-IDF keeps a hidden, fixed 115200 baud under UART_DEFAULT.
+        # Select custom UART0 so the YAML baud setting is configurable.
+        content_lines.append("CONFIG_ESP_CONSOLE_UART_CUSTOM=y")
+        content_lines.append("CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_0=y")
         content_lines.append(f"CONFIG_ESP_CONSOLE_UART_BAUDRATE={cfg.firmware.monitor_speed}")
     if cfg.firmware.flash_size:
         content_lines.append(f"CONFIG_ESPTOOLPY_FLASHSIZE=\"{cfg.firmware.flash_size}\"")

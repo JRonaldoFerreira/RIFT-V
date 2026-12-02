@@ -1,0 +1,233 @@
+"""Auditable import of conventional single-fault RegisterFI observations."""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from riftv.adaptive_search import RegisterFault, selection_key
+from riftv.config import ExperimentConfig
+from riftv.population import ModelIntrospector, RISCV_REGISTERS
+from riftv.targeted_metrics import full_application, targeted_metrics, truth
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for block in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def labels_from_subset(path: Path) -> np.ndarray:
+    with np.load(path, allow_pickle=False) as data:
+        for key in ("labels", "y_test", "y"):
+            if key in data:
+                labels = np.asarray(data[key])
+                if labels.ndim != 1:
+                    raise ValueError("Adaptive mode requires a one-dimensional label array.")
+                return labels.astype(int)
+    raise ValueError("Subset has no labels/y_test/y array.")
+
+
+def split_images(cfg: ExperimentConfig) -> dict:
+    a = cfg.adaptive
+    labels = labels_from_subset(cfg.subset_npz_path)
+    if a.search_image_ids:
+        search, holdout = a.search_image_ids, a.holdout_image_ids
+    else:
+        rng = np.random.default_rng(a.seed)
+        search, holdout = [], []
+        for label in sorted(set(labels.tolist())):
+            ids = np.flatnonzero(labels == label).tolist()
+            rng.shuffle(ids)
+            if len(ids) < 2:
+                raise ValueError("Each class needs >=2 images for a stratified search/holdout split.")
+            n = min(len(ids) - 1, max(1, round(len(ids) * a.holdout_fraction)))
+            holdout.extend(ids[:n])
+            search.extend(ids[n:])
+    for ids in (search, holdout):
+        if not ids or min(ids) < 0 or max(ids) >= len(labels):
+            raise ValueError("Adaptive image ID is outside the compiled NPZ subset.")
+        selected = labels[ids]
+        if not np.any(selected == a.source_class) or not np.any(selected != a.source_class):
+            raise ValueError("Both splits need source images and other-class controls.")
+    if set(search) & set(holdout):
+        raise ValueError("Search and holdout overlap.")
+    return {"search": sorted(search), "holdout": sorted(holdout),
+            "subset_sha256": sha256(cfg.subset_npz_path)}
+
+
+def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True) -> list[RegisterFault]:
+    a = cfg.adaptive
+    if not a.initial_sfi_csv:
+        raise ValueError("Set adaptive.initial_sfi_csv to an audited conventional RegisterFI run first.")
+    path = cfg.resolve_path(a.initial_sfi_csv)
+    if not path.is_file():
+        raise FileNotFoundError(f"Initial SFI CSV absent: {path}. Run the conventional YAML campaign first.")
+    manifest_path = (cfg.resolve_path(a.initial_sfi_manifest) if a.initial_sfi_manifest
+                     else path.parent / "run_manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    if manifest.get("adaptive_enabled") or manifest.get("multi_injection_enabled"):
+        raise ValueError("Initial SFI must come from a conventional single-fault campaign.")
+    blockers = []
+    expected = {"model_sha256": sha256(cfg.tflite_path), "subset_sha256": sha256(cfg.subset_npz_path),
+                "fault_duration": cfg.campaign.fault_duration, "campaign_type": "register"}
+    for key, value in expected.items():
+        if key not in manifest:
+            blockers.append(f"Missing source manifest field: {key}")
+        elif manifest[key] != value:
+            raise ValueError(f"SFI provenance mismatch: {key}. Do not mix builds, model, data or fault duration.")
+    for key in ("firmware_sha256", "config_sha256"):
+        value = manifest.get(key, "")
+        if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+            blockers.append(f"Missing/invalid source {key}")
+    for key, names in (("firmware_sha256", ["firmware.bin"]), ("config_sha256", ["config.yaml", "config.json"])):
+        artifact = next((path.parent / name for name in names if (path.parent / name).is_file()), None)
+        if artifact is None:
+            blockers.append(f"Source artifact absent: {' or '.join(names)}")
+        elif manifest.get(key) and sha256(artifact) != manifest[key]:
+            raise ValueError(f"Source artifact hash mismatch: {artifact.name}")
+    if "seed" not in manifest.get("sampling", {}):
+        blockers.append("Missing source sampling.seed")
+    csv_hash = sha256(path)
+    hash_key = "classified_results_sha256" if path.name == "classified_results.csv" else "results_sha256"
+    if manifest.get(hash_key) is None:
+        blockers.append(f"Missing source {hash_key}")
+    elif manifest[hash_key] != csv_hash:
+        raise ValueError("SFI CSV hash disagrees with its manifest.")
+    df = pd.read_csv(path, low_memory=False)
+    required = {"image_id", "fault_id", "pred_class", "status", "injection_status", "fault_model"}
+    if not required <= set(df):
+        raise ValueError(f"SFI CSV is missing columns: {sorted(required - set(df))}")
+    golden = {}
+    golden_conflicts = set()
+    # Independent golden phase is preferred. Classified CSVs also carry the
+    # reference joined by classify_results; contradictory references are rejected.
+    if "phase" in df:
+        for row in df[df.phase == "golden"].to_dict("records"):
+            if row.get("status") == "ok":
+                image, pred = int(row["image_id"]), int(row["pred_class"])
+                if image in golden and golden[image] != pred:
+                    golden_conflicts.add(image)
+                golden[image] = pred
+    faults = df[(df.fault_model == "register") & (df.fault_id >= 0)].copy()
+    if "mode" in faults and (faults["mode"].dropna() != "fault").any():
+        raise ValueError("Initial SFI must contain individual faults, not precomputed groups.")
+    # Resolve golden references before processing crashes with missing echoes,
+    # independently of CSV order. Never silently select one conflicting value.
+    for row in faults.to_dict("records"):
+        if pd.isna(row["image_id"]) or int(row["image_id"]) not in split["search"]:
+            continue
+        image = int(row["image_id"])
+        for name in ("golden_pred_class_ref", "golden_pred_class"):
+            value = row.get(name)
+            if value is not None and pd.notna(value) and value >= 0:
+                if image in golden and golden[image] != int(value):
+                    golden_conflicts.add(image)
+                golden[image] = int(value)
+    if golden_conflicts:
+        blockers.append(f"Contradictory golden for image IDs: {sorted(golden_conflicts)}")
+    # Recover coordinates from selected_register_faults.csv when necessary.
+    selected_path = path.parent / "selected_register_faults.csv"
+    selected = {}
+    if selected_path.exists():
+        selected = {int(r["fault_id"]): r for r in pd.read_csv(selected_path).to_dict("records")}
+    labels = labels_from_subset(cfg.subset_npz_path)
+    op_domain = {op.op_index for op in ModelIntrospector(cfg.tflite_path).collect_operators()
+                 if op.op_name in cfg.campaign.register.target_ops}
+    allowed_regs = {r[0] for r in RISCV_REGISTERS if cfg.campaign.register.registers == "all"
+                    or r[1] in cfg.campaign.register.registers}
+    allowed_bits = cfg.campaign.register.bits
+    grouped, source_ids, exclusions = {}, {}, {}
+    counts = {"rows_total": len(df), "fault_rows": len(faults), "ranking_rows": 0,
+              "holdout_or_unused_rows": 0, "invalid_rows": 0, "inferred_rows": 0,
+              "golden_ineligible_rows": 0}
+    counts["source_dispatched_rows"] = sum(not truth(r.get("inferred", False)) for r in faults.to_dict("records"))
+    for index, row in zip(faults.index, faults.to_dict("records")):
+        try:
+            image = int(row["image_id"])
+            if not 0 <= image < len(labels):
+                raise ValueError("image outside subset")
+            if image not in split["search"]:
+                counts["holdout_or_unused_rows"] += 1
+                continue
+            if image in golden_conflicts:
+                raise ValueError("contradictory golden")
+            label = row.get("label")
+            if pd.notna(label) and int(label) != int(labels[image]):
+                raise ValueError("CSV label disagrees with the hashed NPZ")
+            refs = [int(v) for v in (row.get("golden_pred_class_ref"), row.get("golden_pred_class"))
+                    if v is not None and pd.notna(v)]
+            if image in golden:
+                refs.append(golden[image])
+            if not refs:
+                raise ValueError("golden absent")
+            if len(set(refs)) != 1:
+                raise ValueError("contradictory golden")
+            golden[image] = refs[0]
+            fid = int(row["fault_id"])
+            sel = selected.get(fid, {})
+            def coord(name, fallback=None):
+                value = row.get(name)
+                if value is None or pd.isna(value):
+                    value = sel.get(fallback or name)
+                value_f = float(value)
+                if not value_f.is_integer():
+                    raise ValueError("non-integer coordinate")
+                return int(value_f)
+            fault = RegisterFault(coord("operator_index", "op_index"), coord("time_slot_index"),
+                                  coord("time_slot_count"), coord("register_id"), coord("bit_index"))
+            for column, value in (("op_index", fault.op), ("time_slot_index", fault.slot),
+                                  ("time_slot_count", fault.slots), ("register_id", fault.reg), ("bit_index", fault.bit)):
+                if column in sel and pd.notna(sel[column]) and float(sel[column]) != value:
+                    raise ValueError("CSV coordinates disagree with selected_register_faults.csv")
+            if fault.op not in op_domain or fault.reg not in allowed_regs or (
+                allowed_bits != "all" and fault.bit not in allowed_bits
+            ) or fault.slots != cfg.campaign.register.slot_count:
+                raise ValueError("outside configured adaptive domain")
+            inferred = truth(row.get("inferred", False))
+            counts["golden_ineligible_rows"] += int(labels[image]) != refs[0]
+            counts["inferred_rows"] += inferred
+            clean = {**row, "label": int(labels[image]), "golden_pred_class_ref": refs[0],
+                     "dispatched": not inferred}
+            grouped.setdefault(fault, []).append(clean)
+            source_ids.setdefault(fault, []).append({"csv_line": int(index) + 2, "fault_id": fid,
+                                                     "image_id": image})
+            counts["ranking_rows"] += 1
+        except (ValueError, TypeError, OverflowError) as exc:
+            reason = str(exc)
+            counts["invalid_rows"] += 1
+            exclusions[reason] = exclusions.get(reason, 0) + 1
+    ranking = []
+    for fault, rows in grouped.items():
+        metrics = targeted_metrics(rows, a.source_class, a.target_class, 1)
+        # Discovery requires measured injection evidence on an eligible source;
+        # crashes and inferred attempts still penalize the metrics of retained seeds.
+        proven = any(r["label"] == a.source_class == r["golden_pred_class_ref"]
+                     and r["status"] == "ok" and r["dispatched"] and full_application(r, 1) for r in rows)
+        if proven:
+            ranking.append({**metrics, "group_size": 1, "fault": asdict(fault),
+                            "source_rows": source_ids[fault]})
+    ranking.sort(key=lambda r: (tuple(-v for v in selection_key(r, a)), json.dumps(r["fault"], sort_keys=True)))
+    if not ranking:
+        blockers.append("No eligible source-class individual with proven injection and audited golden")
+    report = {"source_csv": str(path), "source_csv_sha256": csv_hash,
+              "source_manifest": manifest, "source_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None,
+              "golden_policy": "golden prediction equals NPZ label; search IDs only; full measured injection",
+              "counts": counts, "exclusions": exclusions, "search_ready": not blockers,
+              "blockers": blockers, "ranking_is_exploratory": True,
+              "retained_seeds": len(ranking[:a.candidate_pool_size])}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "sfi_source_manifest.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (output_dir / "sfi_ranking.json").write_text(json.dumps(ranking, indent=2, allow_nan=False), encoding="utf-8")
+    pd.DataFrame([{**r["fault"], **{k: v for k, v in r.items() if k not in ("fault", "source_rows")}}
+                  for r in ranking]).to_csv(output_dir / "sfi_ranking.csv", index=False)
+    if strict and blockers:
+        raise ValueError("Initial SFI audit blocks adaptive search: " + "; ".join(blockers)
+                         + ". See sfi_source_manifest.json; run/audit a conventional SFI campaign first.")
+    return [RegisterFault(**r["fault"]) for r in ranking[:a.candidate_pool_size]]

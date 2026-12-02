@@ -12,6 +12,7 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -44,6 +45,19 @@
 #include "tensorflow/lite/schema/schema_generated.h"
 
 #include "resolver_ops.h"
+
+#if defined(FI_DYNAMIC_GROUP)
+#include "adaptive_protocol.h"
+#include "adaptive_identity.h"
+#include "esp_app_desc.h"
+#include "esp_random.h"
+static uint32_t g_dynamic_boot_id;
+static char g_dynamic_firmware_hash[65];
+static register_fault_t g_dynamic_pool[kDynamicMaxFaults];
+static uint16_t g_dynamic_indices[kDynamicMaxFaults] = {0, 1};
+static uint8_t g_dynamic_count = 0;
+static int32_t g_dynamic_group_id = -1;
+#endif
 
 
 namespace {
@@ -86,13 +100,19 @@ static memory_fi_context_t g_memory_fi_ctx;
 #define FI_PROTOCOL_BAUD 460800
 #endif
 
+#if defined(FI_DYNAMIC_GROUP)
+constexpr size_t kProtocolCommandBytes = kDynamicLineBytes;
+#else
+constexpr size_t kProtocolCommandBytes = 256;
+#endif
+
 static char g_proto_buf[2048];
 
 static void protocol_init_uart(void) {
 #if defined(FI_TRANSPORT_USB_SERIAL_JTAG)
   usb_serial_jtag_driver_config_t usb_cfg = {
       .tx_buffer_size = 2048,
-      .rx_buffer_size = 256,
+      .rx_buffer_size = kProtocolCommandBytes,
   };
   ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb_cfg));
 #else
@@ -105,7 +125,7 @@ static void protocol_init_uart(void) {
       .source_clk = UART_SCLK_DEFAULT,
   };
   ESP_ERROR_CHECK(uart_param_config(UART_NUM_0, &ucfg));
-  ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 256, 2048, 0, NULL, 0));
+  ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, kProtocolCommandBytes, 2048, 0, NULL, 0));
 #endif
 }
 
@@ -115,6 +135,7 @@ static void proto_printf(const char *fmt, ...) {
   int n = vsnprintf(g_proto_buf, sizeof(g_proto_buf), fmt, ap);
   va_end(ap);
   if (n > 0) {
+    if (n >= static_cast<int>(sizeof(g_proto_buf))) n = sizeof(g_proto_buf) - 1;
 #if defined(FI_TRANSPORT_USB_SERIAL_JTAG)
     usb_serial_jtag_write_bytes(g_proto_buf, n, pdMS_TO_TICKS(1000));
 #else
@@ -282,7 +303,13 @@ InferenceSummary run_inference(tflite::MicroInterpreter* interpreter,
 extern "C" {
 
 void protocol_send_boot(void) {
+#if defined(FI_DYNAMIC_GROUP)
+  proto_printf("{\"event\":\"boot\",\"status\":\"ready\",\"boot_id\":%lu,"
+               "\"firmware_hash\":\"%s\",\"protocol_version\":1}\n",
+               static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+#else
   proto_printf("{\"event\":\"boot\",\"status\":\"ready\"}\n");
+#endif
 }
 
 
@@ -370,7 +397,7 @@ void protocol_send_fault_result(int32_t fault_id,
 }
 #endif
 
-#if defined(MULTI_FI_MAX_COUNT)
+#if defined(MULTI_FI_MAX_COUNT) && !defined(FI_DYNAMIC_GROUP)
 #if defined(FI_CAMPAIGN_REGISTER)
 void protocol_send_multi_fault_result_register(
     int32_t group_id,
@@ -628,14 +655,35 @@ static FiCommandData parse_command(const char* line) {
 
 static int protocol_read_line(char* buf, size_t bufsize) {
   size_t len = 0;
+  bool overflow = false;
   while (true) {
     uint8_t byte = 0;
     int n = proto_read_byte(&byte, pdMS_TO_TICKS(1000));
     if (n <= 0) {
+      // A truncated command cannot join a later command after an idle gap.
+      if (len || overflow) {
+        len = 0;
+        overflow = false;
+#if defined(FI_DYNAMIC_GROUP)
+        g_dynamic_count = 0;
+        g_dynamic_group_id = -1;
+        register_fi_clear_group(&g_register_fi_ctx);
+#endif
+        proto_printf("{\"event\":\"error\",\"seq\":-1,\"msg\":\"truncated_line\"}\n");
+      }
       if (len == 0) protocol_send_boot();
       continue;
     }
     if (byte == '\n' || byte == '\r') {
+      if (overflow) {
+#if defined(FI_DYNAMIC_GROUP)
+        g_dynamic_count = 0;
+        g_dynamic_group_id = -1;
+        register_fi_clear_group(&g_register_fi_ctx);
+#endif
+        proto_printf("{\"event\":\"error\",\"seq\":-1,\"msg\":\"line_too_large\"}\n");
+        return -1;
+      }
       if (len > 0) {
         buf[len] = '\0';
         return static_cast<int>(len);
@@ -644,12 +692,21 @@ static int protocol_read_line(char* buf, size_t bufsize) {
     }
     if (len < bufsize - 1) {
       buf[len++] = static_cast<char>(byte);
+    } else {
+      overflow = true;
     }
   }
 }
 
 extern "C" void app_main(void) {
   protocol_init_uart();
+#if defined(FI_DYNAMIC_GROUP)
+  g_dynamic_boot_id = esp_random();
+  if (!g_dynamic_boot_id) g_dynamic_boot_id = 1;
+  const esp_app_desc_t* app_desc = esp_app_get_description();
+  for (size_t i = 0; i < 32; ++i)
+    snprintf(&g_dynamic_firmware_hash[2 * i], 3, "%02x", app_desc->app_elf_sha256[i]);
+#endif
   setvbuf(stdout, NULL, _IOLBF, 256);
   fi_cycles_init();
   vTaskDelay(pdMS_TO_TICKS(1500));
@@ -750,15 +807,141 @@ extern "C" void app_main(void) {
 #endif
 
   // ---- Command loop — host drives the campaign ----
-  char cmd_buf[256];
+  char cmd_buf[kProtocolCommandBytes];
   while (true) {
     const int cmd_len = protocol_read_line(cmd_buf, sizeof(cmd_buf));
     if (cmd_len <= 0) continue;
 
+#if defined(FI_DYNAMIC_GROUP)
+    uint32_t allowed_op_mask = 0;
+    for (uint32_t i = 0; i < g_register_op_names_count; ++i)
+      if (g_register_op_names[i].op_index < 32)
+        allowed_op_mask |= 1u << g_register_op_names[i].op_index;
+    const DynamicRequest dynamic = parse_dynamic_request(cmd_buf, allowed_op_mask);
+    if (dynamic.command == DynamicCommand::Invalid) {
+      // Rejection invalidates the preceding configuration, never silently reuses it.
+      g_dynamic_count = 0;
+      g_dynamic_group_id = -1;
+      register_fi_clear_group(&g_register_fi_ctx);
+      proto_printf("{\"event\":\"error\",\"seq\":%ld,\"group_id\":%ld,\"msg\":\"%s\","
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n",
+                   static_cast<long>(dynamic.seq), static_cast<long>(dynamic.group_id),
+                   dynamic.error, static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+      continue;
+    }
+    if (dynamic.command == DynamicCommand::Capabilities) {
+      proto_printf("{\"event\":\"capabilities\",\"seq\":%ld,\"protocol_version\":1,"
+                   "\"dynamic_group\":true,\"max_faults\":2,\"image_count\":%lu,"
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
+                   "\"subset_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
+                   static_cast<long>(dynamic.seq), static_cast<unsigned long>(kNumCampaignImages),
+                   static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash,
+                   FI_MODEL_SHA256, FI_SUBSET_SHA256,
+#if defined(FI_FAULT_TRANSIENT)
+                   "transient",
+#else
+                   "permanent",
+#endif
+                   static_cast<unsigned long>(allowed_op_mask));
+      continue;
+    }
+    if (dynamic.command == DynamicCommand::Clear) {
+      g_dynamic_count = 0;
+      g_dynamic_group_id = -1;
+      register_fi_clear_group(&g_register_fi_ctx);
+      proto_printf("{\"event\":\"clear_ack\",\"seq\":%ld,\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n",
+                   static_cast<long>(dynamic.seq), static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+      continue;
+    }
+    if (dynamic.command == DynamicCommand::SetGroup) {
+      register_fi_clear_group(&g_register_fi_ctx);
+      g_dynamic_count = dynamic.count;
+      g_dynamic_group_id = dynamic.group_id;
+      for (uint8_t i = 0; i < dynamic.count; ++i) {
+        const DynamicFault& f = dynamic.faults[i];
+        g_dynamic_pool[i] = {static_cast<int32_t>(i), static_cast<uint32_t>(f.op),
+                            static_cast<uint8_t>(f.slot), static_cast<uint8_t>(f.slots),
+                            static_cast<uint8_t>(f.reg), static_cast<uint8_t>(f.bit)};
+      }
+      proto_printf("{\"event\":\"group_ack\",\"seq\":%ld,\"group_id\":%ld,\"accepted\":true,"
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n", static_cast<long>(dynamic.seq),
+                   static_cast<long>(dynamic.group_id), static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+      continue;
+    }
+    if (dynamic.command == DynamicCommand::Run) {
+      const int32_t img = dynamic.image_id;
+      if (!golden_done || !g_dynamic_count || dynamic.group_id != g_dynamic_group_id ||
+          img < 0 || static_cast<uint32_t>(img) >= kNumCampaignImages) {
+        proto_printf("{\"event\":\"error\",\"seq\":%ld,\"msg\":\"dynamic_not_ready_or_invalid_image\"}\n",
+                     static_cast<long>(dynamic.seq));
+        continue;
+      }
+      if (!wdt_active) {
+        const esp_task_wdt_config_t twdt_cfg = {.timeout_ms = 30000, .idle_core_mask = 0, .trigger_panic = true};
+        esp_task_wdt_reconfigure(&twdt_cfg);
+        wdt_active = true;
+      }
+      esp_task_wdt_add(NULL);
+      esp_task_wdt_reset();
+      InferenceSummary summary{};
+      summary.pred_class = -1;
+      summary.injection_status = "alloc_failed";
+      g_register_fi_ctx.applied_mask = 0;
+      const int64_t dynamic_start_us = esp_timer_get_time();
+      // A fresh interpreter prevents a faulted invocation from polluting the next job.
+      {
+        tflite::MicroInterpreter fi_interp(model, resolver, g_tensor_arena, g_tensor_arena_size);
+        if (fi_interp.AllocateTensors() == kTfLiteOk) {
+          register_fi_set_group(&g_register_fi_ctx, g_dynamic_pool, g_dynamic_indices, g_dynamic_count);
+          summary = run_inference(&fi_interp, &g_mnist_images[img * image_size], image_size, -1);
+        }
+      }
+      const uint32_t applied_mask = g_register_fi_ctx.applied_mask;
+      register_fi_clear_group(&g_register_fi_ctx);
+      const uint64_t dynamic_execution_us = static_cast<uint64_t>(esp_timer_get_time() - dynamic_start_us);
+      esp_task_wdt_reset();
+      esp_task_wdt_delete(NULL);  // Idle protocol/golden waits cannot trip the job watchdog.
+      wdt_active = false;
+      const uint32_t expected_mask = (1u << g_dynamic_count) - 1u;
+      const char* injection = applied_mask == expected_mask ? "injected" :
+          (applied_mask ? "partial" : summary.injection_status);
+      proto_printf("{\"event\":\"result\",\"phase\":\"fault\",\"mode\":\"dynamic\",\"fault_model\":\"register\","
+                   "\"seq\":%ld,\"group_id\":%ld,\"image_id\":%ld,\"label\":%ld,\"pred_class\":%d,"
+                   "\"top1_prob\":%.6f,\"golden_pred_class\":%ld,\"status\":\"%s\",\"injection_status\":\"%s\","
+                   "\"applied_mask\":%lu,\"applied_count\":%u,\"fault_count\":%u,\"device_execution_us\":%llu,"
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n",
+                   static_cast<long>(dynamic.seq), static_cast<long>(g_dynamic_group_id), static_cast<long>(img),
+                   static_cast<long>(g_mnist_labels[img]), summary.pred_class, summary.top1_prob,
+                   static_cast<long>(golden_pred_class[img]), summary.ok ? "ok" : "invoke_failed", injection,
+                   static_cast<unsigned long>(applied_mask), static_cast<unsigned>(__builtin_popcount(applied_mask)),
+                   g_dynamic_count, static_cast<unsigned long long>(dynamic_execution_us),
+                   static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+      proto_printf("{\"event\":\"job_ack\",\"seq\":%ld,\"group_id\":%ld,\"image_id\":%ld,"
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n", static_cast<long>(dynamic.seq),
+                   static_cast<long>(g_dynamic_group_id), static_cast<long>(img),
+                   static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+      continue;
+    }
+    // Golden and legacy commands must never inherit an armed runtime group.
+    register_fi_clear_group(&g_register_fi_ctx);
+    g_dynamic_count = 0;
+    g_dynamic_group_id = -1;
+#endif
     const FiCommandData cmd = parse_command(cmd_buf);
 
     // ---- run_golden: batch golden phase (no fault injection, safe) ----
     if (cmd.type == FI_CMD_RUN_GOLDEN) {
+#if defined(FI_DYNAMIC_GROUP)
+      if (wdt_active) {
+        esp_task_wdt_delete(NULL);
+        wdt_active = false;
+      }
+      tflite::MicroInterpreter golden_interp(model, resolver, g_tensor_arena, g_tensor_arena_size);
+      if (golden_interp.AllocateTensors() != kTfLiteOk) {
+        proto_printf("{\"event\":\"error\",\"msg\":\"golden_alloc_failed\"}\n");
+        continue;
+      }
+#endif
       ESP_LOGI(kTag, "Running golden phase (%lu images)...",
                static_cast<unsigned long>(kNumCampaignImages));
 
@@ -772,7 +955,13 @@ extern "C" void app_main(void) {
       protocol_send_progress("golden", 0, kNumCampaignImages);
       for (uint32_t image_id = 0; image_id < kNumCampaignImages; ++image_id) {
         const float* image_ptr = &g_mnist_images[image_id * image_size];
-        const InferenceSummary summary = run_inference(&interpreter, image_ptr, image_size, -1);
+        const InferenceSummary summary = run_inference(
+#if defined(FI_DYNAMIC_GROUP)
+            &golden_interp,
+#else
+            &interpreter,
+#endif
+            image_ptr, image_size, -1);
         golden_pred_class[image_id] = summary.pred_class;
         golden_top1_prob[image_id] = summary.top1_prob;
         protocol_send_golden_result(static_cast<int32_t>(image_id), g_mnist_labels[image_id],
@@ -858,7 +1047,7 @@ extern "C" void app_main(void) {
         const tflite::Model* fi_model = tflite::GetModel(g_model_data);
         tflite::MicroInterpreter fi_interp(fi_model, resolver, g_tensor_arena, g_tensor_arena_size);
         if (fi_interp.AllocateTensors() != kTfLiteOk) {
-#if defined(MULTI_FI_MAX_COUNT)
+#if defined(MULTI_FI_MAX_COUNT) && !defined(FI_DYNAMIC_GROUP)
           if (static_cast<uint32_t>(fi) < g_fault_group_count) {
             const fault_group_t& group = g_fault_groups[fi];
             protocol_send_multi_fault_result_register(
@@ -878,7 +1067,7 @@ extern "C" void app_main(void) {
           }
 #endif
         } else {
-#if defined(MULTI_FI_MAX_COUNT)
+#if defined(MULTI_FI_MAX_COUNT) && !defined(FI_DYNAMIC_GROUP)
           if (static_cast<uint32_t>(fi) < g_fault_group_count) {
             const fault_group_t& group = g_fault_groups[fi];
             register_fi_set_group(&g_register_fi_ctx, g_fault_pool, group.pool_indices, group.fault_count);
@@ -914,7 +1103,7 @@ extern "C" void app_main(void) {
 
 #if defined(FI_CAMPAIGN_MEMORY)
       {
-#if defined(MULTI_FI_MAX_COUNT)
+#if defined(MULTI_FI_MAX_COUNT) && !defined(FI_DYNAMIC_GROUP)
         if (static_cast<uint32_t>(fi) < g_fault_group_count) {
           const fault_group_t& group = g_fault_groups[fi];
 #if defined(FI_FAULT_TRANSIENT)

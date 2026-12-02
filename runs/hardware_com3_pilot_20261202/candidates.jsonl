@@ -1,0 +1,2 @@
+{"method": "pilot", "signature": "[{\"bit\":7,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1}]", "cached": false}
+{"method": "pilot", "signature": "[{\"bit\":6,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1},{\"bit\":7,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1}]", "cached": false}

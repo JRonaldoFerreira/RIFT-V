@@ -1,0 +1,53 @@
+experiment:
+  name: adaptive_register_1_to_8_historical
+  description: "Busca dirigida usando o ranking histórico lenet5_registerfi_mnist_crash_until_1"
+model:
+  tflite: "../models/lenet5_mnist_int8.tflite"
+  subset_npz: "../models/mnist_100_subset_microfi_like.npz"
+campaign:
+  type: register
+  fault_duration: transient
+  register:
+    target_ops: [CONV_2D, DEPTHWISE_CONV_2D, FULLY_CONNECTED]
+    slot_count: 1
+    registers: [a7, a0, a1, t0, t1]
+    bits: all
+adaptive:
+  enabled: true
+  # CSV histórico usado para descobrir e ordenar candidatos.
+  initial_sfi_csv: "../analysis_runs/lenet5_registerfi_mnist_crash_until_1_20260513_064149/classified_results.csv"
+  # Mantém explícita a origem auditada; o arquivo antigo será marcado como
+  # exploratório até que seus hashes/binários originais sejam recuperados.
+  initial_sfi_manifest: "../analysis_runs/lenet5_registerfi_mnist_crash_until_1_20260513_064149/run_manifest.json"
+  require_initial_sfi: true
+  source_class: 1
+  target_class: 8
+  max_group_size: 2
+  beam_width: 4
+  candidate_pool_size: 12
+  max_group_evaluations: 80
+  same_operator_and_slot: true
+  require_full_application: true
+  selection_policy: asr_then_preservation
+  seed: 1337
+  holdout_fraction: 0.25
+  random_seeds: [1337, 42, 2026]
+  max_unavailability: 0.2
+  min_application_coverage: 0.8
+  target_asr: 1.0
+firmware:
+  src_dir: "../firmware/src"
+  platform: espressif32@6.13.0
+  board: esp32-c6-devkitc-1
+  idf_target: esp32c6
+  monitor_speed: 460800
+  flash_size: 4MB
+serial:
+  port: COM3
+  baud: 460800
+  transport: usb_serial_jtag
+  crash_inference_threshold: 0
+  job_timeout_max_s: 60
+output:
+  dir: "../runs/adaptive_register_1_to_8_historical_com3"
+  formats: [csv, jsonl]

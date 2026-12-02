@@ -322,6 +322,13 @@ IRAM_ATTR void register_timer_isr(void* arg) {
 #else
         do_bitflip(frame, target, f->register_id, mask);
 #endif
+        // No logging/allocation in the ISR. Reapplication keeps the same bit.
+        for (uint8_t g = 0; g < ctx->group_fault_count; ++g) {
+          if (ctx->group_faults[g] == f) {
+            ctx->applied_mask |= (1u << g);
+            break;
+          }
+        }
       }
     }
 
@@ -564,6 +571,7 @@ void register_fi_begin_inference(register_fi_context_t* ctx, int32_t fault_index
 
 #ifdef MULTI_FI_MAX_COUNT
   ctx->op_fault_next_idx = 0;
+  ctx->applied_mask = 0;
   for (uint8_t i = 0; i < MULTI_FI_MAX_COUNT; ++i) {
     ctx->op_fault_delays[i] = 0;
     ctx->permanent_injected[i] = false;

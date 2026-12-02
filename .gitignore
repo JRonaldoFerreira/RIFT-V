@@ -49,6 +49,7 @@ analysis_runs/
 firmware/.pio/
 firmware/.riftv/
 firmware/.platformio-core/
+firmware/src/adaptive_identity.h
 
 # --- ESP-IDF Component Manager cache (regenerated from override_path) ---
 # The patched esp-tflite-micro lives in firmware/components/ and is what the

@@ -24,8 +24,8 @@ campaign:
 
 sampling:
   method: stratified
-  confidence: 0.95
-  margin: 0.05
+  confidence: 0.8
+  margin: 0.70
   p_prior: 0.5
   seed: 1337
   group_by: [op_index, op_name]

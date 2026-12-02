@@ -3,7 +3,7 @@
 
 Usage examples:
 
-    # Full pipeline (prepare → build → flash → run → analyze):
+    # Full pipeline (prepare -> build -> flash -> run -> analyze):
     riftv configs/registerfi_example.yaml
 
     # Prepare only (generate population + headers):
@@ -42,7 +42,7 @@ from riftv.experiment import Experiment
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="riftv",
-        description="RIFT-V — Runtime-aware statistical fault injection for TinyML on RISC-V",
+        description="RIFT-V - Runtime-aware statistical fault injection for TinyML on RISC-V",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -53,13 +53,14 @@ def main() -> None:
         choices=[
             "prepare", "build", "flash", "run", "rebuild-csv",
             "analyze", "overhead", "measure-overhead", "all",
+            "adaptive-audit", "adaptive-pilot", "adaptive-search", "adaptive-evaluate",
         ],
         help="Steps to execute (default: all). Can be repeated.",
     )
     parser.add_argument("--verbose", action="store_true", help="Verbose PlatformIO output")
     parser.add_argument("--stop-after", type=int, default=None, help="Stop UART capture after N messages")
     parser.add_argument("--results", type=Path, default=None, help="Existing results CSV for analyze step")
-    parser.add_argument("--run-dir", type=Path, default=None, help="Existing run directory (for rebuild-csv / analyze)")
+    parser.add_argument("--run-dir", type=Path, default=None, help="Run directory for rebuild-csv, analyze or adaptive resume/evaluate")
     parser.add_argument("--upload-port", type=str, default=None, help="Override serial upload port")
     parser.add_argument(
         "--overhead-fault", type=int, default=0,
@@ -77,6 +78,8 @@ def main() -> None:
 
     cfg = load_config(args.config)
     exp = Experiment(cfg)
+    if args.run_dir and cfg.adaptive.enabled:
+        exp.out_dir = args.run_dir.resolve()
 
     steps = set(args.step) if args.step else {"all"}
 
@@ -118,6 +121,13 @@ def main() -> None:
 
     if "run" in steps:
         exp.run(stop_after=args.stop_after)
+
+    for step, action in (("adaptive-audit", exp.adaptive_audit),
+                         ("adaptive-pilot", exp.adaptive_pilot),
+                         ("adaptive-search", exp.adaptive_search),
+                         ("adaptive-evaluate", exp.adaptive_evaluate)):
+        if step in steps:
+            print(action())
 
     if "rebuild-csv" in steps:
         exp.rebuild_csv(run_dir=args.run_dir)

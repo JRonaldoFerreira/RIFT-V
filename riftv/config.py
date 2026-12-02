@@ -139,6 +139,75 @@ class OutputConfig:
 
 
 @dataclass
+class AdaptiveConfig:
+    """Opt-in host-driven RegisterFI; legacy sampling remains the default."""
+
+    enabled: bool = False
+    initial_sfi_csv: Optional[str] = None
+    initial_sfi_manifest: Optional[str] = None
+    require_initial_sfi: bool = True
+    source_class: int = 1
+    target_class: int = 8
+    max_group_size: int = 2
+    beam_width: int = 4
+    candidate_pool_size: int = 12
+    max_group_evaluations: int = 80
+    same_operator_and_slot: bool = True
+    require_full_application: bool = True
+    seed: int = 1337
+    selection_policy: str = "asr_then_preservation"
+    search_image_ids: List[int] = field(default_factory=list)
+    holdout_image_ids: List[int] = field(default_factory=list)
+    holdout_fraction: float = 0.25
+    random_seeds: List[int] = field(default_factory=lambda: [1337, 42, 2026])
+    max_unavailability: float = 1.0
+    min_application_coverage: float = 0.0
+    target_asr: float = 1.0
+
+    def validate(self, campaign: CampaignConfig) -> None:
+        for name in ("enabled", "require_initial_sfi", "same_operator_and_slot", "require_full_application"):
+            if type(getattr(self, name)) is not bool:
+                raise ValueError(f"adaptive.{name} must be a YAML boolean.")
+        if not self.enabled:
+            return
+        if campaign.type != "register" or (campaign.multi_injection and campaign.multi_injection.enabled):
+            raise ValueError("adaptive requires a single RegisterFI campaign (no static multi_injection).")
+        if not self.require_initial_sfi:
+            raise ValueError("adaptive.require_initial_sfi must be true: search requires audited SFI seeds.")
+        if not self.require_full_application or not self.same_operator_and_slot:
+            raise ValueError("The adaptive pilot requires full application and the same operator/slot.")
+        if type(self.max_group_size) is not int or self.max_group_size not in (1, 2):
+            raise ValueError("adaptive.max_group_size must be 1 or 2 in this pilot.")
+        for key in ("beam_width", "candidate_pool_size", "max_group_evaluations"):
+            if type(getattr(self, key)) is not int or getattr(self, key) < 1:
+                raise ValueError(f"adaptive.{key} must be a positive integer.")
+        if (type(self.source_class) is not int or type(self.target_class) is not int
+                or self.source_class == self.target_class or min(self.source_class, self.target_class) < 0):
+            raise ValueError("adaptive source and target classes must be different nonnegative integers.")
+        if self.selection_policy != "asr_then_preservation":
+            raise ValueError("Unsupported adaptive.selection_policy.")
+        for key in ("max_unavailability", "min_application_coverage", "target_asr"):
+            if not 0 <= getattr(self, key) <= 1:
+                raise ValueError(f"adaptive.{key} must be in [0, 1].")
+        if not 0 < self.holdout_fraction < 1:
+            raise ValueError("adaptive.holdout_fraction must be in (0, 1).")
+        for ids in (self.search_image_ids, self.holdout_image_ids):
+            if any(type(i) is not int or i < 0 for i in ids) or len(ids) != len(set(ids)):
+                raise ValueError("adaptive image IDs must be unique nonnegative integers.")
+        if bool(self.search_image_ids) != bool(self.holdout_image_ids):
+            raise ValueError("Provide both search_image_ids and holdout_image_ids, or neither.")
+        if set(self.search_image_ids) & set(self.holdout_image_ids):
+            raise ValueError("Search and holdout image IDs must be disjoint.")
+        if not self.random_seeds or any(type(s) is not int for s in self.random_seeds):
+            raise ValueError("adaptive.random_seeds must contain integer seeds.")
+        if type(self.seed) is not int or self.seed < 0 or any(s < 0 for s in self.random_seeds):
+            raise ValueError("adaptive seeds must be nonnegative integers.")
+        reg = campaign.register
+        if reg and (not 1 <= reg.slot_count <= 255 or reg.registers == [] or reg.bits == []):
+            raise ValueError("Adaptive register domain must be nonempty, with slot_count in 1..255.")
+
+
+@dataclass
 class ExperimentConfig:
     name: str
     description: str
@@ -151,6 +220,8 @@ class ExperimentConfig:
 
     # Resolved at load time
     _root: Path = field(default=Path("."), repr=False)
+    adaptive: AdaptiveConfig = field(default_factory=AdaptiveConfig)
+    _config_path: Optional[Path] = field(default=None, repr=False)
 
     # ---- helpers -----------------------------------------------------------
 
@@ -371,6 +442,8 @@ def load_config(path: str | Path) -> ExperimentConfig:
         serial=_parse_serial(raw.get("serial")),
         output=_parse_output(raw.get("output")),
         _root=path.parent.resolve(),
+        adaptive=AdaptiveConfig(**(raw.get("adaptive") or {})),
+        _config_path=path.resolve(),
     )
 
     # Validate campaign type
@@ -378,4 +451,5 @@ def load_config(path: str | Path) -> ExperimentConfig:
     if cfg.campaign.type not in valid_types:
         raise ValueError(f"campaign.type must be one of {valid_types}, got '{cfg.campaign.type}'")
 
+    cfg.adaptive.validate(cfg.campaign)
     return cfg

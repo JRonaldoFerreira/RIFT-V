@@ -1,0 +1,58 @@
+"""Compile and exercise the production bounded firmware parser on the host."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+
+def test_native_firmware_parser(tmp_path):
+    repo = Path(__file__).resolve().parents[1]
+    compiler = shutil.which("g++")
+    candidates = [repo / "firmware/.platformio-core/packages/framework-espidf/components/json/cJSON"]
+    if os.environ.get("IDF_PATH"):
+        candidates.append(Path(os.environ["IDF_PATH"]) / "components/json/cJSON")
+    cjson = next((p for p in candidates if (p / "cJSON.c").exists()), None)
+    if not compiler or not cjson:
+        pytest.skip("Native C++ compiler and ESP-IDF cJSON sources required")
+    harness = tmp_path / "harness.cpp"
+    harness.write_text(r'''
+#include "adaptive_protocol.h"
+#include <cassert>
+#include <string>
+int main() {
+  auto parse = [](const std::string& s) { return parse_dynamic_request(s.c_str(), 1u << 3); };
+  const std::string prefix = R"({"cmd":"set_group","seq":2,"group_id":4,"faults":[)";
+  const std::string good = R"({"op":3,"slot":0,"slots":1,"reg":16,"bit":6})";
+  auto one = parse(prefix + good + "]}");
+  assert(one.command == DynamicCommand::SetGroup && one.count == 1);
+  auto two = parse(prefix + good + R"(,{"op":3,"slot":0,"slots":1,"reg":16,"bit":7}]})");
+  assert(two.command == DynamicCommand::SetGroup && two.count == 2);
+  const std::string invalid[] = {
+    prefix + "]}", prefix + good + "," + good + "]}",
+    prefix + R"({"op":3,"slot":0,"slots":1,"reg":31,"bit":0}]})",
+    prefix + R"({"op":3,"slot":0,"slots":1,"reg":16,"bit":32}]})",
+    prefix + R"({"op":3,"slot":1,"slots":1,"reg":16,"bit":6}]})",
+    prefix + R"({"op":2,"slot":0,"slots":1,"reg":16,"bit":6}]})",
+    prefix + R"({"op":3,"slot":0,"slots":1,"reg":1,"bit":6}]})",
+    prefix + R"({"op":3,"slot":0,"slots":1,"reg":16.5,"bit":6}]})",
+    R"({"cmd":"capabilities","seq":1,"seq":2})",
+    R"({"cmd":"capabilities","seq":true})",
+    R"({"cmd":"set_group","seq":1,"faults":[)", std::string(1024, 'x'),
+    R"({"cmd":"capabilities","seq":1} trailing)"
+  };
+  for (const auto& s : invalid) assert(parse(s).command == DynamicCommand::Invalid);
+  assert(parse(R"({"cmd":"capabilities","seq":3})").command == DynamicCommand::Capabilities);
+  assert(parse(R"({"cmd":"run_dynamic","seq":4,"group_id":4,"img":0})").command == DynamicCommand::Run);
+  assert(parse(R"({"cmd":"run_job","fi":1,"img":0})").command == DynamicCommand::Legacy);
+}
+''', encoding="utf-8")
+    exe = tmp_path / ("firmware_parser.exe" if os.name == "nt" else "firmware_parser")
+    result = subprocess.run([compiler, "-std=c++17", "-DFI_DYNAMIC_GROUP=1", "-Wall", "-Wextra", "-Werror",
+                             "-I", str(repo / "firmware/src"), "-I", str(cjson), str(harness),
+                             str(repo / "firmware/src/adaptive_protocol.cc"), str(cjson / "cJSON.c"), "-o", str(exe)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    result = subprocess.run([str(exe)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -1,0 +1,36 @@
+# Conventional statistical single-fault campaign, usable with or without adaptive mode.
+experiment:
+  name: registerfi_sfi_seed
+model:
+  tflite: "../models/lenet5_mnist_int8.tflite"
+  subset_npz: "../models/mnist_100_subset_microfi_like.npz"
+campaign:
+  type: register
+  fault_duration: transient
+  register:
+    target_ops: [CONV_2D, DEPTHWISE_CONV_2D, FULLY_CONNECTED]
+    slot_count: 1
+    registers: [a7, a0, a1, t0, t1]
+    bits: all
+sampling:
+  method: stratified
+  confidence: 0.95
+  margin: 0.05
+  p_prior: 0.5
+  seed: 1337
+  group_by: [op_index, op_name]
+firmware:
+  src_dir: "../firmware/src"
+  platform: espressif32@6.13.0
+  board: esp32-c6-devkitc-1
+  idf_target: esp32c6
+  monitor_speed: 460800
+  flash_size: 4MB
+serial:
+  port: COM18
+  baud: 460800
+  transport: uart0
+  crash_inference_threshold: 0
+output:
+  dir: "../runs/registerfi_sfi_seed"
+  formats: [csv, jsonl]

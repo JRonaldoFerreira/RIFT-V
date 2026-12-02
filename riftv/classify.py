@@ -181,6 +181,14 @@ def classify_results(results_csv: Path, output_csv: Path) -> pd.DataFrame:
 
     merged["fault_class"] = merged.apply(classify_row, axis=1)
     merged.to_csv(output_csv, index=False)
+    manifest_path = Path(results_csv).parent / "run_manifest.json"
+    if manifest_path.exists() and Path(output_csv).resolve().parent == manifest_path.resolve().parent:
+        import json
+        from riftv.adaptive_sfi import sha256
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["results_sha256"] = sha256(results_csv)
+        manifest["classified_results_sha256"] = sha256(output_csv)
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     # Print summary
     vc = merged["fault_class"].value_counts()

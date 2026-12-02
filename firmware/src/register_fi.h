@@ -156,6 +156,7 @@ typedef struct {
   volatile uint32_t arm_delay_cycles;  /* expected delay in cycles  */
 
 #ifdef MULTI_FI_MAX_COUNT
+  volatile uint32_t applied_mask;  // bit i is set only after member i is applied
   const register_fault_t* group_faults[MULTI_FI_MAX_COUNT];
   uint8_t group_fault_count;
   volatile const register_fault_t* op_faults[MULTI_FI_MAX_COUNT];
