@@ -95,9 +95,46 @@ Após sua conclusão, os comandos da documentação preparam e gravam um único
 binário adaptativo para busca, holdout original e validação adicional. A COM3
 precisa estar liberada pela campanha em andamento.
 
-O build completo ainda deverá verificar tamanho de flash/partição e uso de RAM
-na configuração real. A generalização e o ganho científico continuam dependendo
+A verificação do build completo, da partição e do uso de RAM foi concluída na
+correção registrada abaixo. A generalização e o ganho científico continuam dependendo
 das medições físicas. Os p-valores são exploratórios, sem ajuste de multiplicidade;
 o intervalo bootstrap é descritivo e pode degenerar. Retomadas adaptativas com
 outro contexto, código ou configuração devem usar um novo diretório; a SFI
 original pode ser reaproveitada com seus hashes intactos.
+
+## Correção da partição e build completo (03/12/2026)
+
+A campanha com 300 imagens excedia a partição padrão de aplicação de 1 MB.
+O YAML COM3 agora seleciona `firmware/partitions_singleapp_4mb.csv` por meio de
+`firmware.partitions`. O builder transmite o CSV ao PlatformIO e ao ESP-IDF,
+verifica sua existência e invalida o cache quando seu caminho ou conteúdo muda.
+O padrão das campanhas que não configuram esse campo é preservado.
+
+O build real ESP32-C6 terminou com `[SUCCESS]`, incluindo bootloader, tabela de
+partições, linkedição, verificador de tamanho e imagem final:
+
+| Medida | Resultado |
+| --- | --- |
+| Flash da aplicação | 1.603.936 / 4.128.768 bytes (38,8%) |
+| RAM estática | 20.828 / 327.680 bytes (6,4%) |
+| Imagens compiladas | 300 |
+| Testes direcionados | 13 aprovados; 2 avisos sobre orçamento sintético |
+| Auditoria SFI | `search_ready: true`, sem bloqueadores |
+
+A ferramenta oficial `gen_esp32part.py` validou a tabela binária gerada. NVS e
+PHY mantêm seus offsets; a aplicação começa em `0x10000` e termina no limite de
+4 MB. A preparação da campanha foi recriada no destino configurado após esse
+diretório deixar de estar presente. Os hashes de todos os headers recriados
+coincidiram com os usados no build. O modelo e o subconjunto original conferem
+com o manifesto SFI; os hashes de identidade também foram encontrados no binário.
+
+Os arquivos `firmware.bin`, `firmware.elf`, `bootloader.bin` e `partitions.bin`
+estão arquivados em `runs/adaptive_register_com3_validation90_20261203/`.
+Os hashes, tamanhos e verificações estão em `validation/partition_fix_report.json`,
+também copiado para a campanha. Logs: `validation/partition_fix_build.log` e
+`validation/partition_fix_tests.log`. A suíte completa foi interrompida após
+43 testes para priorizar a compilação sob pressão de memória; os 13 testes
+direcionados foram concluídos novamente após o último ajuste do builder.
+
+Para gravar a imagem e a nova tabela, execute a etapa `flash` padrão. Este
+registro confirma a compilação; novas medições físicas não foram executadas.

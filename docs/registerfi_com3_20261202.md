@@ -36,3 +36,10 @@ O piloto anterior em COM3 observou a falha única operador 3, slot 0, `a7` bit 7
 ## Validação independente adicional
 
 O YAML principal inclui 100 imagens de origem e 100 controles adicionais, em arquivo separado e no mesmo binário adaptativo. Veja [preparação, métricas pareadas e comandos](adaptive_independent_validation.md). A SFI original e o split 74/26 permanecem preservados; a validação só mede os vencedores congelados. O exemplo piloto de 36 avaliações fica em configs/registerfi_adaptive_pilot36.yaml.
+
+O firmware com 300 imagens requer a tabela `firmware/partitions_singleapp_4mb.csv`,
+selecionada por `firmware.partitions` no YAML principal. Ela amplia a aplicação
+de 1 MB para 4.128.768 bytes dentro dos 4 MB de flash configurados. Depois de
+uma falha por tamanho, repita `prepare`, `build` e `flash` da campanha adaptativa;
+o upload padrão grava também a nova tabela de partições. Veja os detalhes em
+[partição de flash](adaptive_independent_validation.md#partição-de-flash-do-esp32-c6).

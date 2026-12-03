@@ -44,7 +44,7 @@ def _find_project_dir(cfg: ExperimentConfig) -> Path:
 
 def _context_fingerprint(cfg: ExperimentConfig, pio_env: str) -> str:
     """Return a short hash of board+flash_size+env+defaults to detect changes."""
-    blob = json.dumps({
+    context = {
         "builder_schema": 3,  # Apply SDK defaults and configurable UART baud.
         "board": cfg.firmware.board,
         "platform": cfg.firmware.platform,
@@ -60,8 +60,23 @@ def _context_fingerprint(cfg: ExperimentConfig, pio_env: str) -> str:
         "adaptive_max_group_size": cfg.adaptive.max_group_size if cfg.adaptive.enabled else None,
         "extra_build_flags": cfg.firmware.extra_build_flags,
         "fault_duration": cfg.campaign.fault_duration,
-    }, sort_keys=True)
+    }
+    if cfg.firmware.partitions:
+        partitions = _partition_table_path(cfg, _find_project_dir(cfg))
+        context["partitions"] = str(partitions)
+        context["partitions_sha256"] = hashlib.sha256(partitions.read_bytes()).hexdigest()
+    blob = json.dumps(context, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
+
+
+def _partition_table_path(cfg: ExperimentConfig, project_dir: Path) -> Optional[Path]:
+    """Resolve a custom partition CSV before starting an expensive build."""
+    if not cfg.firmware.partitions:
+        return None
+    path = (project_dir / cfg.firmware.partitions).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"firmware.partitions CSV not found: {path}")
+    return path
 
 
 def _resolve_pio_executable() -> str:
@@ -250,6 +265,10 @@ def _generate_ini(
     if cfg.firmware.flash_size:
         lines.append(f"board_upload.flash_size = {cfg.firmware.flash_size}")
 
+    partitions = _partition_table_path(cfg, project_dir)
+    if partitions is not None:
+        lines.append(f"board_build.partitions = {partitions.as_posix()}")
+
     # idf_target override
     if cfg.firmware.idf_target:
         lines.append(f"board_build.idf_target = {cfg.firmware.idf_target}")
@@ -293,6 +312,13 @@ def _generate_sdkconfig_runtime(
         # Also set the matching boolean, e.g. CONFIG_ESPTOOLPY_FLASHSIZE_2MB=y
         size_tag = cfg.firmware.flash_size.upper().replace(" ", "")
         content_lines.append(f"CONFIG_ESPTOOLPY_FLASHSIZE_{size_tag}=y")
+
+    partitions = _partition_table_path(cfg, project_dir)
+    if partitions is not None:
+        content_lines.extend([
+            "CONFIG_PARTITION_TABLE_CUSTOM=y",
+            f'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="{partitions.as_posix()}"',
+        ])
 
     frag.write_text("\n".join(content_lines) + "\n", encoding="utf-8")
     return frag

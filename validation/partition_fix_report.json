@@ -1,0 +1,38 @@
+{
+  "build": "SUCCESS",
+  "campaign_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\adaptive_register_com3_validation90_20261203",
+  "flash_used_bytes": 1603936,
+  "app_partition_bytes": 4128768,
+  "flash_usage_percent": 38.8,
+  "static_ram_used_bytes": 20828,
+  "image_count": 300,
+  "source_sfi_model_and_subset_unchanged": true,
+  "compiled_identity_hashes_verified": true,
+  "partition_binary_matches_verified_csv": true,
+  "builder_cache_matches_current_configuration": true,
+  "campaign_preparation_recreated_with_identical_headers": true,
+  "sfi_search_ready": true,
+  "sfi_blockers": [],
+  "targeted_pytest": "13 passed, 2 warnings in 90.91s",
+  "full_pytest": "interrupted after 43 tests to prioritize firmware build under memory pressure",
+  "build_log": "validation/partition_fix_build.log",
+  "test_log": "validation/partition_fix_tests.log",
+  "artifacts": {
+    "firmware.bin": {
+      "bytes": 1604288,
+      "sha256": "fa6c23fddb7c90d20494f02d665082afb43e6b65c8dbb569012fc545852c5726"
+    },
+    "firmware.elf": {
+      "bytes": 11275236,
+      "sha256": "3c068e663df53fa0e4c8b296122780f9923cd8d84e27119044dcad97d8055dc2"
+    },
+    "bootloader.bin": {
+      "bytes": 22784,
+      "sha256": "108528f8b19450262ed4cc2122fac6b4d82370fc85c3fa98cb59dffef16b8c2b"
+    },
+    "partitions.bin": {
+      "bytes": 3072,
+      "sha256": "c9a826e85500d14d1854ce78e47452d4614a1be371bbd056278d2cb3398fbbfd"
+    }
+  }
+}

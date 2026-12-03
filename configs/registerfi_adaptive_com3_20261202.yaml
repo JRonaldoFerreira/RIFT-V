@@ -53,6 +53,7 @@ firmware:
   idf_target: esp32c6
   monitor_speed: 460800
   flash_size: 4MB
+  partitions: partitions_singleapp_4mb.csv
 serial:
   port: COM3
   baud: 460800

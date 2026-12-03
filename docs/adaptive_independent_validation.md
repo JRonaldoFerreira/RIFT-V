@@ -31,6 +31,27 @@ conteúdo de dados, o tamanho de flash e as tabelas golden do novo binário; nã
 há troca de binário entre as fases, nem recompilação por grupo. O consumo final
 de flash e RAM deve ser verificado no build da configuração usada.
 
+## Partição de flash do ESP32-C6
+
+A campanha COM3 usa `firmware.flash_size: 4MB` e
+`firmware.partitions: partitions_singleapp_4mb.csv`. O caminho do CSV é relativo
+ao projeto de firmware (a pasta que contém `src/`). A tabela reserva NVS em
+`0x9000`, PHY em `0xf000` e uma aplicação em `0x10000` com `0x3f0000` bytes
+(4.128.768 bytes). Não há partições OTA nessa configuração.
+
+Declarar apenas `flash_size: 4MB` não amplia a partição da aplicação: a
+[tabela padrão do ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.5.3/esp32c6/api-guides/partition-tables.html)
+reserva somente 1 MB. Isso causou o erro de tamanho com o firmware de
+1.603.910 bytes contendo as 300 imagens. O builder passa o CSV tanto a
+`board_build.partitions` quanto ao SDK, e invalida o cache quando a tabela muda.
+O verificador de tamanho permanece ativo e a tabela termina no limite de 4 MB.
+
+Depois desta correção, execute `prepare` e `build` novamente no diretório da
+campanha que falhou, antes de `flash`. A troca da tabela exige gravar também
+`partitions.bin`; o `--step flash` padrão já faz isso. Não é necessário repetir
+a SFI. Para evitar excesso de processos durante a compilação, pode-se usar
+`$env:PLATFORMIO_RUN_JOBS = '2'` no PowerShell.
+
 ## Preparação reproduzível
 
 Configure `adaptive.validation`:
