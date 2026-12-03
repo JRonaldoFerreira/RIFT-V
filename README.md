@@ -355,10 +355,13 @@ O modo estatístico continua sendo o padrão: os YAMLs existentes e o comando
 e grupos estáticos. O modo adaptativo é ativado apenas por `adaptive.enabled: true`
 em uma campanha `register`.
 
-O piloto adaptativo recebe grupos de um ou dois bits pela UART sem recompilar
-entre candidatos. O host confirma indivíduos descobertos em uma SFI convencional,
-expande um beam, compara com pares aleatórios por semente e enumeração de um
-domínio reduzido, congela os vencedores e permite avaliação posterior em holdout.
+O modo adaptativo recebe grupos de 1 até `adaptive.max_group_size` bits pela UART
+sem recompilar entre candidatos. O limite técnico é 32 membros. O host confirma
+indivíduos descobertos em uma SFI convencional e expande o beam nível a nível
+usando os resultados observados. Compara com grupos aleatórios por semente e uma
+referência de orçamento independente, congela os vencedores e permite holdout.
+A política de orçamento, o pseudocódigo, os limites e os comandos estão em
+[Adaptive RegisterFI multinível](docs/adaptive_multilevel.md).
 O alvo padrão é a transição de classe `1 -> 8`; origem/alvo são configuráveis.
 
 ### Execução no PowerShell
@@ -406,7 +409,7 @@ Para reaproveitar diretamente o experimento histórico citado, use
 `configs/registerfi_adaptive_historical.yaml`. Ele aponta para
 `analysis_runs/lenet5_registerfi_mnist_crash_until_1_20260513_064149/classified_results.csv`
 e para seu `run_manifest.json`, mantendo a campanha dirigida `1 -> 8`, o limite
-de grupos 1/2 e a conexão USB nativa no `COM3`.
+de grupos até 4 e a conexão USB nativa no `COM3`.
 
 ```powershell
 # somente auditoria/ranking, sem placa
@@ -456,9 +459,11 @@ seleção adaptativa.
 O mesmo cache de observações é compartilhado pelas comparações; as sementes
 aleatórias mudam a ordem de seleção, sem tratar imagens repetidas como novas
 observações independentes. O beam pode parar ao alcançar `target_asr` sob os
-limiares de disponibilidade/aplicação configurados. A enumeração reduzida ocorre
-com até 12 indivíduos; `exhaustive_complete` informa se o orçamento cobriu todo
-o domínio válido. Os custos da SFI inicial aparecem separadamente.
+limiares de disponibilidade/aplicação configurados. O orçamento comum padrão é
+36; o da referência é `adaptive.exhaustive.max_group_evaluations`, padrão 500.
+`domain: full_pool` usa todo o pool; `reduced_pool` exige `pool_size` explícito
+e aplica esse mesmo domínio a todos os métodos. `exhaustive_complete` só é
+verdadeiro após avaliar todos os grupos válidos. Os custos SFI ficam separados.
 O custo distingue grupos únicos medidos, avaliações lógicas de cada método,
 inferências despachadas, recuperações, tempo no host e `device_execution_us`
 dos jobs que devolveram resultado. O tempo de jobs que travaram e o aumento
@@ -471,9 +476,11 @@ Arquivos principais: `manifest.json`, `sfi_source_manifest.json`,
 Interrupções retomam grupos confirmados pelo cache; uma avaliação incompleta
 é refeita com outro `evaluation_id`, preservando suas tentativas no log.
 
-### Protocolo e limites do piloto
+### Protocolo e limites
 
-O build adaptativo acrescenta `FI_DYNAMIC_GROUP=1` e `MULTI_FI_MAX_COUNT=2`.
+O build adaptativo acrescenta `FI_DYNAMIC_GROUP=1` e deriva `MULTI_FI_MAX_COUNT`
+de `adaptive.max_group_size` (1..32). Capabilities anuncia a capacidade real
+e o buffer de 4096 bytes; o host verifica ambos antes de transmitir candidatos.
 `capabilities`, `set_group`, `run_dynamic` e `clear_group` usam JSONL com `seq`,
 grupo/imagem, `boot_id` e hash do firmware. O parser bounded rejeita entradas
 inválidas, duplicatas, linhas truncadas e payloads excessivos. Os grupos ficam
@@ -481,7 +488,7 @@ em RAM estável; `set_group` só configura. Cada inferência inicializa o bitmap
 e a ISR marca o membro quando aplica seu bit-flip. Máscaras `1` e `3` comprovam,
 respectivamente, aplicação de um indivíduo e de ambos os membros de um par.
 
-O piloto restringe pares ao mesmo operador, slot e número de slots. Após reset,
+Todos os membros de um grupo devem ter o mesmo operador, slot e número de slots. Após reset,
 o cliente refaz capabilities/golden/perfilamento e reenvia o grupo; a tentativa
 que falhou continua registrada como falha. Uma mudança no golden ou no binário
 interrompe a sessão. Uma recuperação impossível conserva o log e interrompe a
@@ -498,7 +505,7 @@ Execute o piloto na placa para verificar máscaras, recuperação e compatibilid
 entre um indivíduo estático e o mesmo indivíduo dinâmico. Não há alegação de
 mínimo global de bits, garantia de ASR ou portabilidade HIL para ESP32-C3.
 
-Validação desta implementação: **42 testes aprovados e 11 ignorados**, incluindo
+Validação histórica anterior à generalização multinível: **42 testes aprovados e 11 ignorados**, incluindo
 parser C++ nativo; sintaxe RISC-V verificada nos modos memória, registradores
 estáticos e dinâmicos. O build adaptativo completo para ESP32-C6 foi concluído,
 incluindo linkedição, bootloader, partições, ELF e BIN. A imagem passou na
@@ -510,7 +517,8 @@ o limite de comando do Windows; também encaminha os defaults ao CMake e aplica
 flash de 4MB e UART0 de 460800 baud conforme o YAML.
 Os artefatos e o relatório estão em `runs/_verification/complete_adaptive/`, e o
 pacote de gravação em `runs/_verification/adaptive_esp32c6_firmware.zip`.
-Nenhum teste físico foi realizado na ESP32.
+Aquela validação não incluiu testes físicos na ESP32. Os resultados da versão
+multinível estão em [validation/implementation_report.md](validation/implementation_report.md).
 
 ## Result Classification
 

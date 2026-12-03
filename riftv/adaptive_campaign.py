@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from riftv.adaptive_protocol import DeviceReset, DynamicClient, ProtocolError, PROTOCOL_VERSION
-from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group, signature
+from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group, signature, GroupDomain, comparison_pool, validate_search_budget
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images
 from riftv.targeted_metrics import targeted_metrics
 
@@ -58,6 +58,7 @@ class AdaptiveCampaign:
             self.client = DynamicClient(stream, serial_cfg, self._log, self._recover)
         else:
             self.client.log = self._log
+        self.client.required_max_faults = self.cfg.adaptive.max_group_size
         self.client.handshake()
         self.client.clear_group()
         golden = self.client.run_golden()
@@ -170,24 +171,74 @@ class AdaptiveCampaign:
                 "recoveries": sum(r.get("recovery_method") != "none" for r in rows)}
 
     def _exports(self, search):
-        scores = []
-        curve = []
+        scores, curve = [], []
+        reference = search.summaries.get("exhaustive", {})
+        optimum = (search.cache[reference["best_signature"]]
+                   if reference.get("exhaustive_complete") else None)
         for method, keys in search.methods.items():
-            best = 0.
-            best_feasible = 0.
+            best_key = None
+            best_asr = best_feasible = elapsed = physical_elapsed = 0.
+            physical = 0
+            events = {e["signature"]: e for e in search.events
+                      if e["event"] == "evaluation" and e["method"] == method}
             for n, key in enumerate(keys, 1):
                 score = search.cache[key]
-                best = max(best, score["asr_integral"])
+                if best_key is None or search._best([best_key, key])[0] == key:
+                    best_key = key
+                winner = search.cache[best_key]
+                best_asr = max(best_asr, score["asr_integral"])
                 if score["constraints_satisfied"]:
                     best_feasible = max(best_feasible, score["asr_integral"])
-                scores.append({"method": method, "signature": key, **score})
-                curve.append({"method": method, "evaluation": n, "best_asr_integral": best,
-                              "best_feasible_asr_integral": best_feasible,
-                              "group_id": score["group_id"], "preservation_integral": score["preservation_integral"],
-                              "availability": score["availability"]})
+                event = events[key]
+                physical += event["physical_evaluations"]
+                physical_elapsed += event["physical_elapsed_s"]
+                elapsed += score.get("elapsed_s", 0.)
+                scores.append({"method": method, "signature": key,
+                               "reference_complete": reference.get("exhaustive_complete", False) if method == "exhaustive" else None,
+                               **score})
+                curve.append({
+                    "method": method, "evaluation": n, "logical_evaluations": n,
+                    "reference_complete": reference.get("exhaustive_complete", False) if method == "exhaustive" else None,
+                    "physical_evaluations": physical, "physical_elapsed_s": physical_elapsed,
+                    "logical_group_elapsed_s": elapsed, "cached": event["cached"],
+                    "best_asr_integral": best_asr, "best_feasible_asr_integral": best_feasible,
+                    "best_signature": best_key, "group_id": winner["group_id"],
+                    "group_size": winner["group_size"], "asr_integral": winner["asr_integral"],
+                    "preservation_integral": winner["preservation_integral"],
+                    "availability": winner["availability"],
+                    "application_coverage": winner["application_coverage"],
+                    "constraints_satisfied": winner["constraints_satisfied"],
+                    "asr_gap_to_complete_reference": (
+                        optimum["asr_integral"] - winner["asr_integral"]
+                        if optimum and optimum["constraints_satisfied"] and winner["constraints_satisfied"]
+                        else None),
+                })
         pd.DataFrame(scores).to_csv(self.out / "scores.csv", index=False)
         pd.DataFrame(curve).to_csv(self.out / "score_vs_evaluations.csv", index=False)
-        rows = [json.loads(line) for line in (self.out / "observations.jsonl").read_text(encoding="utf-8").splitlines()]
+        # Shareable anytime plot without adding a plotting dependency.
+        from html import escape
+        colors = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#d97706", "#0891b2"]
+        width, height = 800, 400
+        xmax = max((r["evaluation"] for r in curve), default=1)
+        svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+               f'viewBox="0 0 {width} {height}"><rect width="100%" height="100%" fill="white"/>',
+               '<text x="50" y="20">Anytime ASR (feasible results; search split)</text>',
+               '<path d="M50 40 V330 H760" fill="none" stroke="black"/>',
+               '<text x="50" y="355">0</text><text x="20" y="45">1</text>',
+               f'<text x="700" y="355">{xmax} evaluations</text>']
+        for i, method in enumerate(search.methods):
+            rows = [r for r in curve if r["method"] == method]
+            points = " ".join(f'{50 + 710*r["evaluation"]/xmax:.2f},'
+                              f'{330 - 290*r["best_feasible_asr_integral"]:.2f}' for r in rows)
+            color = colors[i % len(colors)]
+            svg.append(f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="2"/>')
+            svg.append(f'<text x="{50 + (i % 4)*180}" y="{375 + (i//4)*18}" '
+                       f'fill="{color}">{escape(method)}</text>')
+        svg.append("</svg>")
+        (self.out / "anytime_asr.svg").write_text("".join(svg), encoding="utf-8")
+        observations = self.out / "observations.jsonl"
+        rows = [json.loads(line) for line in observations.read_text(encoding="utf-8").splitlines()
+                ] if observations.exists() else []
         pd.DataFrame(rows).to_csv(self.out / "observations.csv", index=False)
 
     def search(self, pilot=False):
@@ -200,12 +251,15 @@ class AdaptiveCampaign:
             # Protocol pilot still uses real SFI coordinates; incomplete historical
             # provenance is explicitly retained in the audit and not used for search.
             pool = pool[:self.cfg.adaptive.candidate_pool_size]
+        if not pilot:
+            validate_search_budget(self.cfg.adaptive, GroupDomain(
+                comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size))
         try:
             self._connect()
             search = AdaptiveSearch(self.cfg.adaptive, pool, self._evaluate, self.out, self.context)
             if pilot:
                 groups = [(pool[0],)]
-                for f in pool[1:]:
+                for f in (pool[1:] if self.cfg.adaptive.max_group_size >= 2 else []):
                     try:
                         groups.append(canonical_group((pool[0], f)))
                         break
@@ -222,12 +276,10 @@ class AdaptiveCampaign:
             winners = {"beam": search.run("beam")}
             for seed in self.cfg.adaptive.random_seeds:
                 winners[f"random:{seed}"] = search.run("random", seed)
-            exhaustive_size = len(pool) + (sum(
-                (f.op, f.slot, f.slots) == (g.op, g.slot, g.slots)
-                for i, f in enumerate(pool) for g in pool[i + 1:]
-            ) if self.cfg.adaptive.max_group_size == 2 else 0)
-            if exhaustive_size <= self.cfg.adaptive.max_group_evaluations:
-                winners["exhaustive_reduced"] = search.run("exhaustive")
+            if self.cfg.adaptive.exhaustive.enabled:
+                reference = search.run("exhaustive")
+                if search.summaries["exhaustive"]["exhaustive_complete"]:
+                    winners["exhaustive"] = reference
             singles = [k for k, v in search.cache.items() if v["group_size"] == 1]
             winners["best_single"] = search.cache[search._best(singles)[0]]
             _write(self.out / "best_group.json", {"context": self.context, "frozen": True,
@@ -241,18 +293,7 @@ class AdaptiveCampaign:
             with (self.out / "observations.jsonl").open(encoding="utf-8") as fh:
                 recoveries = sum(event.get("recovery_method") not in (None, "none")
                                  for event in (json.loads(line) for line in fh))
-            requests = [json.loads(line) for line in (self.out / "candidates.jsonl").read_text(
-                encoding="utf-8").splitlines()]
-            method_costs = {}
-            for method, keys in search.methods.items():
-                events = [event for event in requests if event["method"] == method
-                          and event["signature"] in keys]
-                method_costs[method] = {
-                    "requested_group_evaluations": len(keys),
-                    "hardware_group_evaluations": sum(not event["cached"] for event in events),
-                    "cache_reuses": sum(event["cached"] for event in events),
-                    "budget": self.cfg.adaptive.max_group_evaluations,
-                }
+            method_costs = {method: search.costs(method) for method in search.methods}
             _write(self.out / "comparison.json", {
                 "unique_groups_measured": len(search.cache),
                 "dispatched_inferences": dispatched,
@@ -264,16 +305,24 @@ class AdaptiveCampaign:
                 "recoveries": recoveries,
                 "initial_sfi_cost": json.loads((self.out / "sfi_source_manifest.json").read_text(encoding="utf-8"))["counts"],
                 "methods": {k: {"group_evaluations": len(search.methods.get(
-                    "exhaustive" if k == "exhaustive_reduced" else k, [])), "best": v} for k, v in winners.items()},
+                    k, [])), "best": v} for k, v in winners.items()},
                 "method_costs": method_costs,
                 "shared_observation_cache": True,
                 "cache_policy": "Each distinct group counts against each method's request budget, "
                                 "including cache hits; hardware and cache costs are separate.",
                 "minimum_claim": "smallest group found within examined domain/budget",
                 "eligible_pool": [asdict(f) for f in pool],
-                "exhaustive_domain_size": exhaustive_size,
-                "exhaustive_domain": "all singles and same-operator-and-slot pairs in eligible_pool",
-                "exhaustive_complete": len(search.methods.get("exhaustive", [])) == exhaustive_size})
+                "comparison_pool": [asdict(f) for f in search.pool],
+                "exhaustive_domain_size": search.domain.total,
+                "exhaustive_domain": self.cfg.adaptive.exhaustive.domain,
+                "exhaustive_complete": search.summaries.get("exhaustive", {}).get("exhaustive_complete", False),
+                "reference_status": search.summaries.get("exhaustive", {"enabled": False}),
+                "evaluations_to_target_asr": {
+                    method: next((n for n, key in enumerate(keys, 1)
+                                  if search.cache[key]["constraints_satisfied"]
+                                  and search.cache[key]["asr_integral"] >= self.cfg.adaptive.target_asr), None)
+                    for method, keys in search.methods.items()},
+                "anytime_curves": "score_vs_evaluations.csv"})
             return self.out / "best_group.json"
         finally:
             if self.owns_client and self.client:

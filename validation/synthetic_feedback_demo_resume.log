@@ -1,0 +1,40 @@
+{
+  "backend": "synthetic evaluator",
+  "hardware_evaluations": 0,
+  "scope": "Assigned scores illustrate feedback, budgets and anytime exports; not experimental results.",
+  "methods": {
+    "beam": {
+      "stop_reason": "max_group_size",
+      "best_signature": "[{\"bit\":0,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1},{\"bit\":3,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1},{\"bit\":4,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1}]",
+      "logical_evaluations": 12,
+      "physical_evaluations": 12,
+      "physical_elapsed_s": 0.0,
+      "budget": 14,
+      "domain_size": 25,
+      "domain_complete": false,
+      "exhaustive_complete": false
+    },
+    "random:42": {
+      "stop_reason": "budget_exhausted",
+      "best_signature": "[{\"bit\":0,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1},{\"bit\":3,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1}]",
+      "logical_evaluations": 14,
+      "physical_evaluations": 4,
+      "physical_elapsed_s": 0.0,
+      "budget": 14,
+      "domain_size": 25,
+      "domain_complete": false,
+      "exhaustive_complete": false
+    },
+    "exhaustive": {
+      "stop_reason": "domain_exhausted",
+      "best_signature": "[{\"bit\":0,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1},{\"bit\":3,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1},{\"bit\":4,\"op\":3,\"reg\":16,\"slot\":0,\"slots\":1}]",
+      "logical_evaluations": 25,
+      "physical_evaluations": 9,
+      "physical_elapsed_s": 0.0,
+      "budget": 500,
+      "domain_size": 25,
+      "domain_complete": true,
+      "exhaustive_complete": true
+    }
+  }
+}

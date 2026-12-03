@@ -1,0 +1,728 @@
+{
+  "context": "65544ebe48c56a2c416de0b2846c34f9e2c7571786eff9ca46cebef711f18242",
+  "config": {
+    "enabled": true,
+    "initial_sfi_csv": "C:\\Downloads\\tinymlfi\\framework_jose\\analysis_runs\\lenet5_registerfi_mnist_crash_until_1_20260513_064149\\classified_results.csv",
+    "initial_sfi_manifest": "C:\\Downloads\\tinymlfi\\framework_jose\\analysis_runs\\lenet5_registerfi_mnist_crash_until_1_20260513_064149\\run_manifest.json",
+    "require_initial_sfi": true,
+    "source_class": 1,
+    "target_class": 8,
+    "max_group_size": 5,
+    "beam_width": 4,
+    "candidate_pool_size": 12,
+    "max_group_evaluations": 36,
+    "exhaustive": {
+      "enabled": true,
+      "max_group_evaluations": 500,
+      "domain": "full_pool",
+      "pool_size": null
+    },
+    "same_operator_and_slot": true,
+    "require_full_application": true,
+    "seed": 1337,
+    "selection_policy": "asr_then_preservation",
+    "search_image_ids": [],
+    "holdout_image_ids": [],
+    "holdout_fraction": 0.25,
+    "random_seeds": [
+      1337,
+      42,
+      2026
+    ],
+    "max_unavailability": 0.2,
+    "min_application_coverage": 0.8,
+    "target_asr": 1.0,
+    "min_source_attempts": 5,
+    "min_control_attempts": 5,
+    "exploration_fraction": 0.25,
+    "stop_policy": "budget"
+  },
+  "split": {
+    "search": [
+      1,
+      3,
+      4,
+      5,
+      8,
+      9,
+      13,
+      16,
+      17,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      57,
+      58,
+      59,
+      60,
+      62,
+      65,
+      66,
+      68,
+      72,
+      73,
+      75,
+      76,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      98,
+      99
+    ],
+    "holdout": [
+      0,
+      2,
+      6,
+      7,
+      10,
+      11,
+      12,
+      14,
+      15,
+      18,
+      29,
+      30,
+      39,
+      43,
+      47,
+      56,
+      61,
+      63,
+      64,
+      67,
+      69,
+      70,
+      71,
+      74,
+      77,
+      97
+    ],
+    "subset_sha256": "e145eb0fb005f09eb4d84109984fea51cdef4fb6be11cca407fa90196602903f"
+  },
+  "firmware_hash": "cc991d6c5ca0e1cffe8de53c143b59bd1783d25c36c1141959f9dd54c95f0ac0",
+  "capabilities": {
+    "event": "capabilities",
+    "protocol_version": 1,
+    "dynamic_group": true,
+    "max_faults": 5,
+    "max_line_bytes": 4096,
+    "image_count": 100,
+    "firmware_hash": "cc991d6c5ca0e1cffe8de53c143b59bd1783d25c36c1141959f9dd54c95f0ac0",
+    "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+    "subset_sha256": "e145eb0fb005f09eb4d84109984fea51cdef4fb6be11cca407fa90196602903f",
+    "fault_duration": "transient",
+    "op_mask": 20553
+  },
+  "source": "4f0af4b4e51d3eb6ea12b2e316734c0e90e084845ea0c36bf55bff1deddc3d92",
+  "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+  "campaign": {
+    "type": "register",
+    "fault_duration": "transient",
+    "memory": null,
+    "register": {
+      "target_ops": [
+        "CONV_2D",
+        "DEPTHWISE_CONV_2D",
+        "FULLY_CONNECTED"
+      ],
+      "slot_count": 1,
+      "registers": [
+        "a7",
+        "a0",
+        "a1",
+        "t0",
+        "t1"
+      ],
+      "bits": "all"
+    },
+    "multi_injection": null
+  },
+  "configured_firmware": {
+    "src_dir": "../firmware/src",
+    "platform": "espressif32@6.13.0",
+    "board": "esp32-c6-devkitc-1",
+    "framework": "espidf",
+    "monitor_speed": 460800,
+    "extra_build_flags": [],
+    "flash_size": "4MB",
+    "idf_target": "esp32c6",
+    "sdkconfig_defaults": [],
+    "tensor_arena_size_kb": null
+  },
+  "host_code_sha256": {
+    "adaptive_campaign.py": "59b0eff807554b1fcc15a771bac97ed9401139ec770042ca41bbac374e7281be",
+    "adaptive_search.py": "b06a1fa084ea79c93ab93171da2720ff4938d3e84254228707f1ba80b7b9708b",
+    "adaptive_protocol.py": "3afb013fab90235dd295b3d80c1929395c515ab642e72fe2879d5691fa28d203",
+    "adaptive_sfi.py": "e84c0f963f828599c5684fbb67c6641d79f8d5899e3e6891a72d4d3e795cc56d",
+    "targeted_metrics.py": "1547e97587b6ecd8935a82390e805c122cc08d3cc5964ec80fe71f0293ba70d6",
+    "config.py": "b1e07c93269f2f6ca8fff05c1435fcdf6ad52754abe5ddc3c2e1f94ee365fe0e"
+  },
+  "golden_identity": [
+    [
+      0,
+      9,
+      9
+    ],
+    [
+      1,
+      8,
+      8
+    ],
+    [
+      2,
+      7,
+      7
+    ],
+    [
+      3,
+      5,
+      5
+    ],
+    [
+      4,
+      0,
+      0
+    ],
+    [
+      5,
+      7,
+      7
+    ],
+    [
+      6,
+      6,
+      6
+    ],
+    [
+      7,
+      4,
+      4
+    ],
+    [
+      8,
+      2,
+      2
+    ],
+    [
+      9,
+      6,
+      6
+    ],
+    [
+      10,
+      2,
+      2
+    ],
+    [
+      11,
+      7,
+      7
+    ],
+    [
+      12,
+      2,
+      2
+    ],
+    [
+      13,
+      2,
+      2
+    ],
+    [
+      14,
+      7,
+      7
+    ],
+    [
+      15,
+      5,
+      5
+    ],
+    [
+      16,
+      4,
+      4
+    ],
+    [
+      17,
+      6,
+      6
+    ],
+    [
+      18,
+      3,
+      3
+    ],
+    [
+      19,
+      7,
+      7
+    ],
+    [
+      20,
+      4,
+      4
+    ],
+    [
+      21,
+      0,
+      0
+    ],
+    [
+      22,
+      6,
+      6
+    ],
+    [
+      23,
+      4,
+      4
+    ],
+    [
+      24,
+      2,
+      2
+    ],
+    [
+      25,
+      4,
+      4
+    ],
+    [
+      26,
+      0,
+      0
+    ],
+    [
+      27,
+      3,
+      3
+    ],
+    [
+      28,
+      1,
+      1
+    ],
+    [
+      29,
+      1,
+      1
+    ],
+    [
+      30,
+      4,
+      4
+    ],
+    [
+      31,
+      4,
+      4
+    ],
+    [
+      32,
+      7,
+      7
+    ],
+    [
+      33,
+      2,
+      2
+    ],
+    [
+      34,
+      0,
+      0
+    ],
+    [
+      35,
+      4,
+      4
+    ],
+    [
+      36,
+      1,
+      1
+    ],
+    [
+      37,
+      2,
+      2
+    ],
+    [
+      38,
+      2,
+      2
+    ],
+    [
+      39,
+      4,
+      4
+    ],
+    [
+      40,
+      8,
+      8
+    ],
+    [
+      41,
+      3,
+      3
+    ],
+    [
+      42,
+      1,
+      1
+    ],
+    [
+      43,
+      9,
+      9
+    ],
+    [
+      44,
+      0,
+      0
+    ],
+    [
+      45,
+      4,
+      4
+    ],
+    [
+      46,
+      0,
+      0
+    ],
+    [
+      47,
+      1,
+      1
+    ],
+    [
+      48,
+      8,
+      8
+    ],
+    [
+      49,
+      4,
+      4
+    ],
+    [
+      50,
+      1,
+      1
+    ],
+    [
+      51,
+      1,
+      1
+    ],
+    [
+      52,
+      5,
+      5
+    ],
+    [
+      53,
+      1,
+      1
+    ],
+    [
+      54,
+      7,
+      7
+    ],
+    [
+      55,
+      9,
+      9
+    ],
+    [
+      56,
+      8,
+      8
+    ],
+    [
+      57,
+      2,
+      2
+    ],
+    [
+      58,
+      4,
+      4
+    ],
+    [
+      59,
+      5,
+      5
+    ],
+    [
+      60,
+      5,
+      5
+    ],
+    [
+      61,
+      1,
+      1
+    ],
+    [
+      62,
+      8,
+      8
+    ],
+    [
+      63,
+      8,
+      8
+    ],
+    [
+      64,
+      7,
+      7
+    ],
+    [
+      65,
+      5,
+      5
+    ],
+    [
+      66,
+      5,
+      5
+    ],
+    [
+      67,
+      0,
+      0
+    ],
+    [
+      68,
+      6,
+      6
+    ],
+    [
+      69,
+      4,
+      4
+    ],
+    [
+      70,
+      3,
+      3
+    ],
+    [
+      71,
+      0,
+      0
+    ],
+    [
+      72,
+      8,
+      8
+    ],
+    [
+      73,
+      8,
+      8
+    ],
+    [
+      74,
+      5,
+      5
+    ],
+    [
+      75,
+      0,
+      0
+    ],
+    [
+      76,
+      0,
+      0
+    ],
+    [
+      77,
+      6,
+      6
+    ],
+    [
+      78,
+      4,
+      4
+    ],
+    [
+      79,
+      9,
+      9
+    ],
+    [
+      80,
+      3,
+      3
+    ],
+    [
+      81,
+      9,
+      9
+    ],
+    [
+      82,
+      3,
+      3
+    ],
+    [
+      83,
+      6,
+      6
+    ],
+    [
+      84,
+      5,
+      5
+    ],
+    [
+      85,
+      6,
+      6
+    ],
+    [
+      86,
+      1,
+      1
+    ],
+    [
+      87,
+      2,
+      2
+    ],
+    [
+      88,
+      9,
+      9
+    ],
+    [
+      89,
+      7,
+      7
+    ],
+    [
+      90,
+      5,
+      5
+    ],
+    [
+      91,
+      7,
+      7
+    ],
+    [
+      92,
+      7,
+      7
+    ],
+    [
+      93,
+      1,
+      1
+    ],
+    [
+      94,
+      6,
+      4
+    ],
+    [
+      95,
+      7,
+      7
+    ],
+    [
+      96,
+      3,
+      3
+    ],
+    [
+      97,
+      5,
+      5
+    ],
+    [
+      98,
+      7,
+      7
+    ],
+    [
+      99,
+      7,
+      7
+    ]
+  ],
+  "protocol_version": 1,
+  "serial": {
+    "port": "COM3",
+    "baud": 460800,
+    "boot_timeout_s": 30,
+    "transport": "usb_serial_jtag",
+    "run_port": null,
+    "reset_before_capture": null,
+    "supervisor_port": null,
+    "max_hang_recoveries": 3,
+    "hang_recovery_delay_s": 2.0,
+    "crash_inference_threshold": 0,
+    "job_timeout_safety_factor": 20.0,
+    "job_timeout_min_s": 1.0,
+    "job_timeout_max_s": 10
+  },
+  "firmware_identity": "ESP-IDF app ELF SHA256",
+  "ranking_is_exploratory": true,
+  "hil_executed": true,
+  "backend": "serial",
+  "yaml_sha256": "5a7fa5149c77d38a84904363adb0a9a02f6a4150ca3c327985281cb34a60e73e"
+}

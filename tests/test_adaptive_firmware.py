@@ -7,7 +7,8 @@ import subprocess
 import pytest
 
 
-def test_native_firmware_parser(tmp_path):
+@pytest.mark.parametrize("capacity", [1, 2, 3, 4, 5, 32])
+def test_native_firmware_parser(tmp_path, capacity):
     repo = Path(__file__).resolve().parents[1]
     compiler = shutil.which("g++")
     candidates = [repo / "firmware/.platformio-core/packages/framework-espidf/components/json/cJSON"]
@@ -28,7 +29,25 @@ int main() {
   auto one = parse(prefix + good + "]}");
   assert(one.command == DynamicCommand::SetGroup && one.count == 1);
   auto two = parse(prefix + good + R"(,{"op":3,"slot":0,"slots":1,"reg":16,"bit":7}]})");
-  assert(two.command == DynamicCommand::SetGroup && two.count == 2);
+  if (kDynamicMaxFaults >= 2)
+    assert(two.command == DynamicCommand::SetGroup && two.count == 2);
+  else assert(two.command == DynamicCommand::Invalid);
+  for (int count = 1; count <= kDynamicMaxFaults + 1; ++count) {
+    std::string members;
+    for (int i = 0; i < count; ++i) {
+      if (i) members += ",";
+      members += "{\"op\":3,\"slot\":0,\"slots\":1,\"reg\":"
+          + std::to_string(16 + i / 32) + ",\"bit\":" + std::to_string(i % 32) + "}";
+    }
+    auto group = parse(prefix + members + "]}");
+    assert((group.command == DynamicCommand::SetGroup) == (count <= kDynamicMaxFaults));
+    if (count <= kDynamicMaxFaults) assert(group.count == count);
+  }
+  assert(dynamic_expected_mask(32) == UINT32_MAX);
+  assert(dynamic_expected_mask(1) == 1u);
+  if (kDynamicMaxFaults >= 3) {
+    assert(parse(prefix + good + R"(,{"op":3,"slot":0,"slots":1,"reg":16,"bit":7},{"op":3,"slot":0,"slots":1,"reg":16,"bit":7}]})").command == DynamicCommand::Invalid);
+  }
   const std::string invalid[] = {
     prefix + "]}", prefix + good + "," + good + "]}",
     prefix + R"({"op":3,"slot":0,"slots":1,"reg":31,"bit":0}]})",
@@ -39,7 +58,7 @@ int main() {
     prefix + R"({"op":3,"slot":0,"slots":1,"reg":16.5,"bit":6}]})",
     R"({"cmd":"capabilities","seq":1,"seq":2})",
     R"({"cmd":"capabilities","seq":true})",
-    R"({"cmd":"set_group","seq":1,"faults":[)", std::string(1024, 'x'),
+    R"({"cmd":"set_group","seq":1,"faults":[)", std::string(kDynamicLineBytes, 'x'),
     R"({"cmd":"capabilities","seq":1} trailing)"
   };
   for (const auto& s : invalid) assert(parse(s).command == DynamicCommand::Invalid);
@@ -49,7 +68,7 @@ int main() {
 }
 ''', encoding="utf-8")
     exe = tmp_path / ("firmware_parser.exe" if os.name == "nt" else "firmware_parser")
-    result = subprocess.run([compiler, "-std=c++17", "-DFI_DYNAMIC_GROUP=1", "-Wall", "-Wextra", "-Werror",
+    result = subprocess.run([compiler, "-std=c++17", "-DFI_DYNAMIC_GROUP=1", f"-DMULTI_FI_MAX_COUNT={capacity}", "-Wall", "-Wextra", "-Werror",
                              "-I", str(repo / "firmware/src"), "-I", str(cjson), str(harness),
                              str(repo / "firmware/src/adaptive_protocol.cc"), str(cjson / "cJSON.c"), "-o", str(exe)],
                             capture_output=True, text=True)

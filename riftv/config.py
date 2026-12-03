@@ -145,6 +145,30 @@ class OutputConfig:
     formats: List[str] = field(default_factory=lambda: ["csv", "jsonl"])
 
 
+MAX_DYNAMIC_FAULTS = 32  # One uint32_t application bit per member on the device.
+
+
+@dataclass
+class ExhaustiveConfig:
+    enabled: bool = True
+    max_group_evaluations: int = 500
+    domain: str = "full_pool"
+    pool_size: Optional[int] = None
+
+    def validate(self):
+        if type(self.enabled) is not bool:
+            raise ValueError("adaptive.exhaustive.enabled must be a YAML boolean.")
+        if type(self.max_group_evaluations) is not int or self.max_group_evaluations < 1:
+            raise ValueError("adaptive.exhaustive.max_group_evaluations must be positive.")
+        if self.domain not in ("full_pool", "reduced_pool"):
+            raise ValueError("adaptive.exhaustive.domain must be full_pool or reduced_pool.")
+        if self.domain == "reduced_pool":
+            if type(self.pool_size) is not int or self.pool_size < 1:
+                raise ValueError("reduced_pool requires an explicit positive exhaustive.pool_size.")
+        elif self.pool_size is not None:
+            raise ValueError("exhaustive.pool_size is only valid with reduced_pool.")
+
+
 @dataclass
 class AdaptiveConfig:
     """Opt-in host-driven RegisterFI; legacy sampling remains the default."""
@@ -158,7 +182,8 @@ class AdaptiveConfig:
     max_group_size: int = 2
     beam_width: int = 4
     candidate_pool_size: int = 12
-    max_group_evaluations: int = 80
+    max_group_evaluations: int = 36
+    exhaustive: ExhaustiveConfig = field(default_factory=ExhaustiveConfig)
     same_operator_and_slot: bool = True
     require_full_application: bool = True
     seed: int = 1337
@@ -179,6 +204,12 @@ class AdaptiveConfig:
     # "budget" compares preservation after perfect ASR; "target_asr" is opt-in.
     stop_policy: str = "budget"
 
+    def __post_init__(self):
+        if isinstance(self.exhaustive, dict):
+            self.exhaustive = ExhaustiveConfig(**self.exhaustive)
+        if not isinstance(self.exhaustive, ExhaustiveConfig):
+            raise ValueError("adaptive.exhaustive must be a mapping.")
+
     def validate(self, campaign: CampaignConfig) -> None:
         for name in ("enabled", "require_initial_sfi", "same_operator_and_slot", "require_full_application"):
             if type(getattr(self, name)) is not bool:
@@ -191,8 +222,9 @@ class AdaptiveConfig:
             raise ValueError("adaptive.require_initial_sfi must be true: search requires audited SFI seeds.")
         if not self.require_full_application or not self.same_operator_and_slot:
             raise ValueError("The adaptive pilot requires full application and the same operator/slot.")
-        if type(self.max_group_size) is not int or self.max_group_size not in (1, 2):
-            raise ValueError("adaptive.max_group_size must be 1 or 2 in this pilot.")
+        if type(self.max_group_size) is not int or not 1 <= self.max_group_size <= MAX_DYNAMIC_FAULTS:
+            raise ValueError(f"adaptive.max_group_size must be in 1..{MAX_DYNAMIC_FAULTS}.")
+        self.exhaustive.validate()
         for key in ("beam_width", "candidate_pool_size", "max_group_evaluations"):
             if type(getattr(self, key)) is not int or getattr(self, key) < 1:
                 raise ValueError(f"adaptive.{key} must be a positive integer.")

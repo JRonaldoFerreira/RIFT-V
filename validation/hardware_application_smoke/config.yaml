@@ -1,0 +1,57 @@
+experiment:
+  name: adaptive_register_com3_20261202
+  description: "SFI-seeded directed RegisterFI comparison, source 1, target 8"
+model:
+  tflite: "../models/lenet5_mnist_int8.tflite"
+  subset_npz: "../models/mnist_100_subset_microfi_like.npz"
+campaign:
+  type: register
+  fault_duration: transient
+  register:
+    target_ops: [CONV_2D, DEPTHWISE_CONV_2D, FULLY_CONNECTED]
+    slot_count: 1
+    registers: [a7, a0, a1, t0, t1]
+    bits: all
+adaptive:
+  enabled: true
+  initial_sfi_csv: "../runs/registerfi_sfi_seed_com3_20261202_211731/classified_results.csv"
+  require_initial_sfi: true
+  source_class: 1
+  target_class: 8
+  max_group_size: 4
+  beam_width: 4
+  candidate_pool_size: 12
+  max_group_evaluations: 36
+  exhaustive:
+    enabled: true
+    max_group_evaluations: 500
+    domain: full_pool
+  same_operator_and_slot: true
+  require_full_application: true
+  selection_policy: asr_then_preservation
+  seed: 1337
+  holdout_fraction: 0.25
+  random_seeds: [1337, 42, 2026]
+  max_unavailability: 0.2
+  min_application_coverage: 0.8
+  min_source_attempts: 5
+  min_control_attempts: 5
+  exploration_fraction: 0.25
+  stop_policy: budget
+  target_asr: 1.0
+firmware:
+  src_dir: "../firmware/src"
+  platform: espressif32@6.13.0
+  board: esp32-c6-devkitc-1
+  idf_target: esp32c6
+  monitor_speed: 460800
+  flash_size: 4MB
+serial:
+  port: COM3
+  baud: 460800
+  transport: usb_serial_jtag
+  crash_inference_threshold: 0
+  job_timeout_max_s: 60
+output:
+  dir: "../runs/adaptive_register_com3_multilevel_20261203"
+  formats: [csv, jsonl]

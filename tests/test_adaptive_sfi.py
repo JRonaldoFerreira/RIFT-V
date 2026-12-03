@@ -106,7 +106,7 @@ def test_missing_golden_missing_csv_and_hash_mismatch(adaptive_fixture, tmp_path
 
 
 @pytest.mark.parametrize("change", [
-    {"search_image_ids": [0, 2]}, {"max_group_size": 3}, {"require_initial_sfi": False},
+    {"search_image_ids": [0, 2]}, {"max_group_size": 33}, {"require_initial_sfi": False},
     {"same_operator_and_slot": False}, {"require_full_application": False}, {"beam_width": 0},
 ])
 def test_invalid_adaptive_yaml(adaptive_fixture, tmp_path, change):

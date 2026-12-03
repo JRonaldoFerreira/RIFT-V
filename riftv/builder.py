@@ -57,6 +57,7 @@ def _context_fingerprint(cfg: ExperimentConfig, pio_env: str) -> str:
         "serial_transport": cfg.serial.transport,
         "pio_env": pio_env,
         "adaptive_enabled": cfg.adaptive.enabled,
+        "adaptive_max_group_size": cfg.adaptive.max_group_size if cfg.adaptive.enabled else None,
         "extra_build_flags": cfg.firmware.extra_build_flags,
         "fault_duration": cfg.campaign.fault_duration,
     }, sort_keys=True)
@@ -176,7 +177,9 @@ def _generate_ini(
     flags.extend(cfg.firmware.extra_build_flags)
     if cfg.adaptive.enabled:
         cfg.adaptive.validate(cfg.campaign)
-        flags.extend(["-DFI_DYNAMIC_GROUP=1", "-DMULTI_FI_MAX_COUNT=2"])
+        if any("MULTI_FI_MAX_COUNT" in f or "FI_DYNAMIC_GROUP" in f for f in cfg.firmware.extra_build_flags):
+            raise ValueError("Adaptive group capacity must be configured through adaptive.max_group_size.")
+        flags.extend(["-DFI_DYNAMIC_GROUP=1", f"-DMULTI_FI_MAX_COUNT={cfg.adaptive.max_group_size}"])
     if cfg.campaign.fault_duration == "transient":
         flags.append("-DFI_FAULT_TRANSIENT=1")
 

@@ -1,0 +1,97 @@
+{
+  "status": "completed_with_one_observed_crash_and_recovery",
+  "authorization": "User explicitly replied 'autorizo' to flashing COM3 and testing groups 1 through 5.",
+  "firmware_hash": "cc991d6c5ca0e1cffe8de53c143b59bd1783d25c36c1141959f9dd54c95f0ac0",
+  "groups_tested": 5,
+  "inference_attempts": 10,
+  "full_application_results": 9,
+  "crashes": 1,
+  "by_cardinality": [
+    {
+      "cardinality": 1,
+      "attempts": 2,
+      "full_application_results": 2,
+      "masks": [
+        1,
+        1
+      ],
+      "statuses": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "cardinality": 2,
+      "attempts": 2,
+      "full_application_results": 2,
+      "masks": [
+        3,
+        3
+      ],
+      "statuses": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "cardinality": 3,
+      "attempts": 2,
+      "full_application_results": 2,
+      "masks": [
+        7,
+        7
+      ],
+      "statuses": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "cardinality": 4,
+      "attempts": 2,
+      "full_application_results": 2,
+      "masks": [
+        15,
+        15
+      ],
+      "statuses": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "cardinality": 5,
+      "attempts": 2,
+      "full_application_results": 1,
+      "masks": [
+        0,
+        31
+      ],
+      "statuses": [
+        "crash",
+        "ok"
+      ]
+    }
+  ],
+  "final_clear_ack": {
+    "host_time_ns": 1796306076347461400,
+    "direction": "rx",
+    "event": "clear_ack",
+    "seq": 24,
+    "boot_id": 3065499184,
+    "firmware_hash": "cc991d6c5ca0e1cffe8de53c143b59bd1783d25c36c1141959f9dd54c95f0ac0"
+  },
+  "non_json_lines_ignored": 113,
+  "scope": "Real serial protocol and application evidence on two search images per group; no holdout or adaptive search.",
+  "historical_search_ready": false,
+  "notes": [
+    "Crash mask 0 means no application evidence returned; it does not prove no injection occurred.",
+    "No adaptive search, holdout result or algorithm comparison was performed.",
+    "Raw non-JSON content is not retained; no UART integrity claim is made."
+  ],
+  "evidence_sha256": {
+    "application_report.json": "d7a8ed373ca2ba9d6ee91eca71fa0ebf8f9b7f9dce02e699101581a7bd290300",
+    "protocol.jsonl": "0add6e27a6d530a3fecf3109e56dab0e700bcc407a1b4f073fd4531be23adaa1",
+    "observations.jsonl": "9927ea5ab3f7b09b704d7ff8005e2a18feae8a7b2581dc8ef86ed22bedc63d47"
+  }
+}

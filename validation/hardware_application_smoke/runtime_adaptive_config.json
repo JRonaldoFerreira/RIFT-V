@@ -1,0 +1,37 @@
+{
+  "enabled": true,
+  "initial_sfi_csv": "C:\\Downloads\\tinymlfi\\framework_jose\\analysis_runs\\lenet5_registerfi_mnist_crash_until_1_20260513_064149\\classified_results.csv",
+  "initial_sfi_manifest": "C:\\Downloads\\tinymlfi\\framework_jose\\analysis_runs\\lenet5_registerfi_mnist_crash_until_1_20260513_064149\\run_manifest.json",
+  "require_initial_sfi": true,
+  "source_class": 1,
+  "target_class": 8,
+  "max_group_size": 5,
+  "beam_width": 4,
+  "candidate_pool_size": 12,
+  "max_group_evaluations": 36,
+  "exhaustive": {
+    "enabled": true,
+    "max_group_evaluations": 500,
+    "domain": "full_pool",
+    "pool_size": null
+  },
+  "same_operator_and_slot": true,
+  "require_full_application": true,
+  "seed": 1337,
+  "selection_policy": "asr_then_preservation",
+  "search_image_ids": [],
+  "holdout_image_ids": [],
+  "holdout_fraction": 0.25,
+  "random_seeds": [
+    1337,
+    42,
+    2026
+  ],
+  "max_unavailability": 0.2,
+  "min_application_coverage": 0.8,
+  "target_asr": 1.0,
+  "min_source_attempts": 5,
+  "min_control_attempts": 5,
+  "exploration_fraction": 0.25,
+  "stop_policy": "budget"
+}

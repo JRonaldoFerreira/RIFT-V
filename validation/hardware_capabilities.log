@@ -1,0 +1,21 @@
+{
+  "port": "COM3",
+  "new_firmware_tested": false,
+  "bit_flip_groups_evaluated": 0,
+  "capabilities": {
+    "event": "capabilities",
+    "seq": 1,
+    "protocol_version": 1,
+    "dynamic_group": true,
+    "max_faults": 2,
+    "image_count": 100,
+    "boot_id": 2755669118,
+    "firmware_hash": "102c44e66bb89482984b1ea2272c18f5d63211240deee816c8e88d42b979f2a4",
+    "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+    "subset_sha256": "e145eb0fb005f09eb4d84109984fea51cdef4fb6be11cca407fa90196602903f",
+    "fault_duration": "transient",
+    "op_mask": 20553
+  },
+  "requested_capacity_4": "rejected_as_expected",
+  "detail": "Incompatible firmware; build/flash adaptive mode first."
+}

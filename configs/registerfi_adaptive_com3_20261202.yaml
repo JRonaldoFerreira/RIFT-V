@@ -18,10 +18,14 @@ adaptive:
   require_initial_sfi: true
   source_class: 1
   target_class: 8
-  max_group_size: 2
+  max_group_size: 4
   beam_width: 4
   candidate_pool_size: 12
-  max_group_evaluations: 80
+  max_group_evaluations: 36
+  exhaustive:
+    enabled: true
+    max_group_evaluations: 500
+    domain: full_pool
   same_operator_and_slot: true
   require_full_application: true
   selection_policy: asr_then_preservation
@@ -49,5 +53,5 @@ serial:
   crash_inference_threshold: 0
   job_timeout_max_s: 60
 output:
-  dir: "../runs/adaptive_register_com3_20261202_211731"
+  dir: "../runs/adaptive_register_com3_multilevel_20261203"
   formats: [csv, jsonl]

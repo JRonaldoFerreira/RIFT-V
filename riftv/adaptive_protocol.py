@@ -7,10 +7,10 @@ from dataclasses import asdict
 from typing import Callable
 
 from riftv.adaptive_search import canonical_group, group_id
-from riftv.config import SerialConfig
+from riftv.config import SerialConfig, MAX_DYNAMIC_FAULTS
 
 PROTOCOL_VERSION = 1
-MAX_LINE_BYTES = 1024
+MAX_LINE_BYTES = 4096
 
 
 class ProtocolError(RuntimeError):
@@ -38,6 +38,7 @@ class DynamicClient:
         self.discarding = False
         self.capabilities = {}
         self.golden_reference = None
+        self.required_max_faults = 1
 
     def _send(self, cmd, **fields):
         if self.seq >= 2147483647:
@@ -45,7 +46,7 @@ class DynamicClient:
         self.seq += 1
         payload = {"cmd": cmd, "seq": self.seq, **fields}
         data = (json.dumps(payload, separators=(",", ":")) + "\n").encode()
-        if len(data) > MAX_LINE_BYTES:
+        if len(data) > min(MAX_LINE_BYTES, self.capabilities.get("max_line_bytes", 1024)):
             raise ProtocolError("Command exceeds firmware line limit.")
         self.stream.write(data)
         self.log({"direction": "tx", **payload})
@@ -108,7 +109,9 @@ class DynamicClient:
         event = self._wait("capabilities", seq, self.cfg.boot_timeout_s)
         firmware_hash = event.get("firmware_hash", "")
         if (event.get("protocol_version") != PROTOCOL_VERSION or not event.get("dynamic_group")
-                or event.get("max_faults", 0) < 2 or not event.get("boot_id")
+                or type(event.get("max_faults")) is not int
+                or not self.required_max_faults <= event["max_faults"] <= MAX_DYNAMIC_FAULTS
+                or not event.get("boot_id")
                 or not isinstance(firmware_hash, str) or len(firmware_hash) != 64
                 or any(c not in "0123456789abcdef" for c in firmware_hash)):
             raise ProtocolError("Incompatible firmware; build/flash adaptive mode first.")
@@ -148,6 +151,8 @@ class DynamicClient:
 
     def set_group(self, faults):
         group = canonical_group(faults)
+        if len(group) > self.capabilities.get("max_faults", 0):
+            raise ProtocolError("Group exceeds the negotiated firmware capacity.")
         self.active_group = None
         gid = group_id(group)
         seq = self._send("set_group", group_id=gid, faults=[asdict(f) for f in group])
@@ -193,6 +198,9 @@ class DynamicClient:
             mask = result.get("applied_mask")
             if type(mask) is not int or not 0 <= mask < (1 << len(group)):
                 raise ProtocolError("Invalid per-member application evidence.")
+            if (result.get("fault_count", len(group)) != len(group)
+                    or result.get("applied_count", mask.bit_count()) != mask.bit_count()):
+                raise ProtocolError("Inconsistent per-member application counts.")
             if result.get("golden_pred_class") != golden["pred_class"] or result.get("label") != golden["label"]:
                 raise ProtocolError("Dynamic result disagrees with the golden reference.")
             return {**result, "dispatched": True, "result_seen": True, "job_ack_seen": bool(ack),

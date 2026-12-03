@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<string>", line 10, in <module>
+  File "C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_sfi.py", line 73, in import_sfi
+    raise FileNotFoundError(f"Initial SFI CSV absent: {path}. Run the conventional YAML campaign first.")
+FileNotFoundError: Initial SFI CSV absent: C:\Downloads\tinymlfi\framework_jose\runs\registerfi_sfi_seed_com3_20261202_211731\classified_results.csv. Run the conventional YAML campaign first.

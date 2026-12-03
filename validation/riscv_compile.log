@@ -1,0 +1,18 @@
+COMPILE 1 adaptive_protocol.cc
+{"capacity": 1, "source": "adaptive_protocol.cc", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_1_adaptive_protocol.cc.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_1_adaptive_protocol.cc.log"}
+COMPILE 1 register_fi.cc
+{"capacity": 1, "source": "register_fi.cc", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_1_register_fi.cc.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_1_register_fi.cc.log"}
+COMPILE 1 main_unified.cpp
+{"capacity": 1, "source": "main_unified.cpp", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_1_main_unified.cpp.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_1_main_unified.cpp.log"}
+COMPILE 5 adaptive_protocol.cc
+{"capacity": 5, "source": "adaptive_protocol.cc", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_5_adaptive_protocol.cc.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_5_adaptive_protocol.cc.log"}
+COMPILE 5 register_fi.cc
+{"capacity": 5, "source": "register_fi.cc", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_5_register_fi.cc.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_5_register_fi.cc.log"}
+COMPILE 5 main_unified.cpp
+{"capacity": 5, "source": "main_unified.cpp", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_5_main_unified.cpp.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_5_main_unified.cpp.log"}
+COMPILE 32 adaptive_protocol.cc
+{"capacity": 32, "source": "adaptive_protocol.cc", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_32_adaptive_protocol.cc.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_32_adaptive_protocol.cc.log"}
+COMPILE 32 register_fi.cc
+{"capacity": 32, "source": "register_fi.cc", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_32_register_fi.cc.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_32_register_fi.cc.log"}
+COMPILE 32 main_unified.cpp
+{"capacity": 32, "source": "main_unified.cpp", "returncode": 0, "object": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_32_main_unified.cpp.o", "log": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\riscv_capacity\\capacity_32_main_unified.cpp.log"}

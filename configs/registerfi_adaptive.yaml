@@ -19,10 +19,14 @@ adaptive:
   require_initial_sfi: true
   source_class: 1
   target_class: 8
-  max_group_size: 2
+  max_group_size: 4
   beam_width: 4
   candidate_pool_size: 12
-  max_group_evaluations: 80  # per comparison method, including confirmed singles
+  max_group_evaluations: 36  # per comparison method, including confirmed singles
+  exhaustive:
+    enabled: true
+    max_group_evaluations: 500
+    domain: full_pool
   same_operator_and_slot: true
   require_full_application: true
   selection_policy: asr_then_preservation
@@ -31,6 +35,7 @@ adaptive:
   random_seeds: [1337, 42, 2026]
   max_unavailability: 0.2
   min_application_coverage: 0.8
+  stop_policy: budget
   target_asr: 1.0
 firmware:
   src_dir: "../firmware/src"

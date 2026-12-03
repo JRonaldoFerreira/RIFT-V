@@ -1,0 +1,22 @@
+{
+  "status": "completed_with_one_observed_crash_and_recovery",
+  "action": "Flash verified capacity-5 application at 0x10000 to COM3 and execute real groups of 1 through 5 faults",
+  "authorization": "User explicitly replied 'autorizo' to flashing COM3 and testing groups 1 through 5.",
+  "new_firmware_flashed": true,
+  "flash_data_hash_verified": true,
+  "groups_injected": 5,
+  "inference_attempts": 10,
+  "full_application_results": 9,
+  "crashes": 1,
+  "recovery": "natural_boot; reconnected and golden rerun before next inference",
+  "final_group_cleared": true,
+  "firmware_capacity_left_on_device": 5,
+  "firmware_hash": "cc991d6c5ca0e1cffe8de53c143b59bd1783d25c36c1141959f9dd54c95f0ac0",
+  "image": "linked_firmware/capacity_5/firmware.bin",
+  "binary_sha256": "d0e984d9a41d091a9098384ab54e8e7b11768ae36e03c7e11bb24cb26ed09939",
+  "report": "hardware_application_smoke/application_report.json",
+  "verified_summary": "hardware_application_smoke/verification_summary.json",
+  "previous_approval_rejection": "Resolved by explicit user authorization before this device action.",
+  "full_adaptive_campaign_executed": false,
+  "remaining_campaign_blocker": "Configured seed SFI classified_results.csv is absent; historical coordinates have incomplete provenance."
+}

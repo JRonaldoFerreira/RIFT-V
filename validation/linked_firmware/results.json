@@ -1,0 +1,44 @@
+[
+  {
+    "capacity": 1,
+    "link_returncode": 0,
+    "elf": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\linked_firmware\\capacity_1\\firmware.elf",
+    "scope": "fresh application objects; cached unchanged IDF/TFLM dependency objects",
+    "binary": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\linked_firmware\\capacity_1\\firmware.bin",
+    "elf_sha256": "dc4d681ce8f0be8b63f2f459675c03a6f8a4461c047bcd168984ba92dea050a9",
+    "binary_sha256": "81bf364ebdb29f328f2f35dfb53f33fc83952d1385245bc90f32a1a34a1111fb",
+    "binary_bytes": 755184,
+    "image_info_returncode": 0,
+    "esptool_version": "4.11.0",
+    "app_description_magic_verified": true,
+    "embedded_elf_sha256_verified": true
+  },
+  {
+    "capacity": 5,
+    "link_returncode": 0,
+    "elf": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\linked_firmware\\capacity_5\\firmware.elf",
+    "scope": "fresh application objects; cached unchanged IDF/TFLM dependency objects",
+    "binary": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\linked_firmware\\capacity_5\\firmware.bin",
+    "elf_sha256": "cc991d6c5ca0e1cffe8de53c143b59bd1783d25c36c1141959f9dd54c95f0ac0",
+    "binary_sha256": "d0e984d9a41d091a9098384ab54e8e7b11768ae36e03c7e11bb24cb26ed09939",
+    "binary_bytes": 755200,
+    "image_info_returncode": 0,
+    "esptool_version": "4.11.0",
+    "app_description_magic_verified": true,
+    "embedded_elf_sha256_verified": true
+  },
+  {
+    "capacity": 32,
+    "link_returncode": 0,
+    "elf": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\linked_firmware\\capacity_32\\firmware.elf",
+    "scope": "fresh application objects; cached unchanged IDF/TFLM dependency objects",
+    "binary": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\linked_firmware\\capacity_32\\firmware.bin",
+    "elf_sha256": "28def63cb0c09b6eba1f07bc10134e092eeb211a95c11f0ff138fab76ceaf0de",
+    "binary_sha256": "96bb0577f3521dbb62febbe2f82ed81b1ec60ccbaf5a8b561d4643634f9d5b56",
+    "binary_bytes": 755248,
+    "image_info_returncode": 0,
+    "esptool_version": "4.11.0",
+    "app_description_magic_verified": true,
+    "embedded_elf_sha256_verified": true
+  }
+]

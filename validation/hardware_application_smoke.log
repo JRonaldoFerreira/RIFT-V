@@ -1,0 +1,50 @@
+esptool.py v4.11.0
+Serial port COM3
+Connecting...
+Chip is ESP32-C6 (QFN40) (revision v0.2)
+Features: Wi-Fi 6, BT 5 (LE), IEEE802.15.4, Single Core + LP Core, 160MHz, Unknown Embedded Flash
+Crystal is 40MHz
+USB mode: USB-Serial/JTAG
+MAC: 10:51:db:ff:fe:0d:2b:64
+BASE MAC: 10:51:db:0d:2b:64
+MAC_EXT: ff:fe
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00010000 to 0x000c8fff...
+Compressed 755200 bytes to 249302...
+Writing at 0x00010000... (6 %)
+Writing at 0x0001eb8e... (12 %)
+Writing at 0x00056b90... (18 %)
+Writing at 0x000803fd... (25 %)
+Writing at 0x00084829... (31 %)
+Writing at 0x00088e31... (37 %)
+Writing at 0x0008d24c... (43 %)
+Writing at 0x00094bfb... (50 %)
+Writing at 0x0009b563... (56 %)
+Writing at 0x000a1ffb... (62 %)
+Writing at 0x000a8037... (68 %)
+Writing at 0x000ad870... (75 %)
+Writing at 0x000b2b76... (81 %)
+Writing at 0x000b957e... (87 %)
+Writing at 0x000c04e5... (93 %)
+Writing at 0x000c66c3... (100 %)
+Wrote 755200 bytes (249302 compressed) at 0x00010000 in 3.5 seconds (effective 1710.4 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Hard resetting via RTS pin...
+[uart] Transport=usb_serial_jtag — skipping DTR/RTS reset. Waiting for port to appear...
+OBSERVED 1 28 ok 1
+OBSERVED 1 1 ok 1
+OBSERVED 2 28 ok 3
+OBSERVED 2 1 ok 3
+OBSERVED 3 28 ok 7
+OBSERVED 3 1 ok 7
+OBSERVED 4 28 ok 15
+OBSERVED 4 1 ok 15
+OBSERVED 5 28 crash 0
+OBSERVED 5 1 ok 31

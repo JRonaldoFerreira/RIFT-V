@@ -1,0 +1,82 @@
+[
+  {
+    "path": "riftv/config.py",
+    "sha256": "b1e07c93269f2f6ca8fff05c1435fcdf6ad52754abe5ddc3c2e1f94ee365fe0e"
+  },
+  {
+    "path": "riftv/adaptive_search.py",
+    "sha256": "b06a1fa084ea79c93ab93171da2720ff4938d3e84254228707f1ba80b7b9708b"
+  },
+  {
+    "path": "riftv/adaptive_campaign.py",
+    "sha256": "59b0eff807554b1fcc15a771bac97ed9401139ec770042ca41bbac374e7281be"
+  },
+  {
+    "path": "riftv/adaptive_protocol.py",
+    "sha256": "3afb013fab90235dd295b3d80c1929395c515ab642e72fe2879d5691fa28d203"
+  },
+  {
+    "path": "riftv/builder.py",
+    "sha256": "fe40c129852c5606d155d2a03e26ea38861cfa9e26ea2b4df5f30c060cd3c990"
+  },
+  {
+    "path": "firmware/src/adaptive_protocol.h",
+    "sha256": "891f437f5078b733231596842cb5c9aee8ea70ff0057eba26995b7dd528b449d"
+  },
+  {
+    "path": "firmware/src/adaptive_protocol.cc",
+    "sha256": "0242e5b5df58b026c9d19c2180719a9a076de6cd60922007d02b1133117a2d61"
+  },
+  {
+    "path": "firmware/src/main_unified.cpp",
+    "sha256": "bbeed186fcf5c14b3d07a526f8b1cf3b307dbc507cfddb7b6280c60c2ad30a23"
+  },
+  {
+    "path": "firmware/src/register_fi.cc",
+    "sha256": "744ad25f5ad10ba8f3b249e0b6687e15775d6e18686af5ce755401e73f7f63bb"
+  },
+  {
+    "path": "configs/registerfi_adaptive.yaml",
+    "sha256": "8669ba1c11e80b5792dbf59f222a20c9993b69b09c8b3e1ffda199440f850310"
+  },
+  {
+    "path": "configs/registerfi_adaptive_historical.yaml",
+    "sha256": "8e6e0c07211c7e01f339331bd94c84c463333f0fe1b31fbf7410d6ad22e8ebf0"
+  },
+  {
+    "path": "configs/registerfi_adaptive_com3_20261202.yaml",
+    "sha256": "5a7fa5149c77d38a84904363adb0a9a02f6a4150ca3c327985281cb34a60e73e"
+  },
+  {
+    "path": "tests/test_adaptive_multilevel.py",
+    "sha256": "57504ae3e1b55bcadfbaea4426ada20a2a222582be58f76bb262a5c4ea506ed5"
+  },
+  {
+    "path": "tests/test_adaptive_search.py",
+    "sha256": "af2d0710cfa000707fe35bfd322ac857548adeeafdf68261103273fbe4b957c2"
+  },
+  {
+    "path": "tests/test_adaptive_sfi.py",
+    "sha256": "bb6ff7e8596eb2770b5f65b8e9da48e31bd8f718f8b8184d2b65ebb9b747f33c"
+  },
+  {
+    "path": "tests/test_adaptive_firmware.py",
+    "sha256": "fb5a5e284aba53d16178d24abc4bb297d926b7416a07e2bf11bd5ef119660c53"
+  },
+  {
+    "path": "tests/test_adaptive_campaign.py",
+    "sha256": "16c0b44b5fe56db537298481712fe42d9994780a0b2882df7ea0dbf005be2e83"
+  },
+  {
+    "path": "README.md",
+    "sha256": "9e4e006af9e629cc2ef4e035a20bd01d5724bf70fa4c2653a7bcafb483492f64"
+  },
+  {
+    "path": "docs/adaptive_multilevel.md",
+    "sha256": "f8b3ee6e0d51600d2de5b5a68c70f72b0a7ff0d372be6640d4b0eb4f6b1b6186"
+  },
+  {
+    "path": "docs/registerfi_com3_20261202.md",
+    "sha256": "5b4f372141459c97405805caccd15299aa4ab3fdac0453ecd640e351778e4f44"
+  }
+]

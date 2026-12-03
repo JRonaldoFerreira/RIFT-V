@@ -325,7 +325,7 @@ IRAM_ATTR void register_timer_isr(void* arg) {
         // No logging/allocation in the ISR. Reapplication keeps the same bit.
         for (uint8_t g = 0; g < ctx->group_fault_count; ++g) {
           if (ctx->group_faults[g] == f) {
-            ctx->applied_mask |= (1u << g);
+            if (g < 32u) ctx->applied_mask |= (uint32_t{1} << g);
             break;
           }
         }
@@ -1042,8 +1042,11 @@ void register_fi_set_group(register_fi_context_t* ctx,
     return;
   }
   uint8_t n = count;
-  if (n > MULTI_FI_MAX_COUNT) {
-    n = MULTI_FI_MAX_COUNT;
+  if (n > MULTI_FI_MAX_COUNT || pool == nullptr || pool_indices == nullptr) {
+    ctx->group_fault_count = 0;
+    ctx->op_fault_count = 0;
+    ctx->last_injection_status = REGISTER_FI_INVALID_REGISTER;
+    return;
   }
   for (uint8_t i = 0; i < n; ++i) {
     ctx->group_faults[i] = &pool[pool_indices[i]];

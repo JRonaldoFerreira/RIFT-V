@@ -1,0 +1,54 @@
+esptool.py v4.11.0
+Creating esp32c6 image...
+Merged 2 ELF sections
+Successfully created esp32c6 image.
+
+esptool.py v4.11.0
+File size: 755184 (bytes)
+Image version: 1
+Entry point: 40800b52
+4 segments
+
+Segment 1: len 0x83f24 load 0x42030020 file_offs 0x00000018 [DROM,IROM]
+Segment 2: len 0x0c0cc load 0x40800000 file_offs 0x00083f44 [DRAM,BYTE_ACCESSIBLE,IRAM]
+Segment 3: len 0x268f0 load 0x42000020 file_offs 0x00090018 [DROM,IROM]
+Segment 4: len 0x01cb0 load 0x4080c0cc file_offs 0x000b6910 [DRAM,BYTE_ACCESSIBLE,IRAM]
+Checksum: c1 (valid)
+Validation Hash: f320ead80699e3089b498f67500b74ed5b2fe1f195bbee378ad71086f8458afe (valid)
+
+esptool.py v4.11.0
+Creating esp32c6 image...
+Merged 2 ELF sections
+Successfully created esp32c6 image.
+
+esptool.py v4.11.0
+File size: 755200 (bytes)
+Image version: 1
+Entry point: 40800b52
+4 segments
+
+Segment 1: len 0x83f24 load 0x42030020 file_offs 0x00000018 [DROM,IROM]
+Segment 2: len 0x0c0cc load 0x40800000 file_offs 0x00083f44 [DRAM,BYTE_ACCESSIBLE,IRAM]
+Segment 3: len 0x26904 load 0x42000020 file_offs 0x00090018 [DROM,IROM]
+Segment 4: len 0x01cb0 load 0x4080c0cc file_offs 0x000b6924 [DRAM,BYTE_ACCESSIBLE,IRAM]
+Checksum: c7 (valid)
+Validation Hash: 87a395caa27cf717d9c995971316d8b661799a9dc73927bcb105069d1dfc3466 (valid)
+
+esptool.py v4.11.0
+Creating esp32c6 image...
+Merged 2 ELF sections
+Successfully created esp32c6 image.
+
+esptool.py v4.11.0
+File size: 755248 (bytes)
+Image version: 1
+Entry point: 40800b52
+4 segments
+
+Segment 1: len 0x83f24 load 0x42030020 file_offs 0x00000018 [DROM,IROM]
+Segment 2: len 0x0c0cc load 0x40800000 file_offs 0x00083f44 [DRAM,BYTE_ACCESSIBLE,IRAM]
+Segment 3: len 0x26928 load 0x42000020 file_offs 0x00090018 [DROM,IROM]
+Segment 4: len 0x01cb0 load 0x4080c0cc file_offs 0x000b6948 [DRAM,BYTE_ACCESSIBLE,IRAM]
+Checksum: 7d (valid)
+Validation Hash: df2e68d014eba2e0cb1bf9cd1f4ba539aa73a4f9601af5d2a8b26cf924e69a41 (valid)
+

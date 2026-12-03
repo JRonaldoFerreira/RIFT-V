@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "C:\Downloads\tinymlfi\framework_jose\validation\synthetic_feedback_demo.py", line 22, in <module>
+    search.run("exhaustive")
+  File "C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py", line 314, in run
+    self._one(group, method_id)
+  File "C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py", line 257, in _one
+    self._save()
+  File "C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py", line 199, in _save
+    tmp.replace(self.path)
+  File "C:\Users\ronal\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1376, in replace
+    os.replace(self, target)
+PermissionError: [WinError 5] Acesso negado: 'validation\\synthetic_feedback\\checkpoint.tmp' -> 'validation\\synthetic_feedback\\checkpoint.json'

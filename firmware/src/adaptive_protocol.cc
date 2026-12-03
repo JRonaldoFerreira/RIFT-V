@@ -85,8 +85,9 @@ DynamicRequest parse_dynamic_request(const char* line, uint32_t allowed_op_mask)
               out.reg >= 3 && out.reg <= 30 && out.bit <= 31;
           if (i) {
             const DynamicFault& first = r.faults[0];
-            valid = valid && out.op == first.op && out.slot == first.slot && out.slots == first.slots &&
-                !(out.reg == first.reg && out.bit == first.bit);
+            valid = valid && out.op == first.op && out.slot == first.slot && out.slots == first.slots;
+            for (int j = 0; j < i; ++j)
+              valid = valid && !(out.reg == r.faults[j].reg && out.bit == r.faults[j].bit);
           }
         }
         if (valid) { r.count = static_cast<uint8_t>(count); r.command = DynamicCommand::SetGroup; }

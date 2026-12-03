@@ -91,6 +91,8 @@ def test_budget_stop_continues_after_perfect_asr_and_exhaustive_is_complete(tmp_
     assert len(search.cache) == 6
     search.run("exhaustive")
     assert len(search.methods["exhaustive"]) == 6
-    with pytest.raises(ValueError, match="Exhaustive subspace needs"):
-        AdaptiveSearch(AdaptiveConfig(max_group_evaluations=5), pool, evaluate,
-                       tmp_path / "small", "context").run("exhaustive")
+    # The complete reference has an independent budget.
+    reference = AdaptiveSearch(AdaptiveConfig(max_group_evaluations=5), pool, evaluate,
+                               tmp_path / "small", "context")
+    reference.run("exhaustive")
+    assert reference.summaries["exhaustive"]["exhaustive_complete"]

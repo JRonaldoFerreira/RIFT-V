@@ -54,7 +54,7 @@
 static uint32_t g_dynamic_boot_id;
 static char g_dynamic_firmware_hash[65];
 static register_fault_t g_dynamic_pool[kDynamicMaxFaults];
-static uint16_t g_dynamic_indices[kDynamicMaxFaults] = {0, 1};
+static uint16_t g_dynamic_indices[kDynamicMaxFaults] = {};
 static uint8_t g_dynamic_count = 0;
 static int32_t g_dynamic_group_id = -1;
 #endif
@@ -807,7 +807,7 @@ extern "C" void app_main(void) {
 #endif
 
   // ---- Command loop — host drives the campaign ----
-  char cmd_buf[kProtocolCommandBytes];
+  static char cmd_buf[kProtocolCommandBytes];  // Keep the bounded JSON buffer off the task stack.
   while (true) {
     const int cmd_len = protocol_read_line(cmd_buf, sizeof(cmd_buf));
     if (cmd_len <= 0) continue;
@@ -831,10 +831,11 @@ extern "C" void app_main(void) {
     }
     if (dynamic.command == DynamicCommand::Capabilities) {
       proto_printf("{\"event\":\"capabilities\",\"seq\":%ld,\"protocol_version\":1,"
-                   "\"dynamic_group\":true,\"max_faults\":2,\"image_count\":%lu,"
+                   "\"dynamic_group\":true,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
                    "\"subset_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
-                   static_cast<long>(dynamic.seq), static_cast<unsigned long>(kNumCampaignImages),
+                   static_cast<long>(dynamic.seq), static_cast<unsigned>(kDynamicMaxFaults),
+                   static_cast<unsigned>(kDynamicLineBytes), static_cast<unsigned long>(kNumCampaignImages),
                    static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash,
                    FI_MODEL_SHA256, FI_SUBSET_SHA256,
 #if defined(FI_FAULT_TRANSIENT)
@@ -858,6 +859,7 @@ extern "C" void app_main(void) {
       g_dynamic_count = dynamic.count;
       g_dynamic_group_id = dynamic.group_id;
       for (uint8_t i = 0; i < dynamic.count; ++i) {
+        g_dynamic_indices[i] = i;
         const DynamicFault& f = dynamic.faults[i];
         g_dynamic_pool[i] = {static_cast<int32_t>(i), static_cast<uint32_t>(f.op),
                             static_cast<uint8_t>(f.slot), static_cast<uint8_t>(f.slots),
@@ -902,7 +904,7 @@ extern "C" void app_main(void) {
       esp_task_wdt_reset();
       esp_task_wdt_delete(NULL);  // Idle protocol/golden waits cannot trip the job watchdog.
       wdt_active = false;
-      const uint32_t expected_mask = (1u << g_dynamic_count) - 1u;
+      const uint32_t expected_mask = dynamic_expected_mask(g_dynamic_count);
       const char* injection = applied_mask == expected_mask ? "injected" :
           (applied_mask ? "partial" : summary.injection_status);
       proto_printf("{\"event\":\"result\",\"phase\":\"fault\",\"mode\":\"dynamic\",\"fault_model\":\"register\","

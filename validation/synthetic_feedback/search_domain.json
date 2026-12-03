@@ -1,0 +1,51 @@
+{
+  "domain": "full_pool",
+  "selection": "SFI-ranked prefix before search",
+  "original_pool_size": 5,
+  "effective_pool_size": 5,
+  "pool": [
+    {
+      "op": 3,
+      "slot": 0,
+      "slots": 1,
+      "reg": 16,
+      "bit": 0
+    },
+    {
+      "op": 3,
+      "slot": 0,
+      "slots": 1,
+      "reg": 16,
+      "bit": 1
+    },
+    {
+      "op": 3,
+      "slot": 0,
+      "slots": 1,
+      "reg": 16,
+      "bit": 2
+    },
+    {
+      "op": 3,
+      "slot": 0,
+      "slots": 1,
+      "reg": 16,
+      "bit": 3
+    },
+    {
+      "op": 3,
+      "slot": 0,
+      "slots": 1,
+      "reg": 16,
+      "bit": 4
+    }
+  ],
+  "valid_groups": 25,
+  "groups_by_cardinality": {
+    "1": 5,
+    "2": 10,
+    "3": 10
+  },
+  "requested_max_group_size": 3,
+  "reachable_max_group_size": 3
+}

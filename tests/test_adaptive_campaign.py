@@ -96,6 +96,10 @@ def test_legacy_yaml_prepare_keeps_statistical_mode_and_isolates_generated_heade
     destination.mkdir()
     cfg.firmware = replace(cfg.firmware, src_dir=str(destination))
     cfg.sampling.margin = .4
+    # This regression checks real mode/header isolation. Convolution weights
+    # exercise the same pipeline with bounded RAM on small Windows hosts.
+    if cfg.campaign.memory:
+        cfg.campaign.memory = replace(cfg.campaign.memory, target_ops=["CONV_2D"])
     exp = Experiment(cfg)
     exp.out_dir = tmp_path / "run"
     artifacts = exp.prepare()

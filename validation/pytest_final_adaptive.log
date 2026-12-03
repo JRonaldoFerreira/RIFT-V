@@ -1,0 +1,30 @@
+......................................................                   [100%]
+============================== warnings summary ===============================
+..\..\..\Users\ronal\AppData\Local\Programs\Python\Python312\Lib\site-packages\dateutil\tz\tz.py:37
+  C:\Users\ronal\AppData\Local\Programs\Python\Python312\Lib\site-packages\dateutil\tz\tz.py:37: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    EPOCH = datetime.datetime.utcfromtimestamp(0)
+
+tests/test_adaptive_multilevel.py::test_all_levels_and_beam_width[1]
+  C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py:179: UserWarning: Budget 30 is not restrictive: the effective search domain contains 6 valid groups.
+    warnings.warn(f"Budget {cfg.max_group_evaluations} is not restrictive: the effective "
+
+tests/test_adaptive_multilevel.py::test_all_levels_and_beam_width[2]
+  C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py:179: UserWarning: Budget 30 is not restrictive: the effective search domain contains 21 valid groups.
+    warnings.warn(f"Budget {cfg.max_group_evaluations} is not restrictive: the effective "
+
+tests/test_adaptive_multilevel.py::test_exhaustive_incomplete_and_explicit_reduced_domain
+  C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py:179: UserWarning: Budget 7 is not restrictive: the effective search domain contains 7 valid groups.
+    warnings.warn(f"Budget {cfg.max_group_evaluations} is not restrictive: the effective "
+
+tests/test_adaptive_multilevel.py::test_campaign_incomplete_reference_is_not_an_optimum
+tests/test_adaptive_campaign.py::test_search_resume_frozen_holdout_and_no_holdout_selection
+tests/test_adaptive_campaign.py::test_search_resume_frozen_holdout_and_no_holdout_selection
+  C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py:179: UserWarning: Budget 3 is not restrictive: the effective search domain contains 3 valid groups.
+    warnings.warn(f"Budget {cfg.max_group_evaluations} is not restrictive: the effective "
+
+tests/test_adaptive_search.py::test_budget_stop_continues_after_perfect_asr_and_exhaustive_is_complete
+  C:\Downloads\tinymlfi\framework_jose\riftv\adaptive_search.py:179: UserWarning: Budget 6 is not restrictive: the effective search domain contains 6 valid groups.
+    warnings.warn(f"Budget {cfg.max_group_evaluations} is not restrictive: the effective "
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+54 passed, 8 warnings in 79.06s (0:01:19)

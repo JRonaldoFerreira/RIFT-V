@@ -1,0 +1,1 @@
+The full SDK rebuild was interrupted after fresh ELF/BIN images for capacities 1, 5 and 32 were linked and verified using unchanged local dependency objects. The normal PlatformIO path completed CMake configuration and compiled the new application sources but did not finish recompiling the whole SDK.
