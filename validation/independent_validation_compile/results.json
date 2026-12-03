@@ -1,0 +1,22 @@
+{
+  "scope": "RV32 objects; no link or HIL",
+  "image_count": 300,
+  "capacity": 4,
+  "results": [
+    {
+      "source": "main_unified.cpp",
+      "returncode": 0,
+      "object_sha256": "142a54065196faf2d9caa4855fb012c86d25164f2db9d52f2e051ce6fa620267"
+    },
+    {
+      "source": "adaptive_protocol.cc",
+      "returncode": 0,
+      "object_sha256": "32abf90a096a761e8a2cc5ced31772aae8aee991f82713b8d52b334049e86327"
+    },
+    {
+      "source": "register_fi.cc",
+      "returncode": 0,
+      "object_sha256": "88d2d3824810af9656f4ffb759eda59421e25de4998772bebdc4f2e0abaa0e32"
+    }
+  ]
+}

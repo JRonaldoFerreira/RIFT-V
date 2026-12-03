@@ -6,7 +6,7 @@
 2. A população de descoberta usa `a7`, `a0`, `a1`, `t0`, `t1`. `sp` é excluído por seu papel na pilha, `gp` no acesso a dados globais e `ra` no fluxo de retorno. Os percentuais históricos de Crash + Critical não são taxas exclusivas de crash. Campanhas gerais de confiabilidade continuam podendo usar os demais registradores.
 3. `adaptive-audit` confere hashes do CSV bruto, CSV classificado, YAML, modelo, subconjunto, firmware e lista amostrada; compara o domínio de registradores; exige cobertura de cada par falha × imagem; verifica referências golden. Sem essa proveniência, `search_ready` é falso.
 4. A seleção de sementes exige evidência observada de aplicação integral em ao menos uma imagem com golden correto. Ranqueia ASR dirigida, preservação, disponibilidade, cobertura e observações válidas. Reserva 25% das 12 sementes para outros estratos operador/registrador, inclusive falhas sem sucesso individual 1 → 8. Usa somente resultados das imagens de busca.
-5. Na versão multinível, beam search e cada semente aleatória usam o mesmo split, função de avaliação e teto de 36 grupos lógicos por método, incluindo indivíduos. O máximo de cardinalidade do YAML é 4. A referência tem teto próprio de 500; se não completar todos os grupos válidos, é declarada incompleta e não fornece distância ao ótimo. O cache não reduz os custos lógicos; custos físicos ficam separados. Veja [a política atual](adaptive_multilevel.md).
+5. Na versão multinível, beam search e cada semente aleatória usam o mesmo split, função de avaliação e teto de 90 grupos lógicos por método, incluindo indivíduos. O máximo de cardinalidade do YAML é 4. A referência tem teto próprio de 793; se não completar todos os grupos válidos, é declarada incompleta e não fornece distância ao ótimo. O cache não reduz os custos lógicos; custos físicos ficam separados. Veja [a política atual](adaptive_multilevel.md).
 6. O holdout fica fechado até a escolha e o congelamento dos vencedores. `adaptive-evaluate` executa esses grupos nas imagens reservadas.
 
 ## Critério de escolha
@@ -32,3 +32,7 @@ Após `prepare` e `build` da SFI, o script `scripts/run_registerfi_com3_20261202
 ## Referência observada no piloto
 
 O piloto anterior em COM3 observou a falha única operador 3, slot 0, `a7` bit 7 com ASR 8/8, preservação 57/65 e disponibilidade 100%. O par `a7` bits 6 e 7 teve ASR 8/8, preservação 49/65 e disponibilidade 100%. A falha única vence nesse cenário. O piloto usou SFI histórica com proveniência incompleta e não demonstra superioridade da busca adaptativa. Os resultados da nova SFI, da comparação e do holdout devem ser lidos dos novos diretórios de execução, sem misturar esses contextos.
+
+## Validação independente adicional
+
+O YAML principal inclui 100 imagens de origem e 100 controles adicionais, em arquivo separado e no mesmo binário adaptativo. Veja [preparação, métricas pareadas e comandos](adaptive_independent_validation.md). A SFI original e o split 74/26 permanecem preservados; a validação só mede os vencedores congelados. O exemplo piloto de 36 avaliações fica em configs/registerfi_adaptive_pilot36.yaml.

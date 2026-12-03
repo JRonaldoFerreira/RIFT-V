@@ -1,0 +1,13 @@
+{
+  "backend": "synthetic",
+  "hardware_evaluations": 0,
+  "warning": "Assigned outcomes for a unit demonstration, not MNIST/ESP32 measurements",
+  "expected": {
+    "single_asr": 0.4,
+    "group_asr": 0.8,
+    "gain_pp": 40,
+    "new": 5,
+    "lost": 1,
+    "net": 4
+  }
+}

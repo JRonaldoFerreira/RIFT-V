@@ -4,7 +4,7 @@ A busca usa obrigatoriamente o pool derivado de uma campanha SFI convencional au
 
 ## Configuração
 
-Os exemplos `configs/registerfi_adaptive*.yaml` usam `max_group_size: 4`, orçamento heurístico de 36 e referência com limite próprio de 500. São valores ilustrativos, não parâmetros experimentalmente ótimos.
+Os YAMLs principais usam `max_group_size: 4`, orçamento heurístico de 90 e referência com limite próprio de 793. O piloto de 36 permanece em `configs/registerfi_adaptive_pilot36.yaml`. Veja [validação independente e análise pareada](adaptive_independent_validation.md). Esses valores não são parâmetros experimentalmente ótimos.
 
 ```yaml
 adaptive:
@@ -16,7 +16,7 @@ adaptive:
   candidate_pool_size: 12
   beam_width: 4
   max_group_size: 4
-  max_group_evaluations: 36
+  max_group_evaluations: 90
   same_operator_and_slot: true
   require_full_application: true
   selection_policy: asr_then_preservation
@@ -32,7 +32,7 @@ adaptive:
   target_asr: 1.0
   exhaustive:
     enabled: true
-    max_group_evaluations: 500
+    max_group_evaluations: 793
     domain: full_pool
 ```
 
@@ -137,7 +137,7 @@ python -m riftv.cli configs/registerfi_adaptive_com3_20261202.yaml --step adapti
 python -m riftv.cli configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-evaluate
 ```
 
-Para retomar, mantenha o mesmo YAML, binário e diretório, usando `--run-dir runs/adaptive_register_com3_multilevel_20261203`. O comando sem `--step` continua disponível para o fluxo completo. Os caminhos SFI dos exemplos devem apontar para artefatos reais auditáveis; o YAML histórico pode continuar sendo bloqueado pela auditoria se sua proveniência estiver incompleta.
+Para retomar, mantenha o mesmo YAML, binário e diretório, usando `--run-dir runs/adaptive_register_com3_validation90_20261203`. O comando sem `--step` continua disponível para o fluxo completo. Os caminhos SFI dos exemplos devem apontar para artefatos reais auditáveis; o YAML histórico pode continuar sendo bloqueado pela auditoria se sua proveniência estiver incompleta.
 
 Os testes `test_adaptive_multilevel.py` usam avaliadores simulados e cobrem feedback entre níveis, grupos de 1 a 5, limite 32 no host/UART, contagem exata, domínio reduzido, orçamento por método, cache e retomada. `test_adaptive_firmware.py` compila o parser de produção para capacidades 1, 2, 3, 4, 5 e 32 quando há compilador C++ e fontes cJSON. A compilação do parser é distinta da compilação ESP-IDF e da validação física no ESP32. Consulte `validation/implementation_report.md` para os resultados efetivamente obtidos nesta implementação.
 

@@ -226,6 +226,11 @@ class Experiment:
         self._introspector = ModelIntrospector(self.cfg.tflite_path)
         model_op_names = [op.op_name for op in self._introspector.collect_operators()]
         ctype = self.cfg.campaign.type
+        compiled_subset = self.cfg.subset_npz_path
+        validation_manifest = None
+        if self.cfg.adaptive.enabled:
+            from riftv.adaptive_validation import compiled_dataset
+            compiled_subset, validation_manifest = compiled_dataset(self.cfg, self.out_dir)
 
         if ctype == "register":
             self.artifacts = prepare_register_campaign(
@@ -237,7 +242,7 @@ class Experiment:
                 "register",
                 self.artifacts.headers_dir,
                 self.cfg.tflite_path,
-                self.cfg.subset_npz_path,
+                compiled_subset,
                 self.artifacts.selected_csv,
                 trainable_ops_csv=trainable_csv,
                 groups_csv=self.artifacts.groups_csv,
@@ -316,7 +321,8 @@ class Experiment:
         if self.cfg.adaptive.enabled:
             identity = ('#pragma once\n'
                         f'#define FI_MODEL_SHA256 "{sha256(self.cfg.tflite_path)}"\n'
-                        f'#define FI_SUBSET_SHA256 "{sha256(self.cfg.subset_npz_path)}"\n')
+                        f'#define FI_SUBSET_SHA256 "{sha256(self.cfg.subset_npz_path)}"\n'
+                        f'#define FI_VALIDATION_SHA256 "{validation_manifest["subset_sha256"] if validation_manifest else ""}"\n')
             (self.artifacts.headers_dir / "adaptive_identity.h").write_text(identity, encoding="utf-8")
             (self.cfg.firmware_src_path / "adaptive_identity.h").write_text(identity, encoding="utf-8")
 
@@ -331,6 +337,7 @@ class Experiment:
             "model_sha256": sha256(self.cfg.tflite_path),
             "subset_sha256": sha256(self.cfg.subset_npz_path),
             "adaptive_enabled": self.cfg.adaptive.enabled,
+            "validation_dataset": validation_manifest,
             "multi_injection_enabled": bool(self.cfg.campaign.multi_injection and self.cfg.campaign.multi_injection.enabled),
             "sampling": {
                 "confidence": self.cfg.sampling.confidence,

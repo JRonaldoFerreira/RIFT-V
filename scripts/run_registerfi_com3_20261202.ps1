@@ -9,7 +9,7 @@ $env:PATH = 'C:\Users\ronal\.platformio\penv\Scripts;' + $env:PATH
 $sfiConfig = 'configs/registerfi_sfi_seed_com3_20261202.yaml'
 $adaptiveConfig = 'configs/registerfi_adaptive_com3_20261202.yaml'
 $sfiDir = Join-Path $repo 'runs/registerfi_sfi_seed_com3_20261202_211731'
-$adaptiveDir = Join-Path $repo 'runs/adaptive_register_com3_20261202_211731'
+$adaptiveDir = Join-Path $repo 'runs/adaptive_register_com3_validation90_20261203'
 $statusPath = Join-Path $sfiDir 'workflow_status.json'
 
 function Write-Status([string]$stage, [string]$state, [string]$detail = '') {

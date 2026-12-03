@@ -47,6 +47,8 @@ class AdaptiveCampaign:
         return self.out / "sfi_source_manifest.json"
 
     def _connect(self):
+        from riftv.adaptive_validation import validation_data
+        validation = validation_data(self.cfg)
         if self.client is None:
             from riftv.uart import _open_port_after_reset, _resolve_reset_flag
             serial_cfg = self.cfg.serial
@@ -63,9 +65,18 @@ class AdaptiveCampaign:
         self.client.clear_group()
         golden = self.client.run_golden()
         labels = labels_from_subset(self.cfg.subset_npz_path)
+        self.validation_manifest = None
+        if validation is not None:
+            import numpy as np
+            _, validation_labels, _, self.validation_manifest = validation
+            self.split["validation"] = list(range(len(labels), len(labels) + len(validation_labels)))
+            labels = np.concatenate((labels, validation_labels))
         if set(golden) != set(range(len(labels))) or any(golden[i]["label"] != int(labels[i]) for i in golden):
             raise ProtocolError("Compiled image IDs/labels differ from the configured NPZ.")
         caps = self.client.capabilities
+        expected_validation = self.validation_manifest["subset_sha256"] if self.validation_manifest else ""
+        if caps.get("validation_sha256", "") != expected_validation:
+            raise ProtocolError("Compiled validation dataset differs from YAML; prepare/build/flash again.")
         for key, path in (("model_sha256", self.cfg.tflite_path), ("subset_sha256", self.cfg.subset_npz_path)):
             if caps.get(key) != sha256(path):
                 raise ProtocolError(f"Compiled firmware {key} differs from YAML data. Prepare/build/flash again.")
@@ -80,6 +91,7 @@ class AdaptiveCampaign:
             ):
                 raise ProtocolError(f"No golden-correct source/control eligibility in {name} split.")
         context_data = {"config": asdict(self.cfg.adaptive), "split": self.split,
+                        "validation_dataset": self.validation_manifest,
                         "firmware_hash": self.client.firmware_hash, "capabilities": {
                             k: v for k, v in caps.items() if k not in ("seq", "boot_id")},
                         "source": sha256(self.out / "sfi_source_manifest.json"),
@@ -88,7 +100,8 @@ class AdaptiveCampaign:
                         "configured_firmware": asdict(self.cfg.firmware),
                         "host_code_sha256": {name: sha256(Path(__file__).with_name(name)) for name in (
                             "adaptive_campaign.py", "adaptive_search.py", "adaptive_protocol.py",
-                            "adaptive_sfi.py", "targeted_metrics.py", "config.py")},
+                            "adaptive_sfi.py", "targeted_metrics.py", "config.py",
+                            "adaptive_validation.py", "paired_comparison.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
         self.context = hashlib.sha256(json.dumps(context_data, sort_keys=True).encode()).hexdigest()
         manifest_path = self.out / "manifest.json"
@@ -215,6 +228,16 @@ class AdaptiveCampaign:
                 })
         pd.DataFrame(scores).to_csv(self.out / "scores.csv", index=False)
         pd.DataFrame(curve).to_csv(self.out / "score_vs_evaluations.csv", index=False)
+        checkpoints = []
+        for method in search.methods:
+            for budget in (36, 60, 90):
+                prefix = [r for r in curve if r["method"] == method and r["evaluation"] <= budget]
+                if prefix:
+                    checkpoints.append({**prefix[-1], "requested_prefix": budget,
+                                        "prefix_reached": prefix[-1]["evaluation"] == budget,
+                                        "configured_budget": search.budget(method),
+                                        "interpretation": "trajectory prefix; not a separately configured budget policy"})
+        pd.DataFrame(checkpoints).to_csv(self.out / "budget_prefix_comparison.csv", index=False)
         # Shareable anytime plot without adding a plotting dependency.
         from html import escape
         colors = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#d97706", "#0891b2"]
@@ -242,7 +265,7 @@ class AdaptiveCampaign:
         pd.DataFrame(rows).to_csv(self.out / "observations.csv", index=False)
 
     def search(self, pilot=False):
-        if (self.out / "holdout_report.json").exists():
+        if (self.out / "holdout_report.json").exists() or (self.out / "evaluation_started.json").exists():
             raise ValueError("Holdout already evaluated. Frozen experiment cannot resume optimization.")
         pool = import_sfi(self.cfg, self.out, self.split, strict=not pilot)
         if not pool:
@@ -283,8 +306,10 @@ class AdaptiveCampaign:
             singles = [k for k, v in search.cache.items() if v["group_size"] == 1]
             winners["best_single"] = search.cache[search._best(singles)[0]]
             _write(self.out / "best_group.json", {"context": self.context, "frozen": True,
-                                                  "selected": winners, "holdout_used_for_selection": False})
+                                                  "selected": winners, "holdout_used_for_selection": False,
+                                                  "validation_used_for_selection": False})
             self._exports(search)
+            self._paired_exports(winners)
             # Count real transmissions as well as committed cache entries: a
             # resumed partial evaluation must not disappear from hardware cost.
             with (self.out / "protocol.jsonl").open(encoding="utf-8") as fh:
@@ -314,6 +339,7 @@ class AdaptiveCampaign:
                 "eligible_pool": [asdict(f) for f in pool],
                 "comparison_pool": [asdict(f) for f in search.pool],
                 "exhaustive_domain_size": search.domain.total,
+                "groups_by_cardinality": search.domain.counts,
                 "exhaustive_domain": self.cfg.adaptive.exhaustive.domain,
                 "exhaustive_complete": search.summaries.get("exhaustive", {}).get("exhaustive_complete", False),
                 "reference_status": search.summaries.get("exhaustive", {"enabled": False}),
@@ -328,31 +354,77 @@ class AdaptiveCampaign:
             if self.owns_client and self.client:
                 self.client.stream.close()
 
+    def _paired_exports(self, selected):
+        from riftv.paired_comparison import export_paired
+        phases = {"search": {"methods": selected, "image_ids": self.split["search"]}}
+        for phase, name in (("holdout", "holdout_report.json"), ("validation", "validation_report.json")):
+            path = self.out / name
+            if path.exists():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                phases[phase] = {"methods": data["methods"], "image_ids": data[f"{phase}_image_ids"]}
+        observations_path = self.out / "observations.jsonl"
+        observations = [json.loads(line) for line in observations_path.read_text(encoding="utf-8").splitlines()]
+        pd.DataFrame(observations).to_csv(self.out / "observations.csv", index=False)
+        return export_paired(self.out, {"frozen": True}, phases,
+                             json.loads((self.out / "golden.json").read_text(encoding="utf-8")),
+                             observations, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class,
+                             self.cfg.adaptive.seed)
+
     def evaluate(self):
         frozen_path = self.out / "best_group.json"
         if not frozen_path.exists():
             raise ValueError("Run adaptive-search and freeze groups before holdout evaluation.")
         report_path = self.out / "holdout_report.json"
-        if report_path.exists():
-            return report_path
         frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
         import_sfi(self.cfg, self.out, self.split, strict=True)
         try:
             self._connect()
             if frozen["context"] != self.context or not frozen.get("frozen"):
                 raise ValueError("Frozen winner context does not match this firmware/data/config.")
-            measured, report = {}, {}
-            for method, winner in frozen["selected"].items():
-                group = canonical_group(RegisterFault(**f) for f in winner["faults"])
-                key = signature(group)
-                if key not in measured:
-                    measured[key] = self._evaluate(group, "holdout")
-                report[method] = {"faults": winner["faults"], **measured[key]}
-            _write(report_path, {"context": self.context, "selected_groups_sha256": sha256(frozen_path),
-                                 "holdout_image_ids": self.split["holdout"], "methods": report,
-                                 "intervals_are_descriptive": True})
-            observations = [json.loads(line) for line in (self.out / "observations.jsonl").read_text(encoding="utf-8").splitlines()]
-            pd.DataFrame(observations).to_csv(self.out / "observations.csv", index=False)
+            lock = {"context": self.context, "selected_groups_sha256": sha256(frozen_path)}
+            lock_path = self.out / "evaluation_started.json"
+            if lock_path.exists() and json.loads(lock_path.read_text(encoding="utf-8")) != lock:
+                raise ValueError("Frozen groups changed after evaluation started.")
+            _write(lock_path, lock)
+            for phase in ("holdout", "validation"):
+                if phase not in self.split:
+                    continue
+                path = self.out / ("holdout_report.json" if phase == "holdout" else "validation_report.json")
+                if path.exists():
+                    existing = json.loads(path.read_text(encoding="utf-8"))
+                    if any(existing.get(k) != v for k, v in lock.items()):
+                        raise ValueError("Evaluation report context/frozen groups changed.")
+                    continue
+                measured, report = {}, {}
+                cache_path = self.out / f"{phase}_evaluation_cache.json"
+                if cache_path.exists():
+                    cache = json.loads(cache_path.read_text(encoding="utf-8"))
+                    if any(cache.get(k) != v for k, v in lock.items()):
+                        raise ValueError("Evaluation cache context/frozen groups changed.")
+                    measured = cache["measured"]
+                for method, winner in frozen["selected"].items():
+                    group = canonical_group(RegisterFault(**f) for f in winner["faults"])
+                    key = signature(group)
+                    if key not in measured:
+                        measured[key] = self._evaluate(group, phase)
+                        _write(cache_path, {**lock, "measured": measured})
+                    report[method] = {"faults": winner["faults"], **measured[key]}
+                data = {**lock, f"{phase}_image_ids": self.split[phase], "methods": report,
+                        "intervals_are_descriptive": True}
+                if phase == "validation":
+                    golden = self.client.golden
+                    data["dataset"] = self.validation_manifest
+                    data["selected_groups_frozen_before_validation"] = True
+                    data["requested"] = self.validation_manifest["requested"]
+                    data["selected"] = self.validation_manifest["selected"]
+                    data["golden_correct"] = {
+                        arm: sum(golden[i]["pred_class"] == golden[i]["label"]
+                                 and (golden[i]["label"] == self.cfg.adaptive.source_class) == is_source
+                                 for i in self.split[phase])
+                        for arm, is_source in (("source", True), ("control", False))}
+                    data["binary_policy"] = "same adaptive firmware for search, holdout and validation"
+                _write(path, data)
+            self._paired_exports(frozen["selected"])
             return report_path
         finally:
             if self.owns_client and self.client:

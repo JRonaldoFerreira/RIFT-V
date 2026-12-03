@@ -282,6 +282,20 @@ class AdaptiveSearch:
             raise ValueError("No candidates evaluated.")
         best = self._best(keys)[0]
         events = [e for e in self.events if e["event"] == "evaluation" and e["method"] == method]
+        levels = {}
+        for k in range(1, self.cfg.max_group_size + 1):
+            valid = self.domain.counts.get(k, 0)
+            evaluated = sum(e["cardinality"] == k for e in events)
+            candidates = next((e for e in self.events if e["event"] == "level_candidates"
+                               and e["method"] == method and e["cardinality"] == k), None)
+            generated = candidates["generated"] if candidates else (valid if method != "beam" or k == 1 else 0)
+            quota = candidates["quota"] if candidates else None
+            levels[k] = {"valid_groups": valid, "evaluated": evaluated,
+                         "incompatible_groups": math.comb(len(self.pool), k) - valid if k <= len(self.pool) else 0,
+                         "not_generated_by_beam": valid - generated if method == "beam" else 0,
+                         "generated_not_evaluated": generated - evaluated,
+                         "planned_quota": quota,
+                         "candidate_shortfall_below_quota": max(0, quota - generated) if quota is not None else None}
         self.summaries[method] = {
             "stop_reason": reason, "best_signature": best, "logical_evaluations": len(keys),
             "physical_evaluations": sum(e["physical_evaluations"] for e in events),
@@ -289,6 +303,12 @@ class AdaptiveSearch:
             "budget": self.budget(method), "domain_size": self.domain.total,
             "domain_complete": len(keys) == self.domain.total,
             "exhaustive_complete": method == "exhaustive" and len(keys) == self.domain.total,
+            "budget_after_individuals": max(0, self.budget(method) - len(self.pool)),
+            "unused_budget": max(0, self.budget(method) - len(keys)),
+            "levels": levels,
+            "unevaluated_reason": reason,
+            "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; "
+                                    "generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations",
         }
         self.events.append({"event": "finished", "method": method, **self.summaries[method]})
         self._save()
@@ -351,6 +371,10 @@ class AdaptiveSearch:
                     for g, _ in expansions.values()))
                 levels_left = depth - k + 1
                 quota = max(1, (budget - lower_used) // levels_left)
+                if not any(e["event"] == "level_candidates" and e["method"] == method_id
+                           and e["cardinality"] == k for e in self.events):
+                    self.events.append({"event": "level_candidates", "method": method_id,
+                                        "cardinality": k, "generated": len(expansions), "quota": quota})
                 keys = []
                 for key, (group, parent) in sorted(expansions.items()):
                     if len(keys) >= quota:

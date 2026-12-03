@@ -1,0 +1,97 @@
+{
+  "backend": "synthetic",
+  "hardware_evaluations": 0,
+  "warning": "Assigned outcomes for a unit demonstration, not MNIST/ESP32 measurements",
+  "expected": {
+    "single_asr": 0.4,
+    "group_asr": 0.8,
+    "gain_pp": 40,
+    "new": 5,
+    "lost": 1,
+    "net": 4
+  },
+  "methods": {
+    "best_single": {
+      "faults": [
+        {
+          "op": 3,
+          "slot": 0,
+          "slots": 1,
+          "reg": 16,
+          "bit": 7
+        }
+      ],
+      "evaluation_id": "best_single"
+    },
+    "beam": {
+      "faults": [
+        {
+          "op": 3,
+          "slot": 0,
+          "slots": 1,
+          "reg": 16,
+          "bit": 7
+        },
+        {
+          "op": 3,
+          "slot": 0,
+          "slots": 1,
+          "reg": 16,
+          "bit": 6
+        }
+      ],
+      "evaluation_id": "beam"
+    }
+  },
+  "paired_example": {
+    "evaluation_phase": "validation",
+    "method": "beam",
+    "group_size": 2,
+    "eligible_source_images": 10,
+    "paired_source_images": 10,
+    "unavailable_pairs": 0,
+    "baseline_successes": 4,
+    "group_successes": 8,
+    "baseline_asr": 0.4,
+    "group_asr": 0.8,
+    "delta_asr": 0.4,
+    "delta_asr_percentage_points": 40.0,
+    "shared_successes": 3,
+    "new_successes": 5,
+    "lost_successes": 1,
+    "shared_failures": 1,
+    "net_expansion": 4,
+    "expansion_rate": 0.8333333333333334,
+    "success_retention": 0.75,
+    "relative_asr": 2.0,
+    "discordant_pairs": 6,
+    "paired_control_images": 0,
+    "paired_dispatched_images": 10,
+    "control_preserved": 0,
+    "baseline_control_preserved": 0,
+    "completed": 10,
+    "full_application": 10,
+    "analysis_role": "exploratory; unadjusted comparisons after search selection",
+    "undefined_metrics": [
+      "preservation_integral: zero denominator or insufficient paired data",
+      "baseline_preservation_integral: zero denominator or insufficient paired data",
+      "delta_preservation_integral: zero denominator or insufficient paired data"
+    ],
+    "preservation_integral": null,
+    "baseline_preservation_integral": null,
+    "delta_preservation_integral": null,
+    "availability": 1.0,
+    "baseline_availability": 1.0,
+    "delta_availability": 0.0,
+    "application_coverage": 1.0,
+    "baseline_application_coverage": 1.0,
+    "delta_application_coverage": 0.0,
+    "mcnemar_exact_p": 0.21875000000000014,
+    "delta_asr_ci95_paired": [
+      0.0,
+      0.8
+    ],
+    "statistics_status": "paired percentile bootstrap, 10000 resamples; descriptive, may degenerate",
+    "bootstrap_seed": 1337
+  }
+}

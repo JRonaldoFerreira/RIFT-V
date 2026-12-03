@@ -460,7 +460,7 @@ O mesmo cache de observações é compartilhado pelas comparações; as sementes
 aleatórias mudam a ordem de seleção, sem tratar imagens repetidas como novas
 observações independentes. O beam pode parar ao alcançar `target_asr` sob os
 limiares de disponibilidade/aplicação configurados. O orçamento comum padrão é
-36; o da referência é `adaptive.exhaustive.max_group_evaluations`, padrão 500.
+90; o da referência é `adaptive.exhaustive.max_group_evaluations`, padrão 793.
 `domain: full_pool` usa todo o pool; `reduced_pool` exige `pool_size` explícito
 e aplica esse mesmo domínio a todos os métodos. `exhaustive_complete` só é
 verdadeiro após avaliar todos os grupos válidos. Os custos SFI ficam separados.
@@ -596,3 +596,7 @@ RIFT-V automatically selects the correct environment based on `campaign.type`.
 pip install -e ".[dev]"
 pytest tests/
 ```
+
+### Validação independente e comparação por imagem
+
+O experimento COM3 agora usa 90 avaliações heurísticas, referência de até 793 grupos e um dataset separado de 100 imagens de origem e 100 controles. A SFI original e seus hashes são preservados. A avaliação final produz métricas e gráficos pareados contra best_single, com grupos congelados antes do holdout e da validação. Veja [configuração, preparação e comandos](docs/adaptive_independent_validation.md). O piloto de 36 avaliações permanece disponível em configs/registerfi_adaptive_pilot36.yaml.

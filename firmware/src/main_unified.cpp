@@ -18,6 +18,7 @@
 
 #include "model_data.h"
 #include "mnist_subset.h"
+
 #include "fi_cycles.h"
 
 #if defined(FI_CAMPAIGN_REGISTER) && defined(FI_CAMPAIGN_MEMORY)
@@ -49,6 +50,10 @@
 #if defined(FI_DYNAMIC_GROUP)
 #include "adaptive_protocol.h"
 #include "adaptive_identity.h"
+// Older generated identities remain usable when independent validation is off.
+#ifndef FI_VALIDATION_SHA256
+#define FI_VALIDATION_SHA256 ""
+#endif
 #include "esp_app_desc.h"
 #include "esp_random.h"
 static uint32_t g_dynamic_boot_id;
@@ -833,11 +838,11 @@ extern "C" void app_main(void) {
       proto_printf("{\"event\":\"capabilities\",\"seq\":%ld,\"protocol_version\":1,"
                    "\"dynamic_group\":true,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
-                   "\"subset_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
+                   "\"subset_sha256\":\"%s\",\"validation_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
                    static_cast<long>(dynamic.seq), static_cast<unsigned>(kDynamicMaxFaults),
                    static_cast<unsigned>(kDynamicLineBytes), static_cast<unsigned long>(kNumCampaignImages),
                    static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash,
-                   FI_MODEL_SHA256, FI_SUBSET_SHA256,
+                   FI_MODEL_SHA256, FI_SUBSET_SHA256, FI_VALIDATION_SHA256,
 #if defined(FI_FAULT_TRANSIENT)
                    "transient",
 #else

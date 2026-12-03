@@ -23,6 +23,21 @@ def score(group, asr=.5):
                 application_coverage=1., source_attempts=8, control_attempts=65)
 
 
+def test_main_ninety_budget_and_level_diagnostics(tmp_path):
+    cfg = AdaptiveConfig(max_group_size=4, beam_width=4, max_group_evaluations=90)
+    search = AdaptiveSearch(cfg, faults(12), score, tmp_path, "synthetic90")
+    search.run("beam")
+    search.run("random", 42)
+    assert len(search.methods["beam"]) == len(search.methods["random:42"]) == 90
+    summary = search.summaries["beam"]
+    assert summary["budget_after_individuals"] == 78
+    assert [summary["levels"][k]["evaluated"] for k in range(1, 5)] == [12, 26, 26, 26]
+    assert sum(v["valid_groups"] for v in summary["levels"].values()) == 793
+    assert summary["unused_budget"] == 0
+    assert sum(v["not_generated_by_beam"] + v["generated_not_evaluated"]
+               for v in summary["levels"].values()) == 793 - 90
+
+
 @pytest.mark.parametrize("size", [1, 2, 3, 4, 5, 32])
 def test_yaml_cardinality_and_build_capacity(adaptive_fixture, tmp_path, size):
     import yaml

@@ -170,6 +170,27 @@ class ExhaustiveConfig:
 
 
 @dataclass
+class ValidationConfig:
+    enabled: bool = False
+    subset_npz: Optional[str] = None
+    source_samples: int = 100
+    control_samples: int = 100
+    seed: int = 1337
+    stratify_controls: bool = True
+
+    def validate(self):
+        for key in ("enabled", "stratify_controls"):
+            if type(getattr(self, key)) is not bool:
+                raise ValueError(f"adaptive.validation.{key} must be a YAML boolean.")
+        for key in ("source_samples", "control_samples", "seed"):
+            value = getattr(self, key)
+            if type(value) is not int or value < (0 if key == "seed" else 1):
+                raise ValueError(f"Invalid adaptive.validation.{key}.")
+        if self.enabled and not self.subset_npz:
+            raise ValueError("Enabled validation requires subset_npz.")
+
+
+@dataclass
 class AdaptiveConfig:
     """Opt-in host-driven RegisterFI; legacy sampling remains the default."""
 
@@ -182,8 +203,9 @@ class AdaptiveConfig:
     max_group_size: int = 2
     beam_width: int = 4
     candidate_pool_size: int = 12
-    max_group_evaluations: int = 36
+    max_group_evaluations: int = 90
     exhaustive: ExhaustiveConfig = field(default_factory=ExhaustiveConfig)
+    validation: ValidationConfig = field(default_factory=ValidationConfig)
     same_operator_and_slot: bool = True
     require_full_application: bool = True
     seed: int = 1337
@@ -205,6 +227,10 @@ class AdaptiveConfig:
     stop_policy: str = "budget"
 
     def __post_init__(self):
+        if isinstance(self.validation, dict):
+            self.validation = ValidationConfig(**self.validation)
+        if not isinstance(self.validation, ValidationConfig):
+            raise ValueError("adaptive.validation must be a mapping.")
         if isinstance(self.exhaustive, dict):
             self.exhaustive = ExhaustiveConfig(**self.exhaustive)
         if not isinstance(self.exhaustive, ExhaustiveConfig):
@@ -225,6 +251,7 @@ class AdaptiveConfig:
         if type(self.max_group_size) is not int or not 1 <= self.max_group_size <= MAX_DYNAMIC_FAULTS:
             raise ValueError(f"adaptive.max_group_size must be in 1..{MAX_DYNAMIC_FAULTS}.")
         self.exhaustive.validate()
+        self.validation.validate()
         for key in ("beam_width", "candidate_pool_size", "max_group_evaluations"):
             if type(getattr(self, key)) is not int or getattr(self, key) < 1:
                 raise ValueError(f"adaptive.{key} must be a positive integer.")

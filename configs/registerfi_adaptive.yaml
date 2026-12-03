@@ -22,10 +22,10 @@ adaptive:
   max_group_size: 4
   beam_width: 4
   candidate_pool_size: 12
-  max_group_evaluations: 36  # per comparison method, including confirmed singles
+  max_group_evaluations: 90  # per comparison method, including confirmed singles
   exhaustive:
     enabled: true
-    max_group_evaluations: 500
+    max_group_evaluations: 793
     domain: full_pool
   same_operator_and_slot: true
   require_full_application: true

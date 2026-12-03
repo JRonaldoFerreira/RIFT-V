@@ -21,16 +21,23 @@ adaptive:
   max_group_size: 4
   beam_width: 4
   candidate_pool_size: 12
-  max_group_evaluations: 36
+  max_group_evaluations: 90
   exhaustive:
     enabled: true
-    max_group_evaluations: 500
+    max_group_evaluations: 793
     domain: full_pool
   same_operator_and_slot: true
   require_full_application: true
   selection_policy: asr_then_preservation
   seed: 1337
   holdout_fraction: 0.25
+  validation:
+    enabled: true
+    subset_npz: "../models/mnist_independent_validation.npz"
+    source_samples: 100
+    control_samples: 100
+    seed: 1337
+    stratify_controls: true
   random_seeds: [1337, 42, 2026]
   max_unavailability: 0.2
   min_application_coverage: 0.8
@@ -53,5 +60,5 @@ serial:
   crash_inference_threshold: 0
   job_timeout_max_s: 60
 output:
-  dir: "../runs/adaptive_register_com3_multilevel_20261203"
+  dir: "../runs/adaptive_register_com3_validation90_20261203"
   formats: [csv, jsonl]
