@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -10,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from riftv.adaptive_search import RegisterFault, selection_key
-from riftv.config import ExperimentConfig
+from riftv.config import DISCOVERY_REGISTER_EXCLUSIONS, ExperimentConfig
 from riftv.population import ModelIntrospector, RISCV_REGISTERS
 from riftv.targeted_metrics import full_application, targeted_metrics, truth
 
@@ -94,6 +96,23 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             raise ValueError(f"Source artifact hash mismatch: {artifact.name}")
     if "seed" not in manifest.get("sampling", {}):
         blockers.append("Missing source sampling.seed")
+    source_register = (manifest.get("resolved_config") or {}).get("campaign", {}).get("register")
+    if source_register is None:
+        blockers.append("Missing source resolved register population")
+    else:
+        expected_register = cfg.campaign.register
+        for key in ("registers", "bits", "slot_count", "target_ops"):
+            if source_register.get(key) != getattr(expected_register, key):
+                blockers.append(f"Source register population mismatch: {key}")
+    for artifact_name, hash_field in (("results.csv", "results_sha256"),
+                                      ("selected_register_faults.csv", "selected_faults_sha256")):
+        artifact = path.parent / artifact_name
+        if not artifact.is_file():
+            blockers.append(f"Source artifact absent: {artifact_name}")
+        elif not manifest.get(hash_field):
+            blockers.append(f"Missing source {hash_field}")
+        elif sha256(artifact) != manifest[hash_field]:
+            raise ValueError(f"Source artifact hash mismatch: {artifact_name}")
     csv_hash = sha256(path)
     hash_key = "classified_results_sha256" if path.name == "classified_results.csv" else "results_sha256"
     if manifest.get(hash_key) is None:
@@ -138,6 +157,18 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     if selected_path.exists():
         selected = {int(r["fault_id"]): r for r in pd.read_csv(selected_path).to_dict("records")}
     labels = labels_from_subset(cfg.subset_npz_path)
+    missing_pairs = None
+    if manifest.get("selected_faults_count") != len(selected):
+        blockers.append("Source selected_faults_count disagrees with selected list")
+    if not selected:
+        blockers.append("Source selected fault list is empty")
+    else:
+        observed_pairs = set(zip(faults["fault_id"].dropna().astype(int),
+                                 faults["image_id"].fillna(-1).astype(int)))
+        missing_pairs = len({(fid, image) for fid in selected for image in range(len(labels))}
+                            - observed_pairs)
+        if missing_pairs:
+            blockers.append(f"Incomplete conventional SFI: {missing_pairs} selected fault/image pairs absent")
     op_domain = {op.op_index for op in ModelIntrospector(cfg.tflite_path).collect_operators()
                  if op.op_name in cfg.campaign.register.target_ops}
     allowed_regs = {r[0] for r in RISCV_REGISTERS if cfg.campaign.register.registers == "all"
@@ -147,6 +178,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     counts = {"rows_total": len(df), "fault_rows": len(faults), "ranking_rows": 0,
               "holdout_or_unused_rows": 0, "invalid_rows": 0, "inferred_rows": 0,
               "golden_ineligible_rows": 0}
+    counts["missing_expected_fault_image_pairs"] = missing_pairs if selected else None
     counts["source_dispatched_rows"] = sum(not truth(r.get("inferred", False)) for r in faults.to_dict("records"))
     for index, row in zip(faults.index, faults.to_dict("records")):
         try:
@@ -204,24 +236,62 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             counts["invalid_rows"] += 1
             exclusions[reason] = exclusions.get(reason, 0) + 1
     ranking = []
+    candidate_exclusions = Counter()
     for fault, rows in grouped.items():
         metrics = targeted_metrics(rows, a.source_class, a.target_class, 1)
-        # Discovery requires measured injection evidence on an eligible source;
-        # crashes and inferred attempts still penalize the metrics of retained seeds.
-        proven = any(r["label"] == a.source_class == r["golden_pred_class_ref"]
+        # Controls can prove that a fault was applied even when its individual
+        # directed ASR is zero. Retain such seeds for combinatorial exploration.
+        proven = any(r["label"] == r["golden_pred_class_ref"]
                      and r["status"] == "ok" and r["dispatched"] and full_application(r, 1) for r in rows)
-        if proven:
-            ranking.append({**metrics, "group_size": 1, "fault": asdict(fault),
-                            "source_rows": source_ids[fault]})
-    ranking.sort(key=lambda r: (tuple(-v for v in selection_key(r, a)), json.dumps(r["fault"], sort_keys=True)))
+        if metrics["completed"] == 0:
+            candidate_exclusions["no_available_inferences"] += 1
+            continue
+        if not proven:
+            candidate_exclusions["no_measured_full_application"] += 1
+            continue
+        ranking.append({**metrics, "group_size": 1, "fault": asdict(fault),
+                        "source_rows": source_ids[fault]})
+    ranking.sort(key=lambda r: (tuple(-v for v in selection_key(r, a)),
+                                -r["completed"], -r["source_attempts"], -r["control_attempts"],
+                                json.dumps(r["fault"], sort_keys=True)))
+    explore_n = min(a.candidate_pool_size, math.ceil(a.candidate_pool_size * a.exploration_fraction))
+    exploit = ranking[:max(0, a.candidate_pool_size - explore_n)]
+    selected = list(exploit)
+    represented = {(r["fault"]["op"], r["fault"]["reg"]) for r in selected}
+    for row in ranking[len(exploit):]:
+        stratum = (row["fault"]["op"], row["fault"]["reg"])
+        if len(selected) >= a.candidate_pool_size:
+            break
+        if stratum not in represented:
+            selected.append(row)
+            represented.add(stratum)
+    for row in ranking[len(exploit):]:
+        if len(selected) >= a.candidate_pool_size:
+            break
+        if row not in selected:
+            selected.append(row)
     if not ranking:
         blockers.append("No eligible source-class individual with proven injection and audited golden")
     report = {"source_csv": str(path), "source_csv_sha256": csv_hash,
               "source_manifest": manifest, "source_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None,
               "golden_policy": "golden prediction equals NPZ label; search IDs only; full measured injection",
-              "counts": counts, "exclusions": exclusions, "search_ready": not blockers,
+              "counts": {**counts, "candidate_groups": len(grouped),
+                         "candidate_retained": len(ranking),
+                         "candidate_selected": len(selected)},
+              "exclusions": exclusions, "candidate_exclusions": dict(candidate_exclusions),
+              "register_population": {
+                  "included": cfg.campaign.register.registers,
+                  "excluded": DISCOVERY_REGISTER_EXCLUSIONS,
+                  "experiment_scope": "directed discovery; general reliability campaigns may use all registers"},
+              "selection": {"policy": a.selection_policy, "min_source_attempts": a.min_source_attempts,
+                            "min_control_attempts": a.min_control_attempts,
+                            "exploration_fraction": a.exploration_fraction,
+                            "exploitation_seeds": len(exploit),
+                            "exploration_seeds": len(selected) - len(exploit),
+                            "selected_faults": [r["fault"] for r in selected]},
+              "search_ready": not blockers,
               "blockers": blockers, "ranking_is_exploratory": True,
-              "retained_seeds": len(ranking[:a.candidate_pool_size])}
+              "retained_seeds": len(selected)}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "sfi_source_manifest.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (output_dir / "sfi_ranking.json").write_text(json.dumps(ranking, indent=2, allow_nan=False), encoding="utf-8")
@@ -230,4 +300,4 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     if strict and blockers:
         raise ValueError("Initial SFI audit blocks adaptive search: " + "; ".join(blockers)
                          + ". See sfi_source_manifest.json; run/audit a conventional SFI campaign first.")
-    return [RegisterFault(**r["fault"]) for r in ranking[:a.candidate_pool_size]]
+    return [RegisterFault(**r["fault"]) for r in selected]

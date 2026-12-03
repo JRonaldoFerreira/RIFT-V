@@ -222,7 +222,11 @@ class AdaptiveCampaign:
             winners = {"beam": search.run("beam")}
             for seed in self.cfg.adaptive.random_seeds:
                 winners[f"random:{seed}"] = search.run("random", seed)
-            if len(pool) <= 12:
+            exhaustive_size = len(pool) + (sum(
+                (f.op, f.slot, f.slots) == (g.op, g.slot, g.slots)
+                for i, f in enumerate(pool) for g in pool[i + 1:]
+            ) if self.cfg.adaptive.max_group_size == 2 else 0)
+            if exhaustive_size <= self.cfg.adaptive.max_group_evaluations:
                 winners["exhaustive_reduced"] = search.run("exhaustive")
             singles = [k for k, v in search.cache.items() if v["group_size"] == 1]
             winners["best_single"] = search.cache[search._best(singles)[0]]
@@ -237,6 +241,18 @@ class AdaptiveCampaign:
             with (self.out / "observations.jsonl").open(encoding="utf-8") as fh:
                 recoveries = sum(event.get("recovery_method") not in (None, "none")
                                  for event in (json.loads(line) for line in fh))
+            requests = [json.loads(line) for line in (self.out / "candidates.jsonl").read_text(
+                encoding="utf-8").splitlines()]
+            method_costs = {}
+            for method, keys in search.methods.items():
+                events = [event for event in requests if event["method"] == method
+                          and event["signature"] in keys]
+                method_costs[method] = {
+                    "requested_group_evaluations": len(keys),
+                    "hardware_group_evaluations": sum(not event["cached"] for event in events),
+                    "cache_reuses": sum(event["cached"] for event in events),
+                    "budget": self.cfg.adaptive.max_group_evaluations,
+                }
             _write(self.out / "comparison.json", {
                 "unique_groups_measured": len(search.cache),
                 "dispatched_inferences": dispatched,
@@ -249,10 +265,15 @@ class AdaptiveCampaign:
                 "initial_sfi_cost": json.loads((self.out / "sfi_source_manifest.json").read_text(encoding="utf-8"))["counts"],
                 "methods": {k: {"group_evaluations": len(search.methods.get(
                     "exhaustive" if k == "exhaustive_reduced" else k, [])), "best": v} for k, v in winners.items()},
-                "shared_observation_cache": True, "minimum_claim": "smallest group found within examined domain/budget",
-                "exhaustive_complete": len(search.methods.get("exhaustive", [])) == len(pool) + sum(
-                    1 for i, f in enumerate(pool) for g in pool[i+1:]
-                    if (f.op, f.slot, f.slots) == (g.op, g.slot, g.slots)) if self.cfg.adaptive.max_group_size == 2 else True})
+                "method_costs": method_costs,
+                "shared_observation_cache": True,
+                "cache_policy": "Each distinct group counts against each method's request budget, "
+                                "including cache hits; hardware and cache costs are separate.",
+                "minimum_claim": "smallest group found within examined domain/budget",
+                "eligible_pool": [asdict(f) for f in pool],
+                "exhaustive_domain_size": exhaustive_size,
+                "exhaustive_domain": "all singles and same-operator-and-slot pairs in eligible_pool",
+                "exhaustive_complete": len(search.methods.get("exhaustive", [])) == exhaustive_size})
             return self.out / "best_group.json"
         finally:
             if self.owns_client and self.client:

@@ -36,6 +36,46 @@ def test_legacy_missing_hashes_audits_but_blocks_search(adaptive_fixture, tmp_pa
     assert not json.loads((out / "sfi_source_manifest.json").read_text())["search_ready"]
 
 
+def test_control_proven_zero_asr_seed_is_retained(adaptive_fixture, tmp_path):
+    cfg, source, _ = adaptive_fixture
+    csv = source / "classified_results.csv"
+    rows = pd.read_csv(csv)
+    rows.loc[(rows.bit_index == 6) & (rows.label == 1), "injection_status"] = "missed"
+    rows.to_csv(csv, index=False)
+    manifest_path = source / "run_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["classified_results_sha256"] = sha256(csv)
+    manifest_path.write_text(json.dumps(manifest))
+    pool = import_sfi(cfg, tmp_path / "audit", split_images(cfg))
+    assert {fault.bit for fault in pool} == {6, 7}
+    ranking = json.loads((tmp_path / "audit/sfi_ranking.json").read_text())
+    assert next(row for row in ranking if row["fault"]["bit"] == 6)["target_successes"] == 0
+
+
+def test_incomplete_conventional_source_blocks_search(adaptive_fixture, tmp_path):
+    cfg, source, _ = adaptive_fixture
+    csv = source / "classified_results.csv"
+    pd.read_csv(csv).iloc[:-1].to_csv(csv, index=False)
+    manifest_path = source / "run_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["classified_results_sha256"] = sha256(csv)
+    manifest_path.write_text(json.dumps(manifest))
+    out = tmp_path / "audit"
+    with pytest.raises(ValueError, match="Incomplete conventional SFI"):
+        import_sfi(cfg, out, split_images(cfg))
+    assert not json.loads((out / "sfi_source_manifest.json").read_text())["search_ready"]
+
+
+@pytest.mark.parametrize("registers", [["a7", "sp"], ["gp"], ["ra"], "all"])
+def test_directed_discovery_excludes_structural_registers(adaptive_fixture, tmp_path, registers):
+    _, _, raw = adaptive_fixture
+    raw["campaign"]["register"]["registers"] = registers
+    path = tmp_path / "invalid_registers.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="explicit register list"):
+        load_config(path)
+
+
 def test_missing_golden_missing_csv_and_hash_mismatch(adaptive_fixture, tmp_path):
     cfg, source, _ = adaptive_fixture
     manifest = source / "run_manifest.json"

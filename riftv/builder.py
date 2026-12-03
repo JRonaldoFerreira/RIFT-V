@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -102,6 +103,21 @@ def _platformio_runtime(project_dir: Path) -> Tuple[str, Dict[str, str], Path]:
     current_path = env.get("PATH", "")
     env["PATH"] = pio_dir if not current_path else pio_dir + os.pathsep + current_path
     return pio_exe, env, core_dir
+
+
+def _clear_managed_component_readonly(project_dir: Path) -> None:
+    """Let IDF replace cached components marked read-only on Windows."""
+    if os.name != "nt":
+        return
+    managed = project_dir / "managed_components"
+    if not managed.exists():
+        return
+    for path in (*managed.rglob("*"), managed):
+        if path.is_symlink():
+            continue
+        info = path.stat()
+        if info.st_file_attributes & stat.FILE_ATTRIBUTE_READONLY:
+            path.chmod(info.st_mode | stat.S_IWRITE)
 
 
 # ---------------------------------------------------------------------------
@@ -293,6 +309,7 @@ def build(
     project_dir = _find_project_dir(cfg)
     pio_env = _pio_env_name(campaign_type)
     pio_exe, env, core_dir = _platformio_runtime(project_dir)
+    _clear_managed_component_readonly(project_dir)
 
     # Cache cleanup on context change
     fp = _context_fingerprint(cfg, pio_env)
@@ -330,6 +347,7 @@ def flash(
     project_dir = _find_project_dir(cfg)
     pio_env = _pio_env_name(campaign_type)
     pio_exe, env, core_dir = _platformio_runtime(project_dir)
+    _clear_managed_component_readonly(project_dir)
 
     # Ensure ini exists (build should have been called first, but be safe)
     ini_path = _generate_ini(cfg, project_dir, pio_env)

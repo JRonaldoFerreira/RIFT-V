@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional, Union
 
@@ -347,6 +348,10 @@ class Experiment:
             snapshot.write_text(json.dumps(asdict(self.cfg), default=str, indent=2), encoding="utf-8")
         manifest["config_snapshot"] = str(snapshot)
         manifest["config_sha256"] = sha256(snapshot)
+        if self.artifacts and self.artifacts.selected_csv.exists():
+            import pandas as pd
+            manifest["selected_faults_sha256"] = sha256(self.artifacts.selected_csv)
+            manifest["selected_faults_count"] = len(pd.read_csv(self.artifacts.selected_csv))
         from dataclasses import asdict
         manifest["resolved_config"] = json.loads(json.dumps(asdict(self.cfg), default=str))
         manifest_path = self.out_dir / "run_manifest.json"
@@ -410,6 +415,12 @@ class Experiment:
         print(f"[experiment] Flashing via {port} (env={ctype})...", file=sys.stderr)
         pio_builder.flash(self.cfg, ctype, upload_port=port, verbose=verbose)
         self._record_build()
+        manifest_path = self.out_dir / "run_manifest.json"
+        if manifest_path.exists():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["flashed_port"] = port
+            manifest["flash_completed_utc"] = datetime.now(timezone.utc).isoformat()
+            manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         print("[experiment] Flash succeeded.", file=sys.stderr)
 
     # ------------------------------------------------------------------ #

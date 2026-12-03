@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
-from riftv.config import AdaptiveConfig
+from riftv.config import AdaptiveConfig, DISCOVERY_REGISTER_EXCLUSIONS
 
 
 @dataclass(frozen=True, order=True)
@@ -26,8 +26,8 @@ class RegisterFault:
         if not (0 <= self.op < 32 and 0 <= self.slot < self.slots <= 255
                 and 0 <= self.reg < 31 and 0 <= self.bit < 32):
             raise ValueError("Invalid RegisterFI coordinates.")
-        if self.reg in (0, 1, 2):
-            raise ValueError("ra, sp and gp are excluded from the adaptive pilot.")
+        if self.reg in {item["register_id"] for item in DISCOVERY_REGISTER_EXCLUSIONS.values()}:
+            raise ValueError("Structural registers are excluded from directed discovery.")
 
 
 def canonical_group(faults: Iterable[RegisterFault]) -> tuple[RegisterFault, ...]:
@@ -48,7 +48,8 @@ def group_id(faults: Iterable[RegisterFault]) -> int:
 
 
 def selection_key(score: dict, cfg: AdaptiveConfig) -> tuple:
-    acceptable = (score["source_attempts"] > 0 and score["control_attempts"] > 0
+    acceptable = (score["source_attempts"] >= cfg.min_source_attempts
+                  and score["control_attempts"] >= cfg.min_control_attempts
                   and score["availability"] >= 1 - cfg.max_unavailability
                   and score["application_coverage"] >= cfg.min_application_coverage)
     return (int(acceptable), score["asr_integral"], score["preservation_integral"],
@@ -113,6 +114,14 @@ class AdaptiveSearch:
         method_id = method if seed is None else f"{method}:{seed}"
         if method not in ("beam", "random", "exhaustive"):
             raise ValueError(f"Unknown adaptive search method: {method}")
+        if method == "exhaustive":
+            # An exhaustive label is valid only for the entire declared pool.
+            total = len(self.pool) + (sum(
+                (a.op, a.slot, a.slots) == (b.op, b.slot, b.slots)
+                for a, b in itertools.combinations(self.pool, 2)
+            ) if self.cfg.max_group_size == 2 else 0)
+            if total > budget:
+                raise ValueError(f"Exhaustive subspace needs {total} evaluations; budget is {budget}.")
         # Confirm all retained SFI individuals under this firmware and images.
         for fault in self.pool:
             if len(self.methods.get(method_id, [])) >= budget:
@@ -137,7 +146,8 @@ class AdaptiveSearch:
                 if key not in self.methods.get(method_id, []) and len(self.methods.get(method_id, [])) >= budget:
                     break
                 score = self._one(group, method_id)
-                if (method == "beam" and score["asr_integral"] >= self.cfg.target_asr
+                if (method == "beam" and self.cfg.stop_policy == "target_asr"
+                        and score["asr_integral"] >= self.cfg.target_asr
                         and selection_key(score, self.cfg)[0]):
                     break
         keys = self.methods.get(method_id, [])

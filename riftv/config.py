@@ -32,6 +32,13 @@ VALID_REGISTER_NAMES = {
     "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7",
 }
 
+# Applies only to directed discovery. General reliability campaigns may use all GPRs.
+DISCOVERY_REGISTER_EXCLUSIONS = {
+    "sp": {"register_id": 1, "reason": "stack pointer: corruption threatens execution and availability"},
+    "gp": {"register_id": 2, "reason": "global pointer: corruption threatens global-data access"},
+    "ra": {"register_id": 0, "reason": "return address: corruption threatens control flow"},
+}
+
 
 @dataclass
 class RegisterCampaignConfig:
@@ -163,6 +170,14 @@ class AdaptiveConfig:
     max_unavailability: float = 1.0
     min_application_coverage: float = 0.0
     target_asr: float = 1.0
+    # At least five golden-correct observations per arm prevents 1/1 success
+    # from ranking as a feasible result in the 100-image MNIST pilot.
+    min_source_attempts: int = 5
+    min_control_attempts: int = 5
+    # One quarter of a 12-seed pool explores other operator/register strata.
+    exploration_fraction: float = 0.25
+    # "budget" compares preservation after perfect ASR; "target_asr" is opt-in.
+    stop_policy: str = "budget"
 
     def validate(self, campaign: CampaignConfig) -> None:
         for name in ("enabled", "require_initial_sfi", "same_operator_and_slot", "require_full_application"):
@@ -189,6 +204,13 @@ class AdaptiveConfig:
         for key in ("max_unavailability", "min_application_coverage", "target_asr"):
             if not 0 <= getattr(self, key) <= 1:
                 raise ValueError(f"adaptive.{key} must be in [0, 1].")
+        if not 0 <= self.exploration_fraction < 1:
+            raise ValueError("adaptive.exploration_fraction must be in [0, 1).")
+        if self.stop_policy not in ("budget", "target_asr"):
+            raise ValueError("adaptive.stop_policy must be budget or target_asr.")
+        for key in ("min_source_attempts", "min_control_attempts"):
+            if type(getattr(self, key)) is not int or getattr(self, key) < 1:
+                raise ValueError(f"adaptive.{key} must be a positive integer.")
         if not 0 < self.holdout_fraction < 1:
             raise ValueError("adaptive.holdout_fraction must be in (0, 1).")
         for ids in (self.search_image_ids, self.holdout_image_ids):
@@ -205,6 +227,9 @@ class AdaptiveConfig:
         reg = campaign.register
         if reg and (not 1 <= reg.slot_count <= 255 or reg.registers == [] or reg.bits == []):
             raise ValueError("Adaptive register domain must be nonempty, with slot_count in 1..255.")
+        if reg and (reg.registers == "all" or set(reg.registers) & set(DISCOVERY_REGISTER_EXCLUSIONS)):
+            raise ValueError("Adaptive discovery requires an explicit register list excluding "
+                             + ", ".join(DISCOVERY_REGISTER_EXCLUSIONS) + ".")
 
 
 @dataclass

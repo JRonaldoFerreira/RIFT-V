@@ -165,6 +165,14 @@ def test_new_conventional_pipeline_emits_an_importable_source(adaptive_fixture, 
     exp.out_dir = tmp_path / "new_sfi"
     artifacts = exp.prepare()
     fault = pd.read_csv(artifacts.selected_csv).iloc[0].to_dict()
+    # The fake capture below executes one synthetic fault, so declare that
+    # one-fault fixture explicitly instead of claiming a complete sampled run.
+    pd.DataFrame([fault]).to_csv(artifacts.selected_csv, index=False)
+    source_manifest = exp.out_dir / "run_manifest.json"
+    source_data = json.loads(source_manifest.read_text())
+    source_data["selected_faults_sha256"] = sha256(artifacts.selected_csv)
+    source_data["selected_faults_count"] = 1
+    source_manifest.write_text(json.dumps(source_data))
     build = src.parent / ".pio/build/registerfi"
     build.mkdir(parents=True)
     (build / "firmware.bin").write_bytes(b"synthetic binary for archive test")

@@ -32,10 +32,21 @@ def adaptive_fixture(tmp_path):
                                 register_id=16, bit_index=bit))
     csv = source / "classified_results.csv"
     pd.DataFrame(records).to_csv(csv, index=False)
+    raw_csv = source / "results.csv"
+    pd.DataFrame(records).to_csv(raw_csv, index=False)
+    selected_csv = source / "selected_register_faults.csv"
+    pd.DataFrame([dict(fault_id=bit, op_index=3, time_slot_index=0,
+                       time_slot_count=1, register_id=16, bit_index=bit)
+                  for bit in [6, 7]]).to_csv(selected_csv, index=False)
     manifest = dict(campaign_type="register", fault_duration="transient", adaptive_enabled=False,
                     model_sha256=sha256(model), subset_sha256=sha256(subset),
                     firmware_sha256=sha256(source / "firmware.bin"), config_sha256=sha256(source / "config.yaml"),
-                    classified_results_sha256=sha256(csv), sampling={"seed": 1337})
+                    classified_results_sha256=sha256(csv), results_sha256=sha256(raw_csv),
+                    selected_faults_sha256=sha256(selected_csv), selected_faults_count=2,
+                    sampling={"seed": 1337},
+                    resolved_config={"campaign": {"register": {
+                        "registers": ["a7"], "bits": "all", "slot_count": 1,
+                        "target_ops": ["CONV_2D", "DEPTHWISE_CONV_2D", "FULLY_CONNECTED"]}}})
     (source / "run_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     raw = dict(experiment={"name": "fixture"}, model={"tflite": str(model), "subset_npz": str(subset)},
                campaign={"type": "register", "fault_duration": "transient",
