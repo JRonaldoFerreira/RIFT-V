@@ -357,8 +357,9 @@ de checkpoints estão em [Acompanhamento de progresso](docs/adaptive_progress.md
 Progresso global, limites de crashes por grupo, tratamento conservador de
 avaliações incompletas e relatórios separados de efetividade, generalização e
 preservação estão em [Execução adaptativa e validade experimental](docs/adaptive_resilience.md).
-O YAML `configs/registerfi_adaptive_resilient_com3.yaml` habilita a nova política
-sem alterar a configuração histórica.
+Os YAMLs operacionais `configs/registerfi_adaptive_com3_20261202.yaml` e
+`configs/registerfi_adaptive_resilient_com3.yaml` habilitam a política de crashes.
+Os snapshots das campanhas históricas continuam preservados nos seus diretórios.
 
 O modo estatístico continua sendo o padrão: os YAMLs existentes e o comando
 `riftv configs/registerfi_example.yaml` mantêm o fluxo

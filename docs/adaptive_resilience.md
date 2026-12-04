@@ -113,6 +113,62 @@ Set-Location C:\Downloads\tinymlfi\framework_jose
 python -m riftv.cli configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-search --adaptive-progress plain
 ```
 
+### Correção do bloqueio de checkpoint no Windows
+
+Na execução posterior, o BEAM concluiu suas 90 avaliações físicas e a busca
+aleatória começou reutilizando o cache. O Windows recusou substituir
+`checkpoint.tmp` por `checkpoint.json` com `WinError 5`. O arquivo definitivo
+continuou válido: contém os 90 grupos e 11 reutilizações de `random:1337`.
+O temporário contém a 12ª reutilização, sem nenhuma observação física adicional.
+O log não identifica qual processo ou componente negou a substituição; os
+atributos do arquivo não indicavam somente leitura.
+
+`riftv/adaptive_storage.py` agora grava em um temporário exclusivo no mesmo
+diretório, fecha e sincroniza o conteúdo antes da substituição atômica. Erros
+Windows de acesso/compartilhamento/bloqueio (5, 32 e 33) permitem no máximo dez
+tentativas, com até 3,25 s de espera total. Outros erros suspendem imediatamente.
+O destino anterior nunca é removido para contornar o erro. Se o bloqueio persistir,
+o checkpoint válido e o novo temporário permanecem disponíveis. Não há promoção
+automática de um temporário não confirmado. O mesmo mecanismo protege os JSONs
+da campanha; falhas na exportação derivada de `search_trajectory.jsonl` geram um
+aviso após o checkpoint confirmado e a projeção pode ser regenerada na retomada.
+
+A compatibilidade de retomada aceita somente os hashes das duas versões exatas
+dos arquivos `adaptive_campaign.py` e `adaptive_search.py`: antes e depois desta
+correção de armazenamento, incluindo suas variantes LF/CRLF. Todas as outras
+fontes, configuração, população SFI, splits, modelos, datasets, firmware e golden
+continuam sujeitos à identidade original completa. Os hashes efetivos do código
+executado, incluindo o novo módulo, ficam em
+`manifest.json.storage_compatibility.runtime_host_code_sha256`. Uma execução nova
+usa a identidade integral do código atual. Essa exceção não permite retomar a
+antiga campanha sem política de crashes com parâmetros diferentes.
+
+Os testes novos incluíram um bloqueio real de compartilhamento no Windows,
+falhas persistentes, preservação do checkpoint anterior, recusa de mudanças
+científicas e retomada completa com hardware simulado. Uma cópia descartável do
+checkpoint real confirmou a retenção dos 90 grupos, reconheceu o BEAM concluído
+e reutilizou os 25 candidatos individuais no RANDOM antes de precisar de uma nova
+avaliação física. Os hashes do checkpoint, temporário, manifesto, observações e
+protocolo originais permaneceram iguais. Nenhuma COM3 foi aberta nesse diagnóstico.
+Evidências: `validation/adaptive_checkpoint_storage_tests.log` e
+`validation/adaptive_checkpoint_resume_check.json`.
+A suíte Python geral concluiu com **208 aprovados e 11 ignorados** em 190,10 s
+(`validation/adaptive_checkpoint_full_tests.log`). A comparação contra o commit
+`bfcd6547` confirmou os mesmos resultados científicos; o novo módulo também
+verifica os hashes de runtime registrados nas retomadas subsequentes.
+A revisão final teve **25 testes de armazenamento aprovados** em 12,18 s
+(`validation/adaptive_checkpoint_storage_tests_final.log`).
+
+Para esta execução, retome **na mesma pasta**, com o mesmo YAML:
+
+```powershell
+Set-Location C:\Downloads\tinymlfi\framework_jose
+python -m riftv.cli configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-search --run-dir runs/adaptive_resilient_com3_20261203 --adaptive-progress plain
+```
+
+O handshake e o golden completo são novamente verificados antes de retomar a
+busca. Não é necessário flash nem repetir as 90 avaliações físicas do BEAM.
+
 ## Política configurável
 
 O padrão é `enabled: false`, preservando a sequência histórica de inferências.

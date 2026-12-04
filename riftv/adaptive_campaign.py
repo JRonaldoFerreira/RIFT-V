@@ -15,12 +15,11 @@ from riftv.adaptive_progress import AdaptiveProgress
 from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group, signature, GroupDomain, comparison_pool, validate_search_budget
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images
 from riftv.targeted_metrics import targeted_metrics, truth
+from riftv.adaptive_storage import atomic_write_json, storage_compatible_context
 
 
 def _write(path: Path, obj):
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, allow_nan=False), encoding="utf-8")
-    tmp.replace(path)
+    atomic_write_json(path, obj)
 
 
 def _append(path: Path, row):
@@ -114,18 +113,25 @@ class AdaptiveCampaign:
                         "host_code_sha256": {name: sha256(Path(__file__).with_name(name)) for name in (
                             "adaptive_campaign.py", "adaptive_search.py", "adaptive_protocol.py",
                             "adaptive_sfi.py", "targeted_metrics.py", "config.py",
-                            "adaptive_validation.py", "paired_comparison.py")},
+                            "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
-        self.context = hashlib.sha256(json.dumps(context_data, sort_keys=True).encode()).hexdigest()
         manifest_path = self.out / "manifest.json"
+        previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
+        runtime_host = context_data["host_code_sha256"]
+        context_data = storage_compatible_context(context_data, previous)
+        self.context = hashlib.sha256(json.dumps(context_data, sort_keys=True).encode()).hexdigest()
         manifest = {"context": self.context, **context_data, "protocol_version": PROTOCOL_VERSION,
                     "serial": asdict(self.cfg.serial), "firmware_identity": "ESP-IDF app ELF SHA256",
                     "ranking_is_exploratory": True, "hil_executed": self.owns_client,
                     "metric_schema_version": 2,
                     "incomplete_ranking": "below every complete evaluation; never selected for independent validation",
                     "backend": "serial" if self.owns_client else "injected_client"}
-        if manifest_path.exists() and json.loads(manifest_path.read_text(encoding="utf-8"))["context"] != self.context:
+        if previous is not None and previous["context"] != self.context:
             raise ValueError("Adaptive session context changed. Use a new run directory.")
+        if runtime_host != context_data["host_code_sha256"]:
+            manifest["storage_compatibility"] = {
+                "patch": "bounded-windows-atomic-replace-v1", "context_preserved": True,
+                "runtime_host_code_sha256": runtime_host}
         _write(self.out / "golden.json", list(golden.values()))
         if self.cfg._config_path:
             manifest["yaml_sha256"] = sha256(self.cfg._config_path)

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from riftv.config import AdaptiveConfig, DISCOVERY_REGISTER_EXCLUSIONS, MAX_DYNAMIC_FAULTS
+from riftv.adaptive_storage import atomic_write_json, atomic_write_text
 
 
 @dataclass(frozen=True, order=True)
@@ -235,13 +236,14 @@ class AdaptiveSearch:
                  "fingerprint": self.fingerprint, "cache": self.cache, "methods": self.methods,
                  "beam": self.beam, "levels": self.levels, "events": self.events,
                  "summaries": self.summaries, "evaluations": len(self.cache)}
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, indent=2, allow_nan=False), encoding="utf-8")
-        tmp.replace(self.path)
+        atomic_write_json(self.path, state)
         # This projection is regenerated from atomic checkpoint state on resume.
         trajectory = self.out / "search_trajectory.jsonl"
-        trajectory.write_text("".join(json.dumps(e, allow_nan=False) + "\n" for e in self.events),
-                              encoding="utf-8")
+        try:
+            atomic_write_text(trajectory, "".join(json.dumps(e, allow_nan=False) + "\n" for e in self.events))
+        except OSError as exc:
+            warnings.warn(f"Checkpoint committed; trajectory export will be regenerated on resume: {exc}",
+                          RuntimeWarning)
 
     def budget(self, method):
         return (self.cfg.exhaustive.max_group_evaluations if method == "exhaustive"
