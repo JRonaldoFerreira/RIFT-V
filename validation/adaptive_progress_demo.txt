@@ -1,0 +1,55 @@
+========================================================
+RIFT-V | ADAPTIVE REGISTERFI SEARCH (SYNTHETIC DEMO)
+Target: SIMULATED; no ESP32 connected | none | none
+Transition: 1 -> 8 | Candidate pool: 4 | Max group size: 3 | Search images: 74
+Valid domain: 14 groups; budgets are upper limits
+  BEAM: up to 9 groups (configured budget=9)
+  RANDOM:42: up to 9 groups (configured budget=9)
+  RANDOM:2026: up to 9 groups (configured budget=9)
+  EXHAUSTIVE: up to 14 groups (configured budget=14)
+========================================================
+[BEAM] Starting
+[BEAM] 0/9 (0.0%) limit; remaining<=9 | elapsed=00:00 ETA~unavailable | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 | Best=unavailable
+[BEAM] 0/9 (0.0%) limit; remaining<=9 | Group 1/9 k=1 images=41/74 (55.4%) | elapsed=00:00 ETA~unavailable | Physical=0 Reused=0 Requests=1 Attempts=1 Interrupted=0 | Best=unavailable
+[BEAM] 1/9 (11.1%) limit; remaining<=8 | Group 2/9 k=1 images=11/74 (14.9%) | elapsed=00:01 ETA~unavailable | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 | Best ASR=8.3% Preserve=90.0% faults=1 feasible=True
+[BEAM] 1/9 (11.1%) limit; remaining<=8 | Group 2/9 k=1 images=56/74 (75.7%) | elapsed=00:01 ETA~unavailable | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 | Best ASR=8.3% Preserve=90.0% faults=1 feasible=True
+[BEAM] 2/9 (22.2%) limit; remaining<=7 | Group 3/9 k=1 images=20/74 (27.0%) | elapsed=00:02 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 | Best ASR=16.7% Preserve=90.0% faults=1 feasible=True
+[BEAM] 2/9 (22.2%) limit; remaining<=7 | Group 3/9 k=1 images=52/74 (70.3%) | elapsed=00:02 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 | Best ASR=16.7% Preserve=90.0% faults=1 feasible=True
+[BEAM] 3/9 (33.3%) limit; remaining<=6 | Group 4/9 k=1 images=22/74 (29.7%) | elapsed=00:03 ETA~00:05 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 | Best ASR=25.0% Preserve=90.0% faults=1 feasible=True
+[BEAM] 3/9 (33.3%) limit; remaining<=6 | Group 4/9 k=1 images=65/74 (87.8%) | elapsed=00:03 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 | Best ASR=25.0% Preserve=90.0% faults=1 feasible=True
+[BEAM] 4/9 (44.4%) limit; remaining<=5 | Group 5/9 k=2 images=30/74 (40.5%) | elapsed=00:04 ETA~00:04 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[BEAM] 4/9 (44.4%) limit; remaining<=5 | Group 5/9 k=2 images=72/74 (97.3%) | elapsed=00:04 ETA~00:03 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[BEAM] 5/9 (55.6%) limit; remaining<=4 | Group 6/9 k=2 images=43/74 (58.1%) | elapsed=00:05 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[BEAM] 6/9 (66.7%) limit; remaining<=3 | Group 7/9 k=3 images=10/74 (13.5%) | elapsed=00:05 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 | Best ASR=41.7% Preserve=80.0% faults=2 feasible=True
+[BEAM] 6/9 (66.7%) limit; remaining<=3 | Group 7/9 k=3 images=55/74 (74.3%) | elapsed=00:06 ETA~00:01 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 | Best ASR=41.7% Preserve=80.0% faults=2 feasible=True
+[BEAM] 7/9 (77.8%) limit; remaining<=2 | Group 8/9 k=3 images=16/74 (21.6%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 | Best ASR=50.0% Preserve=70.0% faults=3 feasible=True
+[BEAM] 7/9 (77.8%) limit; remaining<=2 | Group 8/9 k=3 images=61/74 (82.4%) | elapsed=00:07 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 | Best ASR=50.0% Preserve=70.0% faults=3 feasible=True
+[BEAM] 8/9 (88.9%) limit; remaining<=1 | Group 9/9 k=3 images=31/74 (41.9%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 | Best ASR=58.3% Preserve=70.0% faults=3 feasible=True
+[BEAM] 9/9 (100.0%) limit; remaining<=0 | elapsed=00:08 ETA~00:00 | Physical=9 Reused=0 Requests=9 Attempts=9 Interrupted=0 | Best ASR=66.7% Preserve=70.0% faults=3 feasible=True
+[BEAM] Completed | 9/9 | reason=budget_exhausted | Best ASR=66.7% Preserve=70.0% faults=3 feasible=True
+[CAMPAIGN] Methods completed: 1/4 | Logical evaluations: 9/41 (limit) remaining<=32 ETA~00:04 | Physical=9 Reused=0 | elapsed=00:08
+[RANDOM:42] Starting
+[RANDOM:42] 0/9 (0.0%) limit; remaining<=9 | elapsed=00:00 ETA~00:04 | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 | Best=unavailable
+[RANDOM:42] 5/9 (55.6%) limit; remaining<=4 | Group 6/9 k=2 images=37/74 (50.0%) | elapsed=00:00 ETA~00:03 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[RANDOM:42] 6/9 (66.7%) limit; remaining<=3 | Group 7/9 k=2 images=6/74 (8.1%) | elapsed=00:01 ETA~00:02 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[RANDOM:42] 6/9 (66.7%) limit; remaining<=3 | Group 7/9 k=2 images=52/74 (70.3%) | elapsed=00:01 ETA~00:01 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[RANDOM:42] 7/9 (77.8%) limit; remaining<=2 | Group 8/9 k=3 images=24/74 (32.4%) | elapsed=00:02 ETA~00:01 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 | Best ASR=50.0% Preserve=80.0% faults=2 feasible=True
+[RANDOM:42] 7/9 (77.8%) limit; remaining<=2 | Group 8/9 k=3 images=70/74 (94.6%) | elapsed=00:02 ETA~00:00 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 | Best ASR=50.0% Preserve=80.0% faults=2 feasible=True
+[RANDOM:42] 9/9 (100.0%) limit; remaining<=0 | elapsed=00:02 ETA~00:00 | Physical=3 Reused=6 Requests=9 Attempts=3 Interrupted=0 | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[RANDOM:42] Completed | 9/9 | reason=budget_exhausted | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[CAMPAIGN] Methods completed: 2/4 | Logical evaluations: 18/41 (limit) remaining<=23 ETA~00:01 | Physical=12 Reused=6 | elapsed=00:10
+[RANDOM:2026] Starting
+[RANDOM:2026] 0/9 (0.0%) limit; remaining<=9 | elapsed=00:00 ETA~00:01 | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 | Best=unavailable
+[RANDOM:2026] 5/9 (55.6%) limit; remaining<=4 | Group 6/9 k=2 images=31/74 (41.9%) | elapsed=00:00 ETA~00:01 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 | Best ASR=33.3% Preserve=90.0% faults=1 feasible=True
+[RANDOM:2026] 7/9 (77.8%) limit; remaining<=2 | cache hit | elapsed=00:01 ETA~00:00 | Physical=1 Reused=6 Requests=8 Attempts=1 Interrupted=0 | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[RANDOM:2026] 9/9 (100.0%) limit; remaining<=0 | elapsed=00:01 ETA~00:00 | Physical=1 Reused=8 Requests=9 Attempts=1 Interrupted=0 | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[RANDOM:2026] Completed | 9/9 | reason=budget_exhausted | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[CAMPAIGN] Methods completed: 3/4 | Logical evaluations: 27/41 (limit) remaining<=14 ETA~00:00 | Physical=13 Reused=14 | elapsed=00:11
+[EXHAUSTIVE] Starting
+[EXHAUSTIVE] 0/14 (0.0%) limit; remaining<=14 | elapsed=00:00 ETA~00:00 | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 | Best=unavailable
+[EXHAUSTIVE] 7/14 (50.0%) limit; remaining<=7 | Group 8/14 k=2 images=32/74 (43.2%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 | Best ASR=41.7% Preserve=80.0% faults=2 feasible=True
+[EXHAUSTIVE] 9/14 (64.3%) limit; remaining<=5 | elapsed=00:01 ETA~00:00 | Physical=1 Reused=8 Requests=9 Attempts=1 Interrupted=0 | Best ASR=50.0% Preserve=80.0% faults=2 feasible=True
+[EXHAUSTIVE] 14/14 (100.0%) limit; remaining<=0 | elapsed=00:01 ETA~00:00 | Physical=1 Reused=13 Requests=14 Attempts=1 Interrupted=0 | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[EXHAUSTIVE] Completed | 14/14 | reason=domain_exhausted | Best ASR=75.0% Preserve=70.0% faults=3 feasible=True
+[CAMPAIGN] Methods completed: 4/4 | Logical evaluations: 41/41 (limit) remaining<=0 ETA~00:00 | Physical=14 Reused=27 | elapsed=00:12
+[CAMPAIGN] Methods completed: 4/4 | Logical evaluations: 41/41 remaining<=0 ETA~00:00 | Physical=14 Reused=27 | elapsed=00:12

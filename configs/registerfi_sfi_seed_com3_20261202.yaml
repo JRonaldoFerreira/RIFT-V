@@ -14,7 +14,7 @@ campaign:
     slot_count: 1
     # Exclude sp (stack), gp (global data), ra (control flow) from discovery.
     # General reliability configs may include them.
-    registers: [a7, a0, a1, t0, t1]
+    registers: [a7, a0, a1, t0, t1, s7]
     bits: all
 sampling:
   method: stratified
@@ -34,7 +34,7 @@ serial:
   port: COM3
   baud: 460800
   transport: usb_serial_jtag
-  crash_inference_threshold: 0
+  crash_inference_threshold: 1
 output:
   dir: "../runs/registerfi_sfi_seed_com3_20261202_211731"
   formats: [csv, jsonl]

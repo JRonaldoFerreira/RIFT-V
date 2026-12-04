@@ -58,6 +58,10 @@ def main() -> None:
         help="Steps to execute (default: all). Can be repeated.",
     )
     parser.add_argument("--verbose", action="store_true", help="Verbose PlatformIO output")
+    parser.add_argument("--adaptive-progress", choices=("auto", "plain", "off"), default=None,
+                        help="Adaptive terminal progress (default: YAML setting or auto)")
+    parser.add_argument("--adaptive-progress-interval", type=float, default=None, metavar="SECONDS",
+                        help="Minimum interval between adaptive progress updates (default: 2)")
     parser.add_argument("--stop-after", type=int, default=None, help="Stop UART capture after N messages")
     parser.add_argument("--results", type=Path, default=None, help="Existing results CSV for analyze step")
     parser.add_argument("--run-dir", type=Path, default=None, help="Run directory for rebuild-csv, analyze or adaptive resume/evaluate")
@@ -77,6 +81,15 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_config(args.config)
+    if args.adaptive_progress is not None or args.adaptive_progress_interval is not None:
+        from riftv.config import AdaptiveProgressConfig
+        try:
+            cfg.adaptive_progress = AdaptiveProgressConfig(
+                mode=args.adaptive_progress if args.adaptive_progress is not None else cfg.adaptive_progress.mode,
+                interval_s=(args.adaptive_progress_interval if args.adaptive_progress_interval is not None
+                            else cfg.adaptive_progress.interval_s))
+        except ValueError as exc:
+            parser.error(str(exc))
     exp = Experiment(cfg)
     if args.run_dir and cfg.adaptive.enabled:
         exp.out_dir = args.run_dir.resolve()

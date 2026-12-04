@@ -348,6 +348,12 @@ Tested examples:
 
 ## Adaptive RegisterFI (opcional)
 
+As buscas adaptativas mostram progresso por método, grupo e imagem, cache,
+melhor resultado e ETA. O modo padrão funciona no PowerShell; use
+`--adaptive-progress plain` para linhas periódicas ou `--adaptive-progress off`
+para desativar somente a apresentação. Configuração, exemplos e a compatibilidade
+de checkpoints estão em [Acompanhamento de progresso](docs/adaptive_progress.md).
+
 O modo estatístico continua sendo o padrão: os YAMLs existentes e o comando
 `riftv configs/registerfi_example.yaml` mantêm o fluxo
 `prepare -> build -> flash -> run -> analyze`. Omitir `adaptive` ou definir

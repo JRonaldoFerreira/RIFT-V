@@ -150,6 +150,22 @@ MAX_DYNAMIC_FAULTS = 32  # One uint32_t application bit per member on the device
 
 
 @dataclass
+class AdaptiveProgressConfig:
+    """Presentation settings kept outside the scientific adaptive fingerprint."""
+
+    mode: str = "auto"
+    interval_s: float = 2.0
+
+    def __post_init__(self):
+        import math
+        if self.mode not in ("auto", "plain", "off"):
+            raise ValueError("adaptive_progress.mode must be auto, plain or off.")
+        if (type(self.interval_s) not in (int, float) or not math.isfinite(self.interval_s)
+                or self.interval_s <= 0):
+            raise ValueError("adaptive_progress.interval_s must be finite and positive.")
+
+
+@dataclass
 class ExhaustiveConfig:
     enabled: bool = True
     max_group_evaluations: int = 500
@@ -307,6 +323,7 @@ class ExperimentConfig:
     _root: Path = field(default=Path("."), repr=False)
     adaptive: AdaptiveConfig = field(default_factory=AdaptiveConfig)
     _config_path: Optional[Path] = field(default=None, repr=False)
+    adaptive_progress: AdaptiveProgressConfig = field(default_factory=AdaptiveProgressConfig)
 
     # ---- helpers -----------------------------------------------------------
 
@@ -529,6 +546,7 @@ def load_config(path: str | Path) -> ExperimentConfig:
         output=_parse_output(raw.get("output")),
         _root=path.parent.resolve(),
         adaptive=AdaptiveConfig(**(raw.get("adaptive") or {})),
+        adaptive_progress=AdaptiveProgressConfig(**(raw.get("adaptive_progress") or {})),
         _config_path=path.resolve(),
     )
 

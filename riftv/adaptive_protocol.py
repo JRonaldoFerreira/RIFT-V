@@ -25,10 +25,11 @@ class DynamicClient:
     """A supplied serial-like stream/recovery callback also supports hardware-free tests."""
 
     def __init__(self, stream, serial_cfg: SerialConfig, log: Callable | None = None,
-                 recovery: Callable | None = None):
+                 recovery: Callable | None = None, progress: Callable | None = None):
         self.stream, self.cfg = stream, serial_cfg
         self.log = log or (lambda event: None)
         self.recovery = recovery
+        self.progress = progress
         self.seq = 0
         self.boot_id = None
         self.firmware_hash = None
@@ -39,6 +40,10 @@ class DynamicClient:
         self.capabilities = {}
         self.golden_reference = None
         self.required_max_faults = 1
+
+    def _notify(self, event, **fields):
+        if self.progress is not None:
+            self.progress({"event": event, **fields})
 
     def _send(self, cmd, **fields):
         if self.seq >= 2147483647:
@@ -56,6 +61,7 @@ class DynamicClient:
         while time.monotonic() < deadline:
             part = self.stream.read(1)
             if not part:
+                self._notify("heartbeat")
                 continue
             if part != b"\n":
                 if len(self.buffer) >= MAX_LINE_BYTES:
@@ -125,6 +131,7 @@ class DynamicClient:
     def run_golden(self):
         # Legacy golden messages are deliberately supported, but never used as
         # evidence for a dynamic fault. Re-run profiling after every reset.
+        self._notify("golden_started", total=self.capabilities.get("image_count", 0))
         self.clear_group()
         self._send("run_golden")
         result = {}
@@ -138,6 +145,8 @@ class DynamicClient:
                 if image in result:
                     raise ProtocolError("Duplicate golden image.")
                 result[image] = event
+                self._notify("golden_image_completed", completed=len(result),
+                             total=self.capabilities.get("image_count", 0))
             if event.get("event") == "golden_done":
                 break
         if not result or len(result) != self.capabilities.get("image_count"):
@@ -147,6 +156,7 @@ class DynamicClient:
             raise ProtocolError("Golden prediction/label changed after recovery; stop this experiment.")
         self.golden_reference = reference
         self.golden = result
+        self._notify("golden_completed", total=len(result))
         return result
 
     def set_group(self, faults):
@@ -217,10 +227,13 @@ class DynamicClient:
                    "timeout_ms": self.cfg.job_timeout_max_s * 1000}
             # Record a failed attempt BEFORE recovery, even if recovery fails.
             self.log({"direction": "audit", **row})
+            self._notify("recovery_started", image=image, reason=f"{row['status']}: {exc}")
             try:
                 row["recovery_method"] = self._recover(isinstance(exc, DeviceReset))
-            except ProtocolError:
+            except ProtocolError as recovery_error:
                 row["status"] = "fatal_hang"
                 self.log({"direction": "audit", **row, "recovery_failed": True})
+                self._notify("recovery_failed", reason=str(recovery_error))
                 raise
+            self._notify("recovery_completed", method=row["recovery_method"])
             return row

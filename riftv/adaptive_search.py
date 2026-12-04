@@ -148,8 +148,10 @@ class AdaptiveSearch:
     CHECKPOINT_VERSION = 2
 
     def __init__(self, cfg: AdaptiveConfig, pool: list[RegisterFault], evaluate: Callable,
-                 output_dir: Path, context: str):
+                 output_dir: Path, context: str, progress: Callable | None = None):
         self.cfg, self.evaluate = cfg, evaluate
+        self.progress = progress
+        self._reported_best = {}
         self.original_pool = list(dict.fromkeys(pool))
         self.pool = comparison_pool(cfg, pool)
         self.domain = GroupDomain(self.pool, cfg.max_group_size)
@@ -179,6 +181,39 @@ class AdaptiveSearch:
             warnings.warn(f"Budget {cfg.max_group_evaluations} is not restrictive: the effective "
                           f"search domain contains {self.domain.total} valid groups.", UserWarning)
         self._write_domain()
+        if self.progress is not None:
+            attempts = defaultdict(lambda: [0, 0])
+            requests = self.out / "candidates.jsonl"
+            if requests.exists():
+                with requests.open(encoding="utf-8") as fh:
+                    for line in fh:
+                        row = json.loads(line)
+                        counts = attempts[row["method"]]
+                        counts[0] += 1
+                        counts[1] += int(not row["cached"])
+            self._notify("search_ready", domain_size=self.domain.total, cache_size=len(self.cache),
+                         plan=self.progress_plan(), methods=self.methods, summaries=self.summaries,
+                         evaluations=[e for e in self.events if e["event"] == "evaluation"],
+                         attempts=dict(attempts), resumed=self.path.exists())
+
+    def _notify(self, event, **fields):
+        if self.progress is not None:
+            self.progress({"event": event, **fields})
+
+    def progress_plan(self):
+        names = ["beam", *(f"random:{seed}" for seed in self.cfg.random_seeds)]
+        if self.cfg.exhaustive.enabled:
+            names.append("exhaustive")
+        return {name: self.budget(name) for name in names}
+
+    def _progress_start(self, method, limit=None):
+        if self.progress is not None:
+            keys = self.methods.get(method, [])
+            best = self._best(keys)[0] if keys else None
+            self._reported_best[method] = best
+            self._notify("method_started", method=method, budget=self.budget(method),
+                         limit=min(self.budget(method), self.domain.total) if limit is None else limit,
+                         best=self.cache[best] if best else None)
 
     def _write_domain(self):
         data = {"domain": self.cfg.exhaustive.domain, "selection": "SFI-ranked prefix before search",
@@ -241,20 +276,33 @@ class AdaptiveSearch:
         with (self.out / "candidates.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"method": method, "signature": key, "cached": cached,
                                  "cardinality": len(group), "predecessor": predecessor}) + "\n")
+        self._notify("group_started", method=method, cardinality=len(group), cached=cached)
         start = time.monotonic()
-        if not cached:
-            score = self.evaluate(group)
-            self.cache[key] = {**score, "group_size": len(group), "group_id": group_id(group),
-                               "faults": [asdict(f) for f in group]}
-            self.cache[key]["constraints_satisfied"] = bool(selection_key(self.cache[key], self.cfg)[0])
-        order.append(key)
-        self.events.append({"event": "evaluation", "method": method, "signature": key,
-                            "cardinality": len(group), "predecessor": predecessor,
-                            "logical_evaluations": len(order), "cached": cached,
-                            "physical_evaluations": int(not cached),
-                            "physical_elapsed_s": 0. if cached else time.monotonic() - start,
-                            "score": self.cache[key]})
-        self._save()
+        try:
+            if not cached:
+                score = self.evaluate(group)
+                self.cache[key] = {**score, "group_size": len(group), "group_id": group_id(group),
+                                   "faults": [asdict(f) for f in group]}
+                self.cache[key]["constraints_satisfied"] = bool(selection_key(self.cache[key], self.cfg)[0])
+            order.append(key)
+            self.events.append({"event": "evaluation", "method": method, "signature": key,
+                                "cardinality": len(group), "predecessor": predecessor,
+                                "logical_evaluations": len(order), "cached": cached,
+                                "physical_evaluations": int(not cached),
+                                "physical_elapsed_s": 0. if cached else time.monotonic() - start,
+                                "score": self.cache[key]})
+            self._save()
+        except BaseException as exc:
+            self._notify("group_interrupted", method=method, reason=f"{type(exc).__name__}: {exc}")
+            raise
+        if self.progress is not None:
+            previous = self._reported_best.get(method)
+            best = self._best([previous, key] if previous else [key])[0]
+            if best != previous:
+                self._reported_best[method] = best
+                self._notify("best_updated", method=method, score=self.cache[best])
+            self._notify("group_completed", method=method, cached=cached,
+                         physical_elapsed_s=self.events[-1]["physical_elapsed_s"])
         return self.cache[key]
 
     def _best(self, keys):
@@ -312,6 +360,7 @@ class AdaptiveSearch:
         }
         self.events.append({"event": "finished", "method": method, **self.summaries[method]})
         self._save()
+        self._notify("method_completed", method=method, reason=reason)
         return self.cache[best]
 
     def run(self, method="beam", seed=None):
@@ -320,8 +369,11 @@ class AdaptiveSearch:
         method_id = method if seed is None else f"{method}:{seed}"
         if method == "exhaustive" and seed is not None:
             raise ValueError("Exhaustive reference does not take a seed.")
+        self._progress_start(method_id)
         if method_id in self.summaries:
             self._save()
+            self._notify("method_completed", method=method_id,
+                         reason=self.summaries[method_id]["stop_reason"])
             return self.cache[self.summaries[method_id]["best_signature"]]
         if method != "exhaustive":
             validate_search_budget(self.cfg, self.domain)

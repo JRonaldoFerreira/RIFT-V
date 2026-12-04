@@ -10,7 +10,7 @@ campaign:
   register:
     target_ops: [CONV_2D, DEPTHWISE_CONV_2D, FULLY_CONNECTED]
     slot_count: 1
-    registers: [a7, a0, a1, t0, t1]
+    registers: [a7, a0, a1, t0, t1, s7]
     bits: all
 adaptive:
   enabled: true
@@ -23,7 +23,7 @@ adaptive:
   candidate_pool_size: 12
   max_group_evaluations: 90
   exhaustive:
-    enabled: true
+    enabled: false
     max_group_evaluations: 793
     domain: full_pool
   same_operator_and_slot: true

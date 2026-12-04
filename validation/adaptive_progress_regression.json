@@ -1,0 +1,40 @@
+{
+  "baseline_commit": "12539c6c93e8c9b25d93460f54b29292e0ecc36f",
+  "comparison": "original Git HEAD search versus progress-enabled working tree",
+  "hardware": "none; synthetic feedback",
+  "all_scientific_content_equal": true,
+  "excluded_fields": [
+    "physical_elapsed_s"
+  ],
+  "scientific_trace_sha256": "0bf41a93c63e5e6797c7fe4fd4d2521ca62289f7afaa4063d2835c1e895ff025",
+  "compared_fields": [
+    "sequence",
+    "cache",
+    "methods",
+    "levels",
+    "beam",
+    "summaries",
+    "events",
+    "winners",
+    "costs",
+    "checkpoint",
+    "domain",
+    "candidates",
+    "trajectory"
+  ],
+  "physical_groups": 56,
+  "logical_groups": {
+    "beam": 20,
+    "random:1337": 20,
+    "random:42": 20,
+    "random:2026": 20,
+    "exhaustive": 56
+  },
+  "winner_asr": {
+    "beam": 0.5333333333333333,
+    "random:1337": 0.5,
+    "random:42": 0.5333333333333333,
+    "random:2026": 0.5333333333333333,
+    "exhaustive": 0.95
+  }
+}

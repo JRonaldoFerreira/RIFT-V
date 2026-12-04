@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from riftv.adaptive_protocol import DeviceReset, DynamicClient, ProtocolError, PROTOCOL_VERSION
+from riftv.adaptive_progress import AdaptiveProgress
 from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group, signature, GroupDomain, comparison_pool, validate_search_budget
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images
 from riftv.targeted_metrics import targeted_metrics
@@ -28,7 +29,8 @@ def _append(path: Path, row):
 
 
 class AdaptiveCampaign:
-    def __init__(self, cfg, out_dir: Path, client: DynamicClient | None = None):
+    def __init__(self, cfg, out_dir: Path, client: DynamicClient | None = None,
+                 progress: AdaptiveProgress | None = None):
         cfg.adaptive.validate(cfg.campaign)
         if not cfg.adaptive.enabled:
             raise ValueError("Enable adaptive.enabled in a RegisterFI YAML first.")
@@ -36,6 +38,8 @@ class AdaptiveCampaign:
         self.out.mkdir(parents=True, exist_ok=True)
         self.client = client
         self.owns_client = client is None
+        self.progress = (progress if progress is not None else
+                         AdaptiveProgress(cfg.adaptive_progress.mode, cfg.adaptive_progress.interval_s))
         self.split = split_images(cfg)
         split_path = self.out / "dataset_split.json"
         if split_path.exists() and json.loads(split_path.read_text(encoding="utf-8")) != self.split:
@@ -47,6 +51,7 @@ class AdaptiveCampaign:
         return self.out / "sfi_source_manifest.json"
 
     def _connect(self):
+        self._notify("phase_started", phase="Connecting and negotiating hardware")
         from riftv.adaptive_validation import validation_data
         validation = validation_data(self.cfg)
         if self.client is None:
@@ -60,9 +65,11 @@ class AdaptiveCampaign:
             self.client = DynamicClient(stream, serial_cfg, self._log, self._recover)
         else:
             self.client.log = self._log
+        self.client.progress = self.progress.callback
         self.client.required_max_faults = self.cfg.adaptive.max_group_size
         self.client.handshake()
         self.client.clear_group()
+        self._notify("phase_started", phase="Checking golden reference")
         golden = self.client.run_golden()
         labels = labels_from_subset(self.cfg.subset_npz_path)
         self.validation_manifest = None
@@ -116,6 +123,27 @@ class AdaptiveCampaign:
             manifest["yaml_sha256"] = sha256(self.cfg._config_path)
             (self.out / "config.yaml").write_bytes(self.cfg._config_path.read_bytes())
         _write(manifest_path, manifest)
+        self._notify("phase_started", phase="Hardware and golden identity verified")
+
+    def _notify(self, event, **fields):
+        self.progress({"event": event, **fields})
+
+    def _progress_header(self, phase, pool=None):
+        fields = {}
+        if pool is not None:
+            domain = GroupDomain(comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size)
+            plan = {"pilot": 2} if phase == "pilot" else {
+                "beam": self.cfg.adaptive.max_group_evaluations,
+                **{f"random:{seed}": self.cfg.adaptive.max_group_evaluations
+                   for seed in self.cfg.adaptive.random_seeds}}
+            if phase != "pilot" and self.cfg.adaptive.exhaustive.enabled:
+                plan["exhaustive"] = self.cfg.adaptive.exhaustive.max_group_evaluations
+            fields = {"pool_size": len(domain.pool), "domain_size": domain.total, "plan": plan}
+        self._notify("campaign_started", phase=phase, target=self.cfg.firmware.idf_target,
+                     port=self.cfg.serial.run_port or self.cfg.serial.port,
+                     transport=self.cfg.serial.transport, source=self.cfg.adaptive.source_class,
+                     target_class=self.cfg.adaptive.target_class, max_size=self.cfg.adaptive.max_group_size,
+                     images=len(self.split["search"]), **fields)
 
     def _log(self, event):
         _append(self.out / "protocol.jsonl", {"host_time_ns": time.time_ns(), **event})
@@ -153,6 +181,7 @@ class AdaptiveCampaign:
         return None
 
     def _evaluate(self, group, phase="search"):
+        self._notify("evaluation_started", phase=phase, total=len(self.split[phase]))
         start = time.monotonic()
         evaluation_id = uuid.uuid4().hex
         rows = []
@@ -176,6 +205,10 @@ class AdaptiveCampaign:
                    "group_signature": signature(group), "evaluation_id": evaluation_id, "repetition": 0}
             rows.append(row)
             _append(self.out / "observations.jsonl", row)
+            self._notify("image_completed", completed=len(rows), total=len(self.split[phase]),
+                         image=image, status=result.get("status"),
+                         applied_mask=result.get("applied_mask", 0),
+                         partial=result.get("applied_mask", 0) != (1 << len(group)) - 1)
         self.client.clear_group()
         metrics = targeted_metrics(rows, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class, len(group))
         return {**metrics, "evaluation_id": evaluation_id, "elapsed_s": time.monotonic() - start,
@@ -267,6 +300,7 @@ class AdaptiveCampaign:
     def search(self, pilot=False):
         if (self.out / "holdout_report.json").exists() or (self.out / "evaluation_started.json").exists():
             raise ValueError("Holdout already evaluated. Frozen experiment cannot resume optimization.")
+        self._notify("phase_started", phase="Auditing SFI candidates and frozen image split")
         pool = import_sfi(self.cfg, self.out, self.split, strict=not pilot)
         if not pool:
             raise ValueError("No valid SFI seeds for pilot/search.")
@@ -277,9 +311,11 @@ class AdaptiveCampaign:
         if not pilot:
             validate_search_budget(self.cfg.adaptive, GroupDomain(
                 comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size))
+        self._progress_header("pilot" if pilot else "search", pool)
         try:
             self._connect()
-            search = AdaptiveSearch(self.cfg.adaptive, pool, self._evaluate, self.out, self.context)
+            search = AdaptiveSearch(self.cfg.adaptive, pool, self._evaluate, self.out, self.context,
+                                    progress=self.progress.callback)
             if pilot:
                 groups = [(pool[0],)]
                 for f in (pool[1:] if self.cfg.adaptive.max_group_size >= 2 else []):
@@ -292,9 +328,12 @@ class AdaptiveCampaign:
                     groups.append((pool[1],))
                 if len(groups) != 2:
                     raise ValueError("Pilot requires at least two distinct SFI-derived configurations.")
+                search._progress_start("pilot", limit=2)
                 for group in groups:
                     search._one(group, "pilot")
                 self._exports(search)
+                self._notify("method_completed", method="pilot", reason="pilot_completed")
+                self._notify("campaign_completed")
                 return self.out / "scores.csv"
             winners = {"beam": search.run("beam")}
             for seed in self.cfg.adaptive.random_seeds:
@@ -349,8 +388,13 @@ class AdaptiveCampaign:
                                   and search.cache[key]["asr_integral"] >= self.cfg.adaptive.target_asr), None)
                     for method, keys in search.methods.items()},
                 "anytime_curves": "score_vs_evaluations.csv"})
+            self._notify("campaign_completed")
             return self.out / "best_group.json"
+        except BaseException as exc:
+            self._notify("campaign_interrupted", reason=f"{type(exc).__name__}: {exc}")
+            raise
         finally:
+            self.progress.close()
             if self.owns_client and self.client:
                 self.client.stream.close()
 
@@ -377,6 +421,7 @@ class AdaptiveCampaign:
         report_path = self.out / "holdout_report.json"
         frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
         import_sfi(self.cfg, self.out, self.split, strict=True)
+        self._progress_header("holdout / validation")
         try:
             self._connect()
             if frozen["context"] != self.context or not frozen.get("frozen"):
@@ -394,6 +439,13 @@ class AdaptiveCampaign:
                     existing = json.loads(path.read_text(encoding="utf-8"))
                     if any(existing.get(k) != v for k, v in lock.items()):
                         raise ValueError("Evaluation report context/frozen groups changed.")
+                    measured = {signature(RegisterFault(**f) for f in score["faults"]): score
+                                for score in existing["methods"].values()}
+                    self._notify("evaluation_phase_ready", method=phase, budget=len(frozen["selected"]),
+                                 completed=len(frozen["selected"]), measured=measured)
+                    self._notify("method_started", method=phase, budget=len(frozen["selected"]),
+                                 limit=len(frozen["selected"]))
+                    self._notify("method_completed", method=phase, reason="validated_report_reused")
                     continue
                 measured, report = {}, {}
                 cache_path = self.out / f"{phase}_evaluation_cache.json"
@@ -402,13 +454,36 @@ class AdaptiveCampaign:
                     if any(cache.get(k) != v for k, v in lock.items()):
                         raise ValueError("Evaluation cache context/frozen groups changed.")
                     measured = cache["measured"]
-                for method, winner in frozen["selected"].items():
+                prefix = 0
+                restored = {}
+                for winner in frozen["selected"].values():
+                    key = signature(RegisterFault(**f) for f in winner["faults"])
+                    if key not in measured:
+                        break
+                    prefix += 1
+                    restored[key] = measured[key]
+                self._notify("evaluation_phase_ready", method=phase, budget=len(frozen["selected"]),
+                             completed=prefix, measured=restored)
+                self._notify("method_started", method=phase, budget=len(frozen["selected"]),
+                             limit=len(frozen["selected"]))
+                for index, (method, winner) in enumerate(frozen["selected"].items()):
                     group = canonical_group(RegisterFault(**f) for f in winner["faults"])
                     key = signature(group)
+                    cached = key in measured
+                    if index >= prefix:
+                        self._notify("group_started", method=phase, cardinality=len(group), cached=cached)
                     if key not in measured:
-                        measured[key] = self._evaluate(group, phase)
-                        _write(cache_path, {**lock, "measured": measured})
+                        try:
+                            measured[key] = self._evaluate(group, phase)
+                            _write(cache_path, {**lock, "measured": measured})
+                        except BaseException as exc:
+                            self._notify("group_interrupted", method=phase,
+                                         reason=f"{type(exc).__name__}: {exc}")
+                            raise
                     report[method] = {"faults": winner["faults"], **measured[key]}
+                    if index >= prefix:
+                        self._notify("group_completed", method=phase, cached=cached,
+                                     physical_elapsed_s=0. if cached else measured[key]["elapsed_s"])
                 data = {**lock, f"{phase}_image_ids": self.split[phase], "methods": report,
                         "intervals_are_descriptive": True}
                 if phase == "validation":
@@ -424,8 +499,14 @@ class AdaptiveCampaign:
                         for arm, is_source in (("source", True), ("control", False))}
                     data["binary_policy"] = "same adaptive firmware for search, holdout and validation"
                 _write(path, data)
+                self._notify("method_completed", method=phase, reason="frozen_winners_evaluated")
             self._paired_exports(frozen["selected"])
+            self._notify("campaign_completed")
             return report_path
+        except BaseException as exc:
+            self._notify("campaign_interrupted", reason=f"{type(exc).__name__}: {exc}")
+            raise
         finally:
+            self.progress.close()
             if self.owns_client and self.client:
                 self.client.stream.close()
