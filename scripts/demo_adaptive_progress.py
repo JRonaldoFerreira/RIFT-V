@@ -34,7 +34,8 @@ def main():
         return dict(asr_integral=sum(f.bit + 1 for f in group) / 12,
                     preservation_integral=1. - len(group) / 10,
                     availability=1., application_coverage=1.,
-                    source_attempts=8, control_attempts=65)
+                    target_successes=sum(f.bit + 1 for f in group), source_attempts=12,
+                    preserved=10 - len(group), control_attempts=10)
 
     try:
         plan = {"beam": 9, "random:42": 9, "random:2026": 9, "exhaustive": 14}

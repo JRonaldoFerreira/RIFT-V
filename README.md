@@ -354,6 +354,12 @@ melhor resultado e ETA. O modo padrão funciona no PowerShell; use
 para desativar somente a apresentação. Configuração, exemplos e a compatibilidade
 de checkpoints estão em [Acompanhamento de progresso](docs/adaptive_progress.md).
 
+Progresso global, limites de crashes por grupo, tratamento conservador de
+avaliações incompletas e relatórios separados de efetividade, generalização e
+preservação estão em [Execução adaptativa e validade experimental](docs/adaptive_resilience.md).
+O YAML `configs/registerfi_adaptive_resilient_com3.yaml` habilita a nova política
+sem alterar a configuração histórica.
+
 O modo estatístico continua sendo o padrão: os YAMLs existentes e o comando
 `riftv configs/registerfi_example.yaml` mantêm o fluxo
 `prepare -> build -> flash -> run -> analyze`. Omitir `adaptive` ou definir

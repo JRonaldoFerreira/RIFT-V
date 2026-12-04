@@ -11,6 +11,7 @@ import os
 import shutil
 import sys
 import time
+import statistics
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -35,6 +36,9 @@ class MethodProgress:
     physical_attempts: int = 0
     interrupted: int = 0
     finished: bool = False
+    early_stopped: int = 0
+    fully_evaluated: int = 0
+    finished_s: float | None = None
     historical_s: float = 0.
     started: float | None = None
     best: dict | None = None
@@ -73,6 +77,12 @@ class AdaptiveProgress:
         self.cache_size = 0
         self.samples = deque(maxlen=20)
         self.historical_s = 0.
+        self.crashes = self.recoveries = self.golden_rechecks = self.timeouts = 0
+        self.recovery_s = 0.
+        self.unstable = False
+        self.clean_groups = 0
+        self.physical_signatures = set()
+        self.global_best = None
 
     @property
     def callback(self):
@@ -108,23 +118,32 @@ class AdaptiveProgress:
         plan = {"pilot": 2} if self.campaign_phase == "pilot" else event["plan"]
         self.methods = {name: MethodProgress(budget, min(budget, self.domain))
                         for name, budget in plan.items()}
+        self.historical_s = 0.
+        self.samples.clear()
+        self.physical_signatures.update(row["score"]["group_id"] for row in event["evaluations"]
+                                        if not row["cached"] and row["score"].get("dispatched", 1))
         for row in event["evaluations"]:
             method = self._method(row["method"])
             method.completed += 1
             method.physical += row["physical_evaluations"]
             method.reused += int(row["cached"])
+            method.early_stopped += bool(row.get("score", {}).get("early_stopped"))
+            method.fully_evaluated += row.get("score", {}).get("evaluation_completed", True)
             if not row["cached"]:
                 elapsed = row["physical_elapsed_s"]
                 method.historical_s += elapsed
                 self.historical_s += elapsed
-                method.samples.append(elapsed)
-                self.samples.append(elapsed)
+                if row.get("score", {}).get("evaluation_completed", True):
+                    method.samples.append(elapsed)
+                    self.samples.append(elapsed)
+                self.unstable = row.get("score", {}).get("recoveries", 0) >= 2
         for name, counts in event["attempts"].items():
             method = self._method(name)
             method.attempts, method.physical_attempts = counts
             method.interrupted = max(0, method.attempts - method.completed)
         for name in event["summaries"]:
             self._method(name).finished = True
+        self.global_best = event.get("best")
         if event["resumed"]:
             self._write("[RESUME] Validated checkpoint detected; committed groups restored")
             for name, method in self.methods.items():
@@ -137,6 +156,8 @@ class AdaptiveProgress:
         physical_left = min(remaining, max(0, self.domain - self.cache_size)) if self.domain else remaining
         if not physical_left:
             return 0.
+        if self._unstable():
+            return None
         samples = method.samples if len(method.samples) >= 2 else self.samples
         if len(samples) < 2:
             return None
@@ -145,18 +166,47 @@ class AdaptiveProgress:
             fraction = self.group["images"] / self.group["total"]
         return sum(samples) / len(samples) * max(0, physical_left - fraction)
 
+    def _unstable(self):
+        if self.recovering or self.unstable:
+            return True
+        if len(self.samples) >= 2:
+            mean = statistics.mean(self.samples)
+            if mean and statistics.pstdev(self.samples) / mean > .75:
+                return True
+            if self.group and not self.group["cached"] and self.clock() - self.group["started"] > 2 * mean:
+                return True
+        return False
+
+    def _eta_text(self, value):
+        if value is None:
+            return "unavailable - unstable execution" if self._unstable() else "unavailable - insufficient samples"
+        # Approximate display, with coarser precision for longer estimates.
+        return duration(round(value / 10) * 10 if value >= 60 else value)
+
     def _best_text(self, method):
         best = method.best
         if not best:
             return "Best=unavailable"
-        return (f"Best ASR={best['asr_integral']:.1%} Preserve={best['preservation_integral']:.1%} "
+        asr = self._metric_text(best, "target_successes", "source_attempts", "asr_integral")
+        preservation = self._metric_text(best, "preserved", "control_attempts", "preservation_integral")
+        state = " [INCOMPLETE; bounds only]" if not best.get("evaluation_completed", True) else ""
+        phase = "Search" if self.campaign_phase is None or self.campaign_phase.startswith(("search", "pilot")) else self.current
+        return (f"Best {phase} ASR={asr} Preservation={preservation}{state} "
                 f"faults={best['group_size']} feasible={best.get('constraints_satisfied', False)}")
+
+    @staticmethod
+    def _metric_text(score, numerator, denominator, metric):
+        if numerator in score and denominator in score:
+            n, d = score[numerator], score[denominator]
+            return f"{n}/{d} ({n/d:.1%})" if d else f"{n}/0 (unavailable)"
+        return f"{score[metric]:.1%}"
 
     def _render(self, *, force=False):
         now = self.clock()
         if not force and now - self.last_update < self.interval:
             return
         self.last_update = now
+        self._campaign()
         if self.golden is not None:
             done, total = self.golden
             prefix = "RECOVERY/GOLDEN" if self.recovering else "GOLDEN"
@@ -169,7 +219,7 @@ class AdaptiveProgress:
         method = self.methods[self.current]
         done, limit = method.completed, method.limit
         remaining = 0 if method.finished else max(0, limit - done)
-        elapsed = method.historical_s + (now - method.started if method.started is not None else 0.)
+        elapsed = method.historical_s + ((method.finished_s or now) - method.started if method.started is not None else 0.)
         group = self.group
         image = ""
         if group:
@@ -177,14 +227,14 @@ class AdaptiveProgress:
             pct = 100 * count / total if total else 0.
             image = (f" | Group {done + 1}/{limit} k={group['size']} images={count}/{total} ({pct:.1f}%)"
                      if not group["cached"] else " | cache hit")
-        pct = 100 * done / limit if limit else 0.
+        pct = 100 * done / method.budget if method.budget else 0.
         bar = (" [" + "=" * int(pct / 10) + "." * (10 - int(pct / 10)) + "]"
                if self.interactive else "")
-        text = (f"[{self.current.upper()}]{bar} {done}/{limit} ({pct:.1f}%) limit; remaining<={remaining}"
-                f"{image} | elapsed={duration(elapsed)} ETA~{duration(self._eta(method))}"
+        text = (f"[{self.current.upper()}]{bar} {done}/{limit} ({pct:.1f}% of budget cap={method.budget}); remaining<={remaining}"
+                f"{image} | elapsed={duration(elapsed)} ETA~{self._eta_text(self._eta(method))}"
                 f" | Physical={method.physical} Reused={method.reused}"
                 f" Requests={method.attempts} Attempts={method.physical_attempts}"
-                f" Interrupted={method.interrupted} | {self._best_text(method)}")
+                f" Interrupted={method.interrupted} Complete={method.fully_evaluated} Incomplete={method.early_stopped} | {self._best_text(method)}")
         if self.interactive:
             # Keep the live line short enough for common PowerShell windows;
             # best-score changes get a separate durable line at the same throttle.
@@ -194,7 +244,7 @@ class AdaptiveProgress:
                 self.last_best = best_text
             image = (f" k={group['size']} img={group['images']}/{group['total']}" if group else "")
             text = (f"[{self.current.upper()}]{bar} {done}/{limit}<= {image}"
-                    f" | t={duration(elapsed)} ETA~{duration(self._eta(method))}"
+                    f" | t={duration(elapsed)} ETA~{self._eta_text(self._eta(method))}"
                     f" P={method.physical} C={method.reused} I={method.interrupted}")
         self._write(text, live=True)
 
@@ -203,14 +253,28 @@ class AdaptiveProgress:
         done = sum(m.completed for m in methods)
         limit = sum(m.completed if m.finished else m.limit for m in methods)
         remaining = max(0, limit - done)
+        budget = sum(m.budget for m in methods)
         physical_left = min(remaining, max(0, self.domain - self.cache_size)) if self.domain else remaining
-        eta = (sum(self.samples) / len(self.samples) * physical_left if len(self.samples) >= 2
+        eta = (sum(self.samples) / len(self.samples) * physical_left if len(self.samples) >= 2 and not self._unstable()
                else None) if physical_left else 0.
-        self._write(f"[CAMPAIGN] Methods completed: {sum(m.finished for m in methods)}/{len(methods)}"
-                    f" | Logical evaluations: {done}/{limit}{'' if completed else ' (limit)'}"
-                    f" remaining<={remaining} ETA~{duration(eta)}"
-                    f" | Physical={sum(m.physical for m in methods)} Reused={sum(m.reused for m in methods)}"
-                    f" | elapsed={duration(self.historical_s + self.clock() - self.started)}")
+        index = list(self.methods).index(self.current) + 1 if self.current in self.methods else 0
+        finished = ",".join(name for name, m in self.methods.items() if m.finished) or "none"
+        text = (f"[CAMPAIGN] Methods completed: {sum(m.finished for m in methods)}/{len(methods)}"
+                f" current={index}/{len(methods)} ({self.current or self.phase}) | finished={finished}"
+                f" | elapsed={duration(self.historical_s + self.clock() - self.started)}")
+        text += (f"\n  Logical evaluations: {done}/{limit} (remaining limit) | {done}/{budget} of budget cap"
+                 f" ({done/budget:.1%}) remaining<={remaining} Global ETA~{self._eta_text(eta)}" if budget
+                 else "\n  Awaiting method plan")
+        text += (f"\n  Physical={sum(m.physical for m in methods)} Reused={sum(m.reused for m in methods)}"
+                 f" | Distinct hardware groups={len(self.physical_signatures) or self.cache_size}"
+                 f"\n  Crashes={self.crashes} Recoveries={self.recoveries} Golden rechecks={self.golden_rechecks}"
+                 f" | Group recoveries={self.group['recoveries'] if self.group else 0} Timeouts={self.timeouts}"
+                 f" Recovery time={duration(self.recovery_s)}")
+        if self.global_best:
+            text += "\n  Global " + self._best_text(MethodProgress(0, 0, best=self.global_best))
+        # A durable global line accompanies each throttled update, including
+        # golden/recovery phases; the compact method line remains interactive.
+        self._write(text)
 
     def __call__(self, event):
         if not self.enabled:
@@ -221,9 +285,15 @@ class AdaptiveProgress:
             self.methods.clear()
             self.samples.clear()
             self.historical_s = 0.
+            self.crashes = self.recoveries = self.golden_rechecks = self.timeouts = 0
+            self.recovery_s = 0.
+            self.unstable = self.recovering = False
+            self.clean_groups = 0
+            self.physical_signatures.clear()
             self.current = self.group = self.golden = None
             self.domain = self.cache_size = 0
             self.last_best = None
+            self.global_best = None
             self.phase = event["phase"]
             self.campaign_phase = self.phase
             self._write("=" * 56 + "\nRIFT-V | ADAPTIVE REGISTERFI " + self.phase.upper())
@@ -231,7 +301,21 @@ class AdaptiveProgress:
                         f"Transition: {event['source']} -> {event['target_class']} | "
                         f"Candidate pool: {event.get('pool_size', 'frozen')} | "
                         f"Max group size: {event['max_size']} | Search images: {event['images']}")
+            if "crash_policy" in event:
+                policy = event["crash_policy"]
+                if policy["enabled"]:
+                    self._write(f"[CRASH POLICY] ENABLED | consecutive confirmed crashes="
+                                f"{policy['max_consecutive_confirmed_crashes']} | "
+                                f"recoveries/group={policy['max_recoveries_per_group']}")
+                else:
+                    self._write("[WARNING] CRASH POLICY DISABLED: repeated crashes will NOT stop a group. "
+                                "Enable adaptive.crash_policy.enabled in a NEW run to use the cutoff.")
+                self._write(f"[GOLDEN POLICY] up to {event['golden_max_attempts']} complete passes; "
+                            "partial references are never accepted")
             if "plan" in event:
+                self.domain = event["domain_size"]
+                self.methods = {name: MethodProgress(budget, min(budget, self.domain))
+                                for name, budget in event["plan"].items()}
                 self._write(f"Valid domain: {event['domain_size']} groups; budgets are upper limits")
                 for name, budget in event["plan"].items():
                     self._write(f"  {name.upper()}: up to {min(budget, event['domain_size'])} groups "
@@ -239,6 +323,24 @@ class AdaptiveProgress:
             self._write("=" * 56)
         elif kind == "search_ready":
             self._restore(event)
+        elif kind == "telemetry_restored":
+            events = event["events"]
+            self.physical_signatures.update(event.get("physical_group_ids", []))
+            starts = [e for e in events if e["event"] == "recovery_started"]
+            self.crashes = sum(e.get("confirmed_crash", False) for e in starts)
+            self.timeouts = sum(e.get("status") == "timeout" for e in starts)
+            self.recoveries = len(starts)
+            recovering = False
+            self.golden_rechecks = 0
+            for e in events:
+                if e["event"] == "recovery_started":
+                    recovering = True
+                elif e["event"] in ("recovery_completed", "recovery_failed"):
+                    recovering = False
+                elif e["event"] == "golden_started" and recovering:
+                    self.golden_rechecks += 1
+            self.recovery_s = sum(e.get("elapsed_s", 0.) for e in events
+                                  if e["event"] in ("recovery_completed", "recovery_failed"))
         elif kind == "evaluation_phase_ready":
             # The durable phase cache confirms a prefix of frozen winners. Restore
             # that prefix before displaying the method; partial groups are replayed.
@@ -246,6 +348,8 @@ class AdaptiveProgress:
             method.completed = method.attempts = event["completed"]
             method.physical = method.physical_attempts = len(event["measured"])
             method.reused = method.completed - method.physical
+            method.early_stopped = sum(s.get("early_stopped", False) for s in event["measured"].values())
+            method.fully_evaluated = method.completed - method.early_stopped
             method.historical_s = sum(s.get("elapsed_s", 0.) for s in event["measured"].values())
             self.historical_s += method.historical_s
             method.samples.extend(s.get("elapsed_s", 0.) for s in event["measured"].values())
@@ -259,7 +363,10 @@ class AdaptiveProgress:
         elif kind == "method_started":
             self.current = event["method"]
             method = self._method(self.current, event["budget"], event["limit"])
+            if method.started is not None and method.finished_s is not None:
+                method.historical_s += method.finished_s - method.started
             method.started = self.clock()
+            method.finished_s = None
             method.best = event.get("best")
             self.group = None
             action = ("Already completed" if method.finished else
@@ -272,13 +379,16 @@ class AdaptiveProgress:
             method.attempts += 1
             method.physical_attempts += int(not event["cached"])
             self.group = {"size": event["cardinality"], "images": 0, "total": 0,
-                          "cached": event["cached"]}
+                          "cached": event["cached"], "recoveries": 0, "started": self.clock(),
+                          "group_id": event.get("group_id")}
             self._render()
         elif kind == "evaluation_started":
             if self.group is not None:
                 self.group["total"] = event["total"]
             self._render()
         elif kind == "image_completed":
+            if event.get("dispatched") and event.get("group_id") is not None:
+                self.physical_signatures.add(event["group_id"])
             if self.group is not None:
                 self.group["images"] = event["completed"]
                 self.group["total"] = event["total"]
@@ -292,14 +402,22 @@ class AdaptiveProgress:
             method.completed += 1
             method.physical += int(not event["cached"])
             method.reused += int(event["cached"])
+            method.early_stopped += bool(event.get("score", {}).get("early_stopped"))
+            method.fully_evaluated += event.get("score", {}).get("evaluation_completed", True)
             if not event["cached"]:
                 self.cache_size += 1
-                method.samples.append(event["physical_elapsed_s"])
-                self.samples.append(event["physical_elapsed_s"])
+                if event.get("score", {}).get("evaluation_completed", True):
+                    method.samples.append(event["physical_elapsed_s"])
+                    self.samples.append(event["physical_elapsed_s"])
+                if self.group and not self.group["recoveries"]:
+                    self.clean_groups += 1
+                    if self.clean_groups >= 2:
+                        self.unstable = False
             self.group = None
             self._render()
         elif kind == "best_updated":
             self._method(event["method"]).best = event["score"]
+            self.global_best = event.get("global_best", self.global_best)
         elif kind == "group_interrupted":
             method = self._method(event["method"])
             method.interrupted += 1
@@ -309,12 +427,15 @@ class AdaptiveProgress:
         elif kind == "method_completed":
             method = self._method(event["method"])
             method.finished = True
+            method.finished_s = self.clock()
             self.group = None
             self._render(force=True)
             self._write(f"[{event['method'].upper()}] Completed | {method.completed}/{method.limit} "
                         f"| reason={event['reason']} | {self._best_text(method)}")
             self._campaign()
         elif kind == "golden_started":
+            if self.recovering:
+                self.golden_rechecks += 1
             self.golden = (0, event["total"])
             self._render(force=True)
         elif kind == "golden_image_completed":
@@ -323,14 +444,37 @@ class AdaptiveProgress:
         elif kind == "golden_completed":
             self._write(f"[GOLDEN] Verified {event['total']} images")
             self.golden = None
+        elif kind == "golden_incomplete":
+            self.golden = None
+            self._write(f"[GOLDEN] INCOMPLETE {event['received']}/{event['total']} | "
+                        f"missing={event['missing_image_ids']} | attempt={event['attempt']}/{event['max_attempts']}")
+        elif kind == "golden_retry":
+            self.unstable = True
+            self._write(f"[GOLDEN] Retrying COMPLETE pass {event['attempt']}/{event['max_attempts']} | "
+                        "no fault inference will be dispatched until verification succeeds")
         elif kind == "recovery_started":
             self.recovering = True
+            if event.get("group_id") is not None:
+                self.physical_signatures.add(event["group_id"])
+            self.recoveries += 1
+            self.crashes += bool(event.get("confirmed_crash"))
+            self.timeouts += event.get("status") == "timeout"
+            self.clean_groups = 0
+            if self.group:
+                self.group["recoveries"] += 1
+                self.unstable |= self.group["recoveries"] >= 2
+            self.unstable |= event.get("status") == "timeout"
             self._write(f"[RECOVERY] Starting | image={event['image']} | {event['reason']}")
+            self._render(force=True)
         elif kind in ("recovery_completed", "recovery_failed"):
             self.recovering = False
             self.golden = None
+            self.recovery_s += event.get("elapsed_s", 0.)
             self._write(f"[RECOVERY] {'Completed' if kind == 'recovery_completed' else 'FAILED'} "
                         f"| {event.get('method', event.get('reason', ''))}")
+        elif kind == "evaluation_early_stopped":
+            self._write(f"[EARLY STOP] {self.current} | {event['reason']} | "
+                        f"observed={event['observed']}/{event['total']} | remaining images NOT EXECUTED")
         elif kind == "campaign_completed":
             self._campaign(completed=True)
         elif kind == "campaign_interrupted":

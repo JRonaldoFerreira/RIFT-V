@@ -138,6 +138,14 @@ class SerialConfig:
     job_timeout_safety_factor: Optional[float] = 20.0
     job_timeout_min_s: float = 1.0
     job_timeout_max_s: float = 60.0
+    # Adaptive only: repeat an entire golden pass after a completed but
+    # incomplete transmission. A timeout/identity failure is never retried here.
+    adaptive_golden_max_attempts: int = 1
+
+    def __post_init__(self):
+        if (type(self.adaptive_golden_max_attempts) is not int
+                or not 1 <= self.adaptive_golden_max_attempts <= 5):
+            raise ValueError("serial.adaptive_golden_max_attempts must be an integer in 1..5.")
 
 
 @dataclass
@@ -208,6 +216,31 @@ class ValidationConfig:
 
 
 @dataclass
+class CrashPolicyConfig:
+    """Adaptive-only operational limits; no inferred experimental outcomes."""
+
+    enabled: bool = False
+    max_consecutive_confirmed_crashes: int = 2
+    max_recoveries_per_group: int = 4
+    max_consecutive_reboots: int = 3
+    max_communication_errors: int = 2
+    max_evaluation_s: Optional[float] = None
+
+    def validate(self):
+        import math
+        if type(self.enabled) is not bool:
+            raise ValueError("adaptive.crash_policy.enabled must be a YAML boolean.")
+        for key in ("max_consecutive_confirmed_crashes", "max_recoveries_per_group",
+                    "max_consecutive_reboots", "max_communication_errors"):
+            value = getattr(self, key)
+            if type(value) is not int or value < 1:
+                raise ValueError(f"adaptive.crash_policy.{key} must be a positive integer.")
+        value = self.max_evaluation_s
+        if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or value <= 0):
+            raise ValueError("adaptive.crash_policy.max_evaluation_s must be finite and positive or null.")
+
+
+@dataclass
 class AdaptiveConfig:
     """Opt-in host-driven RegisterFI; legacy sampling remains the default."""
 
@@ -223,6 +256,7 @@ class AdaptiveConfig:
     max_group_evaluations: int = 90
     exhaustive: ExhaustiveConfig = field(default_factory=ExhaustiveConfig)
     validation: ValidationConfig = field(default_factory=ValidationConfig)
+    crash_policy: CrashPolicyConfig = field(default_factory=CrashPolicyConfig)
     same_operator_and_slot: bool = True
     require_full_application: bool = True
     seed: int = 1337
@@ -244,6 +278,10 @@ class AdaptiveConfig:
     stop_policy: str = "budget"
 
     def __post_init__(self):
+        if isinstance(self.crash_policy, dict):
+            self.crash_policy = CrashPolicyConfig(**self.crash_policy)
+        if not isinstance(self.crash_policy, CrashPolicyConfig):
+            raise ValueError("adaptive.crash_policy must be a mapping.")
         if isinstance(self.validation, dict):
             self.validation = ValidationConfig(**self.validation)
         if not isinstance(self.validation, ValidationConfig):
@@ -269,6 +307,7 @@ class AdaptiveConfig:
             raise ValueError(f"adaptive.max_group_size must be in 1..{MAX_DYNAMIC_FAULTS}.")
         self.exhaustive.validate()
         self.validation.validate()
+        self.crash_policy.validate()
         for key in ("beam_width", "candidate_pool_size", "max_group_evaluations"):
             if type(getattr(self, key)) is not int or getattr(self, key) < 1:
                 raise ValueError(f"adaptive.{key} must be a positive integer.")
@@ -501,6 +540,7 @@ def _parse_serial(raw: Optional[Dict[str, Any]]) -> SerialConfig:
         job_timeout_safety_factor=safety,
         job_timeout_min_s=float(raw.get("job_timeout_min_s", 1.0)),
         job_timeout_max_s=float(raw.get("job_timeout_max_s", 60.0)),
+        adaptive_golden_max_attempts=raw.get("adaptive_golden_max_attempts", 1),
     )
 
 

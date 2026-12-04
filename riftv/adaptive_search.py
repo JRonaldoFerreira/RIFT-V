@@ -52,6 +52,11 @@ def group_id(faults: Iterable[RegisterFault]) -> int:
 
 
 def selection_key(score: dict, cfg: AdaptiveConfig) -> tuple:
+    if not score.get("evaluation_completed", True):
+        # Even an infeasible COMPLETE evaluation outranks a censored one.
+        # Bounds describe the frozen set, never a selected subset estimate.
+        return (-1, score.get("asr_lower_bound", 0.), score.get("preservation_lower_bound", 0.),
+                -score["group_size"], score["availability"], score["application_coverage"])
     acceptable = (score["source_attempts"] >= cfg.min_source_attempts
                   and score["control_attempts"] >= cfg.min_control_attempts
                   and score["availability"] >= 1 - cfg.max_unavailability
@@ -143,7 +148,7 @@ def validate_search_budget(cfg, domain):
 
 
 class AdaptiveSearch:
-    """Commit only complete evaluations; replay interrupted levels deterministically."""
+    """Commit finalized evaluations (including explicit censoring); replay interruptions."""
 
     CHECKPOINT_VERSION = 2
 
@@ -194,6 +199,7 @@ class AdaptiveSearch:
             self._notify("search_ready", domain_size=self.domain.total, cache_size=len(self.cache),
                          plan=self.progress_plan(), methods=self.methods, summaries=self.summaries,
                          evaluations=[e for e in self.events if e["event"] == "evaluation"],
+                         best=self.cache[self._best(self.cache)[0]] if self.cache else None,
                          attempts=dict(attempts), resumed=self.path.exists())
 
     def _notify(self, event, **fields):
@@ -211,7 +217,7 @@ class AdaptiveSearch:
             keys = self.methods.get(method, [])
             best = self._best(keys)[0] if keys else None
             self._reported_best[method] = best
-            self._notify("method_started", method=method, budget=self.budget(method),
+            self._notify("method_started", method=method, budget=2 if method == "pilot" else self.budget(method),
                          limit=min(self.budget(method), self.domain.total) if limit is None else limit,
                          best=self.cache[best] if best else None)
 
@@ -276,14 +282,15 @@ class AdaptiveSearch:
         with (self.out / "candidates.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"method": method, "signature": key, "cached": cached,
                                  "cardinality": len(group), "predecessor": predecessor}) + "\n")
-        self._notify("group_started", method=method, cardinality=len(group), cached=cached)
+        self._notify("group_started", method=method, cardinality=len(group), cached=cached,
+                     signature=key, group_id=group_id(group))
         start = time.monotonic()
         try:
             if not cached:
                 score = self.evaluate(group)
                 self.cache[key] = {**score, "group_size": len(group), "group_id": group_id(group),
                                    "faults": [asdict(f) for f in group]}
-                self.cache[key]["constraints_satisfied"] = bool(selection_key(self.cache[key], self.cfg)[0])
+                self.cache[key]["constraints_satisfied"] = selection_key(self.cache[key], self.cfg)[0] > 0
             order.append(key)
             self.events.append({"event": "evaluation", "method": method, "signature": key,
                                 "cardinality": len(group), "predecessor": predecessor,
@@ -300,9 +307,10 @@ class AdaptiveSearch:
             best = self._best([previous, key] if previous else [key])[0]
             if best != previous:
                 self._reported_best[method] = best
-                self._notify("best_updated", method=method, score=self.cache[best])
+                self._notify("best_updated", method=method, score=self.cache[best],
+                             global_best=self.cache[self._best(self.cache)[0]])
             self._notify("group_completed", method=method, cached=cached,
-                         physical_elapsed_s=self.events[-1]["physical_elapsed_s"])
+                         physical_elapsed_s=self.events[-1]["physical_elapsed_s"], score=self.cache[key])
         return self.cache[key]
 
     def _best(self, keys):
@@ -322,7 +330,7 @@ class AdaptiveSearch:
     def _target(self, keys):
         return self.cfg.stop_policy == "target_asr" and any(
             self.cache[k]["asr_integral"] >= self.cfg.target_asr
-            and selection_key(self.cache[k], self.cfg)[0] for k in keys)
+            and selection_key(self.cache[k], self.cfg)[0] > 0 for k in keys)
 
     def _finish(self, method, reason):
         keys = self.methods.get(method, [])
@@ -350,7 +358,9 @@ class AdaptiveSearch:
             "physical_elapsed_s": sum(e["physical_elapsed_s"] for e in events),
             "budget": self.budget(method), "domain_size": self.domain.total,
             "domain_complete": len(keys) == self.domain.total,
-            "exhaustive_complete": method == "exhaustive" and len(keys) == self.domain.total,
+            "exhaustive_complete": (method == "exhaustive" and len(keys) == self.domain.total
+                                    and all(self.cache[k].get("evaluation_completed", True) for k in keys)),
+            "incomplete_evaluations": sum(not self.cache[k].get("evaluation_completed", True) for k in keys),
             "budget_after_individuals": max(0, self.budget(method) - len(self.pool)),
             "unused_budget": max(0, self.budget(method) - len(keys)),
             "levels": levels,

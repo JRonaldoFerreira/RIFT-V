@@ -14,7 +14,7 @@ from riftv.adaptive_protocol import DeviceReset, DynamicClient, ProtocolError, P
 from riftv.adaptive_progress import AdaptiveProgress
 from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group, signature, GroupDomain, comparison_pool, validate_search_budget
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images
-from riftv.targeted_metrics import targeted_metrics
+from riftv.targeted_metrics import targeted_metrics, truth
 
 
 def _write(path: Path, obj):
@@ -51,6 +51,12 @@ class AdaptiveCampaign:
         return self.out / "sfi_source_manifest.json"
 
     def _connect(self):
+        protocol_path = self.out / "protocol.jsonl"
+        if protocol_path.exists():
+            telemetry = [json.loads(line) for line in protocol_path.read_text(encoding="utf-8").splitlines()]
+            self._notify("telemetry_restored", events=[r for r in telemetry if r.get("direction") == "telemetry"],
+                         physical_group_ids=list({r["group_id"] for r in telemetry
+                             if r.get("direction") == "tx" and r.get("cmd") == "run_dynamic"}))
         self._notify("phase_started", phase="Connecting and negotiating hardware")
         from riftv.adaptive_validation import validation_data
         validation = validation_data(self.cfg)
@@ -115,6 +121,8 @@ class AdaptiveCampaign:
         manifest = {"context": self.context, **context_data, "protocol_version": PROTOCOL_VERSION,
                     "serial": asdict(self.cfg.serial), "firmware_identity": "ESP-IDF app ELF SHA256",
                     "ranking_is_exploratory": True, "hil_executed": self.owns_client,
+                    "metric_schema_version": 2,
+                    "incomplete_ranking": "below every complete evaluation; never selected for independent validation",
                     "backend": "serial" if self.owns_client else "injected_client"}
         if manifest_path.exists() and json.loads(manifest_path.read_text(encoding="utf-8"))["context"] != self.context:
             raise ValueError("Adaptive session context changed. Use a new run directory.")
@@ -143,7 +151,8 @@ class AdaptiveCampaign:
                      port=self.cfg.serial.run_port or self.cfg.serial.port,
                      transport=self.cfg.serial.transport, source=self.cfg.adaptive.source_class,
                      target_class=self.cfg.adaptive.target_class, max_size=self.cfg.adaptive.max_group_size,
-                     images=len(self.split["search"]), **fields)
+                     images=len(self.split["search"]), crash_policy=asdict(self.cfg.adaptive.crash_policy),
+                     golden_max_attempts=self.cfg.serial.adaptive_golden_max_attempts, **fields)
 
     def _log(self, event):
         _append(self.out / "protocol.jsonl", {"host_time_ns": time.time_ns(), **event})
@@ -185,21 +194,30 @@ class AdaptiveCampaign:
         start = time.monotonic()
         evaluation_id = uuid.uuid4().hex
         rows = []
-        for image in self.split[phase]:
+        policy = self.cfg.adaptive.crash_policy
+        consecutive = reboots = recoveries = communication = 0
+        stop_reason = None
+        images = self.split[phase]
+        for index, image in enumerate(images):
+            if policy.enabled and policy.max_evaluation_s is not None and time.monotonic() - start >= policy.max_evaluation_s:
+                stop_reason = "max_evaluation_s"
+                break
             try:
                 result = self.client.run_image(group, image)
             except ProtocolError as exc:
                 # A failed recovery/protocol check must survive even though the
                 # group is deliberately NOT committed to the score cache.
                 label, golden = self.client.golden_reference[image]
-                _append(self.out / "observations.jsonl", {
+                observation = getattr(exc, "observation", {
                     "event": "result", "evaluation_phase": phase, "evaluation_id": evaluation_id,
                     "group_signature": signature(group), "image_id": image,
                     "label": label, "golden_pred_class": golden, "pred_class": -1,
                     "status": "protocol_error", "error": str(exc), "applied_mask": 0,
-                    "dispatched": True, "inferred": False, "result_seen": False,
+                    "dispatched": False, "inferred": False, "result_seen": False,
                     "job_ack_seen": False, "seq": self.client.seq, "boot_id": self.client.boot_id,
                     "firmware_hash": self.client.firmware_hash})
+                _append(self.out / "observations.jsonl", {**observation, "evaluation_phase": phase,
+                    "evaluation_id": evaluation_id, "group_signature": signature(group), "error": str(exc)})
                 raise
             row = {**result, "evaluation_phase": phase,
                    "group_signature": signature(group), "evaluation_id": evaluation_id, "repetition": 0}
@@ -207,14 +225,65 @@ class AdaptiveCampaign:
             _append(self.out / "observations.jsonl", row)
             self._notify("image_completed", completed=len(rows), total=len(self.split[phase]),
                          image=image, status=result.get("status"),
+                         dispatched=result.get("dispatched", False), group_id=result.get("group_id"),
                          applied_mask=result.get("applied_mask", 0),
                          partial=result.get("applied_mask", 0) != (1 << len(group)) - 1)
+            confirmed = (result.get("status") == "crash" and truth(result.get("boot_seen", False))
+                         and truth(result.get("dispatched", False)) and not truth(result.get("inferred", False)))
+            consecutive = consecutive + 1 if confirmed else 0
+            reboots = reboots + 1 if truth(result.get("boot_seen", False)) else 0
+            recoveries += result.get("recovery_method") not in (None, "none")
+            communication += result.get("status") in ("timeout", "communication_error", "protocol_error")
+            if policy.enabled:
+                if communication >= policy.max_communication_errors:
+                    # Ambiguous availability failures suspend the experiment,
+                    # rather than committing a low score against the candidate.
+                    raise ProtocolError("max_communication_errors: ambiguous transport/timeouts; campaign suspended")
+                if index + 1 < len(images):
+                    if consecutive >= policy.max_consecutive_confirmed_crashes:
+                        stop_reason = "max_consecutive_confirmed_crashes"
+                    elif reboots >= policy.max_consecutive_reboots:
+                        stop_reason = "max_consecutive_reboots"
+                    elif recoveries >= policy.max_recoveries_per_group:
+                        stop_reason = "max_recoveries_per_group"
+                    if stop_reason:
+                        break
+        if stop_reason:
+            # Explicit missing observations retain the frozen class denominators.
+            # They carry neither a prediction nor an application/crash claim.
+            for image in images[len(rows):]:
+                label, golden = self.client.golden_reference[image]
+                row = {"event": "not_executed", "status": "not_executed", "evaluation_phase": phase,
+                       "evaluation_id": evaluation_id, "group_signature": signature(group),
+                       "image_id": image, "label": label, "golden_pred_class": golden,
+                       "pred_class": None, "applied_mask": None, "dispatched": False,
+                       "inferred": False, "result_seen": False, "job_ack_seen": False,
+                       "stop_reason": stop_reason, "repetition": 0}
+                rows.append(row)
+                _append(self.out / "observations.jsonl", row)
+            self._notify("evaluation_early_stopped", reason=stop_reason,
+                         observed=sum(r["status"] != "not_executed" for r in rows), total=len(images))
         self.client.clear_group()
         metrics = targeted_metrics(rows, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class, len(group))
-        return {**metrics, "evaluation_id": evaluation_id, "elapsed_s": time.monotonic() - start,
+        complete = stop_reason is None
+        prefix = {"search": "search", "holdout": "holdout", "validation": "validation"}[phase]
+        return {**metrics, "evaluation_completed": complete, "early_stopped": not complete,
+                "target_asr_still_possible": (metrics["asr_upper_bound"] is not None
+                                               and metrics["asr_upper_bound"] >= self.cfg.adaptive.target_asr),
+                "constraints_still_possible": (
+                    metrics["source_attempts"] >= self.cfg.adaptive.min_source_attempts
+                    and metrics["control_attempts"] >= self.cfg.adaptive.min_control_attempts
+                    and metrics["availability_upper_bound"] >= 1 - self.cfg.adaptive.max_unavailability
+                    and metrics["full_application_upper_bound"] >= self.cfg.adaptive.min_application_coverage),
+                "stop_reason": stop_reason, "crash_policy": asdict(policy),
+                f"{prefix}_asr": metrics["asr_integral"] if complete else None,
+                f"{prefix}_preservation": metrics["preservation_integral"] if complete else None,
+                "asr_wilson_descriptive": metrics["asr_wilson_descriptive"] if complete else None,
+                "evaluation_id": evaluation_id, "elapsed_s": time.monotonic() - start,
                 "device_execution_us": sum(r.get("device_execution_us", 0) for r in rows),
                 "device_timed_inferences": sum("device_execution_us" in r for r in rows),
-                "recoveries": sum(r.get("recovery_method") != "none" for r in rows)}
+                "recoveries": recoveries,
+                "recovery_elapsed_s": sum(r.get("recovery_elapsed_s", 0.) for r in rows)}
 
     def _exports(self, search):
         scores, curve = [], []
@@ -232,7 +301,8 @@ class AdaptiveCampaign:
                 if best_key is None or search._best([best_key, key])[0] == key:
                     best_key = key
                 winner = search.cache[best_key]
-                best_asr = max(best_asr, score["asr_integral"])
+                if score.get("evaluation_completed", True):
+                    best_asr = max(best_asr, score["asr_integral"])
                 if score["constraints_satisfied"]:
                     best_feasible = max(best_feasible, score["asr_integral"])
                 event = events[key]
@@ -254,6 +324,8 @@ class AdaptiveCampaign:
                     "availability": winner["availability"],
                     "application_coverage": winner["application_coverage"],
                     "constraints_satisfied": winner["constraints_satisfied"],
+                    "evaluation_completed": winner.get("evaluation_completed", True),
+                    "early_stopped": winner.get("early_stopped", False),
                     "asr_gap_to_complete_reference": (
                         optimum["asr_integral"] - winner["asr_integral"]
                         if optimum and optimum["constraints_satisfied"] and winner["constraints_satisfied"]
@@ -342,10 +414,16 @@ class AdaptiveCampaign:
                 reference = search.run("exhaustive")
                 if search.summaries["exhaustive"]["exhaustive_complete"]:
                     winners["exhaustive"] = reference
-            singles = [k for k, v in search.cache.items() if v["group_size"] == 1]
-            winners["best_single"] = search.cache[search._best(singles)[0]]
+            excluded = {method: v.get("stop_reason") for method, v in winners.items()
+                        if not v.get("evaluation_completed", True)}
+            winners = {method: v for method, v in winners.items() if v.get("evaluation_completed", True)}
+            singles = [k for k, v in search.cache.items() if v["group_size"] == 1
+                       and v.get("evaluation_completed", True)]
+            if singles:
+                winners["best_single"] = search.cache[search._best(singles)[0]]
             _write(self.out / "best_group.json", {"context": self.context, "frozen": True,
-                                                  "selected": winners, "holdout_used_for_selection": False,
+                                                  "selected": winners, "excluded_incomplete_methods": excluded,
+                                                  "holdout_used_for_selection": False,
                                                   "validation_used_for_selection": False})
             self._exports(search)
             self._paired_exports(winners)
@@ -367,6 +445,8 @@ class AdaptiveCampaign:
                 "device_execution_us": sum(v.get("device_execution_us", 0) for v in search.cache.values()),
                 "device_timed_inferences": sum(v.get("device_timed_inferences", 0) for v in search.cache.values()),
                 "recoveries": recoveries,
+                "crash_policy": asdict(self.cfg.adaptive.crash_policy),
+                "incomplete_evaluations": sum(not v.get("evaluation_completed", True) for v in search.cache.values()),
                 "initial_sfi_cost": json.loads((self.out / "sfi_source_manifest.json").read_text(encoding="utf-8"))["counts"],
                 "methods": {k: {"group_evaluations": len(search.methods.get(
                     k, [])), "best": v} for k, v in winners.items()},
@@ -409,10 +489,55 @@ class AdaptiveCampaign:
         observations_path = self.out / "observations.jsonl"
         observations = [json.loads(line) for line in observations_path.read_text(encoding="utf-8").splitlines()]
         pd.DataFrame(observations).to_csv(self.out / "observations.csv", index=False)
+        self._scientific_report(phases)
+        if "best_single" not in selected:
+            return None  # No complete baseline: no invented comparison/validation.
         return export_paired(self.out, {"frozen": True}, phases,
                              json.loads((self.out / "golden.json").read_text(encoding="utf-8")),
                              observations, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class,
                              self.cfg.adaptive.seed)
+
+    def _scientific_report(self, phases):
+        """Presentation only: validation results never flow back to search."""
+        rows, lines = [], ["RIFT-V: effectiveness, generalization and preservation", ""]
+        titles = {"search": "SEARCH (selection set)", "holdout": "HOLDOUT (original frozen split)",
+                  "validation": "INDEPENDENT VALIDATION (new images; frozen groups)"}
+        for phase, data in phases.items():
+            lines.append(titles[phase])
+            for method, score in data["methods"].items():
+                complete = score.get("evaluation_completed", True)
+                n, d = score["target_successes"], score["source_attempts"]
+                p, c = score["preserved"], score["control_attempts"]
+                valid, dispatched = score["completed"], score["dispatched"]
+                full = score["full_application"]
+                def show(a, b):
+                    return f"{a}/{b} ({a/b:.2%})" if b else f"{a}/0 (unavailable)"
+                lines += [f"  {method} | evaluation_completed={complete} early_stopped={score.get('early_stopped', False)}",
+                          f"    ASR: {show(n, d) if complete else 'unavailable (incomplete); bounds=' + str([score.get('asr_lower_bound'), score.get('asr_upper_bound')])}",
+                          f"    Preservation: {show(p, c) if complete else 'unavailable (incomplete)'}",
+                          f"    Availability: {show(valid, dispatched)}; full application: {show(full, dispatched)}"]
+                rows.append({"evaluation_phase": phase, "method": method,
+                             "asr_numerator": n, "asr_denominator": d,
+                             "preservation_numerator": p, "preservation_denominator": c,
+                             "search_asr": n/d if phase == "search" and complete and d else None,
+                             "holdout_asr": n/d if phase == "holdout" and complete and d else None,
+                             "validation_asr": n/d if phase == "validation" and complete and d else None,
+                             "search_preservation": p/c if phase == "search" and complete and c else None,
+                             "holdout_preservation": p/c if phase == "holdout" and complete and c else None,
+                             "validation_preservation": p/c if phase == "validation" and complete and c else None,
+                             "availability": score["availability"], "availability_numerator": valid,
+                             "availability_denominator": dispatched,
+                             "full_application_rate": score["application_coverage"],
+                             "full_application_numerator": full, "full_application_denominator": dispatched,
+                             "evaluation_completed": complete, "early_stopped": score.get("early_stopped", False)})
+            lines.append("")
+        _write(self.out / "scientific_report.json", {
+            "search_algorithm_comparison": "comparison.json; score_vs_evaluations.csv (search set only)",
+            "selected_group_generalization": rows, "validation_used_for_selection": False,
+            "completed_field_compatibility": "completed is the historical valid-inference count; evaluation_completed is group completeness",
+            "intervals": "descriptive; no Wilson interval for censored evaluations"})
+        pd.DataFrame(rows).to_csv(self.out / "metrics_by_phase.csv", index=False)
+        (self.out / "scientific_report.txt").write_text("\n".join(lines), encoding="utf-8")
 
     def evaluate(self):
         frozen_path = self.out / "best_group.json"
@@ -420,6 +545,8 @@ class AdaptiveCampaign:
             raise ValueError("Run adaptive-search and freeze groups before holdout evaluation.")
         report_path = self.out / "holdout_report.json"
         frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
+        if not frozen["selected"]:
+            raise ValueError("No completely evaluated winners; independent validation is unavailable.")
         import_sfi(self.cfg, self.out, self.split, strict=True)
         self._progress_header("holdout / validation")
         try:

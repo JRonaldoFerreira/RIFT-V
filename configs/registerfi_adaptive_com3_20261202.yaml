@@ -20,7 +20,7 @@ adaptive:
   target_class: 8
   max_group_size: 4
   beam_width: 4
-  candidate_pool_size: 12
+  candidate_pool_size: 25
   max_group_evaluations: 90
   exhaustive:
     enabled: false
@@ -46,6 +46,13 @@ adaptive:
   exploration_fraction: 0.25
   stop_policy: budget
   target_asr: 1.0
+  crash_policy:
+    enabled: true
+    max_consecutive_confirmed_crashes: 2
+    max_recoveries_per_group: 4
+    max_consecutive_reboots: 3
+    max_communication_errors: 2
+    max_evaluation_s: 600
 firmware:
   src_dir: "../firmware/src"
   platform: espressif32@6.13.0
@@ -60,6 +67,8 @@ serial:
   transport: usb_serial_jtag
   crash_inference_threshold: 0
   job_timeout_max_s: 60
+  adaptive_golden_max_attempts: 3
 output:
-  dir: "../runs/adaptive_register_com3_validation90_20261203"
+  # New policy requires a fresh run; keep the previous 11-group checkpoint intact.
+  dir: "../runs/adaptive_resilient_com3_20261203"
   formats: [csv, jsonl]

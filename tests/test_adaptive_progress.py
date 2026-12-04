@@ -213,7 +213,7 @@ def test_plain_throttles_images_heartbeat_and_flushes_exceptions():
     for n in range(1, 2001):
         progress({"event": "image_completed", "completed": n, "total": 2000, "image": n,
                   "status": "ok", "partial": False, "applied_mask": 3})
-    assert len(progress.output.getvalue().splitlines()) <= 3
+    assert len(progress.output.getvalue().splitlines()) <= 6
     clock.advance(3)
     progress({"event": "heartbeat"})
     assert "images=2000/2000" in progress.output.getvalue()

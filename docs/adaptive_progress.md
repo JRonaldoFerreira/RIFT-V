@@ -1,5 +1,9 @@
 # Progresso das campanhas adaptativas
 
+As regras atuais de ETA instável, progresso global, censura operacional e métricas
+por fase estão em [Execução adaptativa e validade experimental](adaptive_resilience.md).
+As contagens de testes abaixo registram a entrega anterior do acompanhamento.
+
 O acompanhamento é exclusivo do host Python. Beam, buscas aleatórias por semente,
 referência exaustiva, golden, holdout e validação independente mostram a fase atual.
 Não há novos comandos UART, dependências, compilação ou flash necessários para
