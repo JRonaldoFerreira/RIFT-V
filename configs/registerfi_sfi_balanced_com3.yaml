@@ -20,7 +20,6 @@ campaign:
     - a1
     - t0
     - t1
-    - s7
     bits: all
 sampling:
   method: stratified
@@ -43,7 +42,7 @@ serial:
   port: COM3
   baud: 460800
   transport: usb_serial_jtag
-  crash_inference_threshold: 0
+  crash_inference_threshold: 1
 output:
   dir: ../runs/registerfi_sfi_balanced_com3_search_validation_v2
   formats:

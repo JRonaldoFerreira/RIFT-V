@@ -1,8 +1,8 @@
 # Execução adaptativa: crashes, progresso e avaliação independente
 
-As mudanças são do host Python. Não exigem alteração, compilação ou flash do
-firmware RegisterFI já compatível com o YAML. Campanhas SFI convencionais, a
-população de falhas e o protocolo UART permanecem com seu fluxo existente.
+Os limites de crashes e a recuperação de golden incompleto são do host Python.
+A reutilização de golden/perfis após reboot descrita abaixo também exige o
+firmware atualizado com `golden_restore: 1`, disponível na SFI e no adaptativo.
 
 ## Diagnóstico
 
@@ -21,11 +21,21 @@ sem convertê-lo em inferência válida. Reboot anterior ao despacho, desconexã
 USB/OSError e erro de protocolo suspendem a campanha e não pontuam o candidato.
 Timeout sem reboot permanece distinto de crash.
 
-O golden completo foi mantido: o protocolo atual não fornece atestado suficiente
-para substituí-lo por uma amostra. Na recuperação, verificam-se identidade de
-firmware, capacidades/modelo/datasets e igualdade de todas as predições e labels
-golden. Falhas nessa recuperação suspendem a campanha, preservando a observação
-original em vez de reclassificá-la como outro resultado.
+O golden inicial continua completo. Após um crash, firmware com `golden_restore: 1`
+recebe as predições e os perfis de tempo medidos pelo host. A restauração só libera
+jobs após validar todos os operadores, o intervalo de imagens, a sequência e a
+identidade de firmware/boot. Isso conserva a calibração inicial e evita uma nova
+passagem de inferências; não mede novamente estabilidade ou deriva de temporização.
+Uma inferência sem falha de uma imagem já medida do mesmo intervalo aquece os
+kernels/caches e deve confirmar a predição original antes do ACK de restauração.
+O host registra `golden_restored`, mantendo a proveniência das referências originais.
+O cache da descoberta não libera imagens de validação ainda não medidas.
+
+Firmware antigo, cache incompleto ou restauração rejeitada continuam usando o
+golden completo. Predições/labels divergentes ou ACK de identidade inconsistente
+suspendem a campanha, preservando a observação original. A otimização exige build
+e flash atualizados; runs que já têm resultados conservam sua identidade e não
+devem receber o novo binário.
 
 ### Correção após o erro de recuperação 295/300
 
@@ -199,9 +209,9 @@ limite. Eles não criam uma pontuação negativa contra o candidato.
 É um limite entre operações: não aborta uma inferência nem uma recuperação em
 andamento. Pode exceder o valor por uma operação limitada pelos timeouts e
 tentativas seriais existentes. `null` desativa esse limite. Não há novo comando
-de cancelamento no dispositivo. Cada recuperação concluída ainda faz o golden
-completo, inclusive a última antes de interromper o grupo: o próximo candidato
-só começa com o dispositivo novamente validado.
+de cancelamento no dispositivo. Cada recuperação concluída exige restauração
+confirmada do golden/perfis, ou o golden completo no fallback: o próximo candidato
+só começa depois dessa confirmação.
 
 ## Observações incompletas e ranking
 

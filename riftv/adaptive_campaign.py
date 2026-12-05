@@ -123,7 +123,8 @@ class AdaptiveCampaign:
                             "adaptive_campaign.py", "adaptive_search.py", "adaptive_protocol.py",
                             "adaptive_sfi.py", "targeted_metrics.py", "config.py",
                             "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py",
-                            "balanced_dataset.py", "transition_discovery.py", "combinatorial_metrics.py")},
+                              "balanced_dataset.py", "transition_discovery.py", "combinatorial_metrics.py",
+                              "golden_cache.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
         manifest_path = self.out / "manifest.json"
         previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None

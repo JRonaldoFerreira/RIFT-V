@@ -63,7 +63,7 @@ DynamicRequest parse_dynamic_request(const char* line, uint32_t allowed_op_mask)
       return r;
     }
   }
-  if (!strcmp(name, "run_golden") || !strcmp(name, "skip_golden") ||
+  if (!strcmp(name, "run_golden") || !strcmp(name, "skip_golden") || !strcmp(name, "restore_golden") ||
       !strcmp(name, "run_job") || !strcmp(name, "get_overhead") ||
       !strcmp(name, "measure_overhead") || !strcmp(name, "done")) {
     r.command = DynamicCommand::Legacy;

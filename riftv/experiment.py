@@ -503,26 +503,25 @@ class Experiment:
             from riftv.sfi_storage import SfiLedger, sfi_identity
             from riftv.balanced_dataset import verify_balanced
             verify_balanced(self.cfg)
-            if self.cfg.serial.crash_inference_threshold != 0:
-                raise ValueError("Balanced discovery requires crash_inference_threshold: 0 (all physical pairs)")
             selected = pd.read_csv(self.out_dir / "selected_register_faults.csv")
-            ledger = SfiLedger(self.out_dir, sfi_identity(self.cfg, self.out_dir), selected.fault_id, image_count)
+            ledger = SfiLedger(self.out_dir, sfi_identity(self.cfg, self.out_dir), selected.fault_id, image_count,
+                               crash_inference_threshold=self.cfg.serial.crash_inference_threshold)
             fault_count = len(selected)
             print(f"[experiment] Balanced SFI: {len(ledger.done)}/{fault_count * image_count} physically observed, "
-                  f"{len(ledger.pending())} pending", file=sys.stderr)
-            if not ledger.pending():
-                self.rebuild_csv()
-                return csv
-        uart_capture(
-            self.cfg.serial, jsonl, csv,
-            fault_count=fault_count,
-            image_count=image_count,
-            stop_after=stop_after,
-            campaign_type=ctype,
-            is_multi=is_multi,
-            groups_csv=groups_csv,
-            **({"ledger": ledger} if ledger is not None else {}),
-        )
+                  f"{len(ledger.inferred)} inferred, {len(ledger.pending())} pending", file=sys.stderr)
+        if ledger is not None and not ledger.pending():
+            self.rebuild_csv()
+        else:
+            uart_capture(
+                self.cfg.serial, jsonl, csv,
+                fault_count=fault_count,
+                image_count=image_count,
+                stop_after=stop_after,
+                campaign_type=ctype,
+                is_multi=is_multi,
+                groups_csv=groups_csv,
+                **({"ledger": ledger} if ledger is not None else {}),
+            )
         print(f"[experiment] Capture complete → {csv}", file=sys.stderr)
         manifest_path = self.out_dir / "run_manifest.json"
         if manifest_path.exists() and csv.exists():

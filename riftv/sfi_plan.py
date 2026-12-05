@@ -105,7 +105,9 @@ def campaign_plan(cfg, output_dir, enforce=False):
               "capacity_status": "estimate; linker and actual binary-size check required before flash",
               "results_estimated_bytes": pairs * 1800,
               "results_estimate_assumption": "1800 bytes/pair for JSONL+CSV+classified CSV; additional logs/checkpoints need headroom",
-              "recovery_risk": "RegisterFI reruns ALL golden images after each crash to restore operator timing; repeated crashes may dominate runtime",
+              "recovery_risk": "Compatible firmware restores measured golden references and operator timings; old firmware or rejected/incomplete caches rerun the complete golden pass. Reboots/timeouts/communication still add cost",
+              "recovery_scenarios_policy": "Conservative full-golden fallback; cached recovery scenarios assume an acknowledged complete snapshot",
+              "cached_recovery_warmup_images_per_recovery": 1,
               "recovery_scenarios_extra_golden_inferences": {str(rate): round(pairs * rate) * images for rate in (0.001, 0.01, 0.1)},
               "recovery_scenarios_extra_golden_seconds": {str(rate): round(pairs * rate) * images * golden_seconds if golden_seconds is not None else None for rate in (0.001, 0.01, 0.1)},
               "batching": "not required if estimated and linked binary fit; never reduce class quotas automatically"}

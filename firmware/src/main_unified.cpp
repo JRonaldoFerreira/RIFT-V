@@ -12,6 +12,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "esp_random.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -34,6 +35,7 @@
 #include "register_fault_list.h"
 #include "register_fi.h"
 #include "register_operator_map.h"
+#include "golden_restore.h"
 #endif
 
 #if defined(FI_CAMPAIGN_MEMORY)
@@ -57,14 +59,15 @@
 #endif
 #include "esp_app_desc.h"
 #include "esp_random.h"
-static uint32_t g_dynamic_boot_id;
-static char g_dynamic_firmware_hash[65];
 static register_fault_t g_dynamic_pool[kDynamicMaxFaults];
 static uint16_t g_dynamic_indices[kDynamicMaxFaults] = {};
 static uint8_t g_dynamic_count = 0;
 static int32_t g_dynamic_group_id = -1;
 #endif
 
+// Shared boot identity also correlates conventional golden-cache restoration.
+static uint32_t g_dynamic_boot_id;
+static char g_dynamic_firmware_hash[65];
 
 namespace {
 
@@ -108,6 +111,8 @@ static memory_fi_context_t g_memory_fi_ctx;
 
 #if defined(FI_DYNAMIC_GROUP)
 constexpr size_t kProtocolCommandBytes = kDynamicLineBytes;
+#elif defined(FI_CAMPAIGN_REGISTER)
+constexpr size_t kProtocolCommandBytes = kGoldenRestoreLineBytes;
 #else
 constexpr size_t kProtocolCommandBytes = 256;
 #endif
@@ -311,14 +316,18 @@ extern "C" {
 void protocol_send_boot(void) {
 #if defined(FI_DYNAMIC_GROUP)
   proto_printf("{\"event\":\"boot\",\"status\":\"ready\",\"boot_id\":%lu,"
-               "\"firmware_hash\":\"%s\",\"protocol_version\":1}\n",
+               "\"firmware_hash\":\"%s\",\"protocol_version\":1,\"golden_restore\":1}\n",
                static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
 #else
   char firmware_hash[65];
   const esp_app_desc_t* desc = esp_app_get_description();
   for (size_t i = 0; i < 32; ++i)
     snprintf(&firmware_hash[2 * i], 3, "%02x", desc->app_elf_sha256[i]);
-  proto_printf("{\"event\":\"boot\",\"status\":\"ready\",\"firmware_hash\":\"%s\"}\n", firmware_hash);
+  proto_printf("{\"event\":\"boot\",\"status\":\"ready\",\"firmware_hash\":\"%s\",\"boot_id\":%lu"
+#if defined(FI_CAMPAIGN_REGISTER)
+               ",\"golden_restore\":1"
+#endif
+               "}\n", firmware_hash, static_cast<unsigned long>(g_dynamic_boot_id));
 #endif
 }
 
@@ -609,6 +618,7 @@ enum FiCommand {
   FI_CMD_UNKNOWN = 0,
   FI_CMD_RUN_GOLDEN,
   FI_CMD_SKIP_GOLDEN,
+  FI_CMD_RESTORE_GOLDEN,
   FI_CMD_RUN_JOB,
   FI_CMD_MEASURE_OVERHEAD,
   FI_CMD_GET_OVERHEAD,
@@ -641,7 +651,9 @@ static FiCommandData parse_command(const char* line) {
   cmd.fault_idx = -1;
   cmd.image_id = -1;
   cmd.reps = 0;
-  if (strstr(line, "\"skip_golden\"")) {
+  if (strstr(line, "\"restore_golden\"")) {
+    cmd.type = FI_CMD_RESTORE_GOLDEN;
+  } else if (strstr(line, "\"skip_golden\"")) {
     cmd.type = FI_CMD_SKIP_GOLDEN;
   } else if (strstr(line, "\"run_golden\"")) {
     cmd.type = FI_CMD_RUN_GOLDEN;
@@ -710,13 +722,11 @@ static int protocol_read_line(char* buf, size_t bufsize) {
 
 extern "C" void app_main(void) {
   protocol_init_uart();
-#if defined(FI_DYNAMIC_GROUP)
   g_dynamic_boot_id = esp_random();
   if (!g_dynamic_boot_id) g_dynamic_boot_id = 1;
   const esp_app_desc_t* app_desc = esp_app_get_description();
   for (size_t i = 0; i < 32; ++i)
     snprintf(&g_dynamic_firmware_hash[2 * i], 3, "%02x", app_desc->app_elf_sha256[i]);
-#endif
   setvbuf(stdout, NULL, _IOLBF, 256);
   fi_cycles_init();
   vTaskDelay(pdMS_TO_TICKS(1500));
@@ -825,11 +835,13 @@ extern "C" void app_main(void) {
     const int cmd_len = protocol_read_line(cmd_buf, sizeof(cmd_buf));
     if (cmd_len <= 0) continue;
 
-#if defined(FI_DYNAMIC_GROUP)
+#if defined(FI_CAMPAIGN_REGISTER)
     uint32_t allowed_op_mask = 0;
     for (uint32_t i = 0; i < g_register_op_names_count; ++i)
       if (g_register_op_names[i].op_index < 32)
         allowed_op_mask |= 1u << g_register_op_names[i].op_index;
+#endif
+#if defined(FI_DYNAMIC_GROUP)
     const DynamicRequest dynamic = parse_dynamic_request(cmd_buf, allowed_op_mask);
     if (dynamic.command == DynamicCommand::Invalid) {
       // Rejection invalidates the preceding configuration, never silently reuses it.
@@ -844,7 +856,7 @@ extern "C" void app_main(void) {
     }
     if (dynamic.command == DynamicCommand::Capabilities) {
       proto_printf("{\"event\":\"capabilities\",\"seq\":%ld,\"protocol_version\":1,"
-                   "\"dynamic_group\":true,\"scoped_golden\":true,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
+                   "\"dynamic_group\":true,\"scoped_golden\":true,\"golden_restore\":1,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
                    "\"subset_sha256\":\"%s\",\"validation_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
                    static_cast<long>(dynamic.seq), static_cast<unsigned>(kDynamicMaxFaults),
@@ -944,6 +956,57 @@ extern "C" void app_main(void) {
 #endif
     const FiCommandData cmd = parse_command(cmd_buf);
 
+#if defined(FI_CAMPAIGN_REGISTER)
+    if (cmd.type == FI_CMD_RESTORE_GOLDEN) {
+      // Rejection leaves jobs locked. Apply only a fully validated snapshot.
+      golden_done = false;
+#if defined(MULTI_FI_MAX_COUNT)
+      register_fi_clear_group(&g_register_fi_ctx);
+#endif
+      register_fi_set_profiling(&g_register_fi_ctx, false);
+      static GoldenRestoreRequest restored;
+      if (!parse_golden_restore(cmd_buf, g_dynamic_firmware_hash, allowed_op_mask, kNumCampaignImages, &restored)) {
+        proto_printf("{\"event\":\"error\",\"seq\":-1,\"msg\":\"invalid_golden_cache\"}\n");
+        continue;
+      }
+      for (uint32_t op = 0; op < 32; ++op) {
+        const auto& p = restored.profiles[op];
+        g_register_fi_ctx.op_profiles[op] = {p.samples, static_cast<uint64_t>(p.mean_us) * p.samples, p.mean_us};
+      }
+#if defined(FI_DYNAMIC_GROUP)
+      memset(golden_valid, 0, sizeof(golden_valid));
+#endif
+      for (uint32_t i = 0; i < restored.count; ++i) {
+        const uint32_t image = restored.start + i;
+        golden_pred_class[image] = restored.predictions[i];
+        // Conventional capture attaches the original measured probability.
+        golden_top1_prob[image] = 0.0f;
+#if defined(FI_DYNAMIC_GROUP)
+        golden_valid[image] = true;
+#endif
+      }
+      // Warm kernels/caches after reboot without changing the measured timing
+      // profiles. Check one already-audited image from this same phase only.
+      const InferenceSummary warmup = run_inference(&interpreter,
+          &g_mnist_images[restored.start * image_size], image_size, -1);
+      if (!warmup.ok || warmup.pred_class != golden_pred_class[restored.start]) {
+        proto_printf("{\"event\":\"error\",\"seq\":%ld,\"msg\":\"golden_cache_warmup_failed\"}\n",
+                     static_cast<long>(restored.seq));
+        continue;
+      }
+      register_fi_reset_overhead(&g_register_fi_ctx);
+      golden_done = true;
+      proto_printf("{\"event\":\"golden_restored\",\"seq\":%ld,\"boot_id\":%lu,\"firmware_hash\":\"%s\","
+                   "\"image_start\":%lu,\"image_count\":%lu,\"profile_count\":%lu,"
+                   "\"warmup_images\":1,\"warmup_image\":%lu,\"warmup_pred_class\":%ld}\n",
+                   static_cast<long>(restored.seq), static_cast<unsigned long>(g_dynamic_boot_id),
+                   g_dynamic_firmware_hash, static_cast<unsigned long>(restored.start),
+                   static_cast<unsigned long>(restored.count), static_cast<unsigned long>(restored.profile_count),
+                   static_cast<unsigned long>(restored.start), static_cast<long>(warmup.pred_class));
+      continue;
+    }
+#endif
+
     // ---- run_golden: batch golden phase (no fault injection, safe) ----
     if (cmd.type == FI_CMD_RUN_GOLDEN) {
       uint32_t golden_start = 0, golden_stop = kNumCampaignImages;
@@ -971,6 +1034,9 @@ extern "C" void app_main(void) {
                static_cast<unsigned long>(kNumCampaignImages));
 
 #if defined(FI_CAMPAIGN_REGISTER)
+      // Each real golden pass calibrates independently of restored/older data.
+      memset(g_register_fi_ctx.op_profiles, 0, sizeof(g_register_fi_ctx.op_profiles));
+      memset(g_register_fi_ctx.op_start_time_us, 0, sizeof(g_register_fi_ctx.op_start_time_us));
       register_fi_set_profiling(&g_register_fi_ctx, true);
 #endif
 #if defined(FI_CAMPAIGN_MEMORY)

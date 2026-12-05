@@ -9,6 +9,7 @@ from typing import Callable
 
 from riftv.adaptive_search import canonical_group, group_id
 from riftv.config import SerialConfig, MAX_DYNAMIC_FAULTS
+from riftv.golden_cache import GoldenSnapshot
 
 PROTOCOL_VERSION = 1
 MAX_LINE_BYTES = 4096
@@ -54,6 +55,7 @@ class DynamicClient:
         self.golden_reference = None
         self.required_max_faults = 1
         self.golden_image_range = None  # [start, stop); retained across recovery
+        self.golden_snapshot = None
 
     def _notify(self, event, **fields):
         if event.startswith(("recovery_", "golden_")) and event != "golden_image_completed":
@@ -156,6 +158,7 @@ class DynamicClient:
         # Retry only at an observed golden_done boundary. Never combine
         # partial passes or retry an in-flight, timed-out uncorrelated pass.
         self.golden = {}
+        self.golden_snapshot = None
         observed = {}
         attempts = self.cfg.adaptive_golden_max_attempts
         for attempt in range(1, attempts + 1):
@@ -171,7 +174,8 @@ class DynamicClient:
 
     def _golden_pass(self, observed, attempt, attempts):
         # Legacy golden messages are deliberately supported, but never used as
-        # evidence for a dynamic fault. Re-run profiling after every reset.
+        # evidence for a dynamic fault. Compatible firmware can restore these
+        # measured profiles and references after a reset.
         image_count = self.capabilities.get("image_count", 0)
         start, stop = self.golden_image_range or (0, image_count)
         if not 0 <= start < stop <= image_count:
@@ -187,11 +191,14 @@ class DynamicClient:
         self.clear_group()
         self._send("run_golden", **fields)
         result = {}
+        profiles = {}
         deadline = time.monotonic() + max(self.cfg.boot_timeout_s, self.cfg.job_timeout_max_s)
         while True:
             event = self._read(deadline)
             if event.get("event") == "error":
                 raise ProtocolError(event.get("msg", "Golden firmware error."))
+            if event.get("event") == "op_profile":
+                profiles[event.get("operator_index")] = dict(event)
             if event.get("event") == "result" and event.get("phase") == "golden":
                 if event.get("status") != "ok":
                     raise ProtocolError("Golden inference failed.")
@@ -221,6 +228,11 @@ class DynamicClient:
             raise ProtocolError("Golden prediction/label changed after recovery; stop this experiment.")
         self.golden_reference = {**(self.golden_reference or {}), **reference}
         self.golden = result
+        if self.capabilities.get("golden_restore") == 1:
+            try:
+                self.golden_snapshot = GoldenSnapshot(result, profiles, self.firmware_hash, start, stop)
+            except (ValueError, TypeError) as exc:
+                self._notify("golden_cache_unavailable", reason=str(exc))
         self._notify("golden_completed", total=len(result))
         return result
 
@@ -257,7 +269,33 @@ class DynamicClient:
         self.handshake()
         if identity != {k: v for k, v in self.capabilities.items() if k not in ("seq", "boot_id")}:
             raise ProtocolError("Capabilities/model/dataset identity changed after recovery.")
-        self.run_golden()
+        snapshot = self.golden_snapshot
+        restored = False
+        if snapshot is not None and self.capabilities.get("golden_restore") == 1:
+            start, stop = self.golden_image_range or (0, self.capabilities.get("image_count", 0))
+            if (snapshot.fields["image_start"], snapshot.fields["image_count"]) == (start, stop - start):
+                seq = self._send("restore_golden", **snapshot.fields)
+                # Rejected or missing restoration never unlocks a fault job.
+                # A fresh complete golden is the bounded compatibility fallback.
+                try:
+                    ack = self._wait("golden_restored", seq)
+                except TimeoutError:
+                    ack = None
+                except ProtocolError as exc:
+                    if str(exc) not in ("invalid_golden_cache", "golden_cache_warmup_failed"):
+                        raise
+                    ack = None
+                if ack is not None:
+                    try:
+                        snapshot.validate_ack(ack, seq, self.boot_id)
+                    except ValueError as exc:
+                        raise ProtocolError(str(exc)) from exc
+                    self.golden = {i: dict(row) for i, row in snapshot.golden.items()}
+                    self._notify("golden_restored", total=len(self.golden), reference_sha256=snapshot.sha256,
+                                 profile_source="measured_golden", warmup_images=1)
+                    restored = True
+        if not restored:
+            self.run_golden()
         return method
 
     def run_image(self, faults, image: int):

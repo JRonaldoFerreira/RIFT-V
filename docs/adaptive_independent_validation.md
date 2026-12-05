@@ -60,8 +60,10 @@ selecionados previamente; a validacao nao escolhe retrospectivamente o vencedor.
 `selection_frozen.json` registra o hash desse arquivo e o contexto.
 
 O host verifica firmware, modelo e datasets antes do golden. O firmware precisa
-anunciar `scoped_golden`: a busca e suas recuperacoes executam golden apenas
-no prefixo de descoberta. Firmware antigo sem essa capacidade e rejeitado quando
+anunciar `scoped_golden`: o golden inicial da busca usa apenas o prefixo de descoberta.
+Com `golden_restore: 1`, recuperacoes restauram as referencias e os tempos ja medidos
+desse mesmo intervalo; caso contrario, repetem o golden completo desse intervalo.
+Firmware antigo sem `scoped_golden` e rejeitado quando
 ha validacao compilada. As tabelas golden do firmware exigem referencia para
 cada imagem antes de permitir sua execucao dinamica.
 

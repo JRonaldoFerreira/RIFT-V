@@ -55,10 +55,12 @@ No planejamento gerado para o perfil padrão:
 | Resultados estimados (JSONL + CSVs) | 464.400.000 bytes |
 
 O tempo nominal derivado dos resultados anteriores é aproximadamente 6,3 h,
-**excluindo recuperações**. Isso não é uma previsão de término. RegisterFI
-repete todo o golden após crashes para restaurar os tempos dos operadores:
-uma taxa de crash de 1% acrescentaria 1.032.000 inferências golden, além dos
-reboots, timeouts e comunicação. Os cenários estão em `sfi_plan.json`.
+**excluindo recuperações**. Isso não é uma previsão de término. O firmware com
+`golden_restore: 1` restaura as referências e os tempos medidos, com uma imagem de
+aquecimento, sem repetir a passagem golden completa. Firmware antigo ou cache indisponível/rejeitado
+usa o golden completo: nesse fallback, uma taxa de crash de 1% acrescentaria
+1.032.000 inferências golden, além dos reboots, timeouts e comunicação.
+`sfi_plan.json` mantém esses cenários conservadores e identifica a alternativa em cache.
 
 A partição explícita `partitions_singleapp_4mb.csv` comporta as estimativas de
 400 e 600 imagens. Por isso o protocolo de dados estáticos foi preservado.
@@ -71,8 +73,11 @@ não foi implementado nesta versão.
 
 ## Retomada da SFI
 
-O perfil balanceado desabilita inferência de crashes
-(`crash_inference_threshold: 0`). Cada par deve ser observado fisicamente.
+O perfil balanceado respeita `serial.crash_inference_threshold`: `0` exige
+observação física de cada par; `1` infere as imagens restantes da mesma falha
+após o primeiro crash; valores maiores exigem esse número de crashes
+consecutivos. Uma execução sem crash reinicia a contagem. O perfil COM3 usa `1`
+para reduzir o custo de recuperação das falhas que causam crash.
 `sfi_checkpoint.json` registra identidade do modelo, dataset, YAML, binário,
 ELF, população, código host, hash do prefixo do log e intervalos exatos dos
 pares pendentes. `results.jsonl` é gravado com flush/fsync; o checkpoint é
@@ -82,10 +87,37 @@ log após o último checkpoint e despacha apenas pares ainda não registrados.
 Um registro final truncado é preservado em `interrupted_tail_*.bin` e o job
 fica pendente. Um job executado cuja observação não chegou a ser persistida
 pode ser repetido; isso não se torna uma observação independente. Resultados
-inferidos são preservados como eventos `_inferred_result` e continuam pendentes.
+inferidos ficam no CSV/JSONL com `inferred=true` quando o threshold é positivo,
+contam separadamente em `inferred_pairs` e não voltam a ser despachados na retomada.
+`physically_observed_pairs` e `observed_crashes` contam somente observações físicas;
+`completed_pairs` soma pares físicos e inferidos. A sequência de crashes e a decisão
+de inferir são recuperadas do log mesmo se a captura parar entre o crash e a
+gravação das imagens restantes. O threshold fica congelado no checkpoint.
+Com threshold `0`, inferências por hang fatal são arquivadas como eventos
+`_inferred_result` e continuam pendentes.
 Crashes observados são falhas, nunca sucessos. A mensagem boot agora acrescenta
 o hash ELF também no firmware convencional, permitindo verificar a placa real.
-Golden completo e consistente é exigido antes do despacho e após recuperações.
+Golden completo e consistente é medido no início da sessão. Após um crash, o host
+envia `restore_golden` ao firmware compatível: predições por imagem e médias/amostras
+dos operadores medidos, vinculadas ao hash do firmware. O firmware valida o conjunto
+inteiro de operadores e o intervalo de imagens antes de aplicar o cache. O host exige
+ACK com sequência, boot, firmware, intervalo e quantidade de perfis corretos antes de
+despachar outra falha. A probabilidade golden original permanece no cache do host.
+Uma inferência sem falha da primeira imagem desse intervalo aquece os kernels/caches
+após o reboot e deve reproduzir sua predição original. Ela não recalibra os tempos
+nem acrescenta observações à SFI. O evento `_golden_restored` registra a reutilização
+e essa verificação, sem apresentá-la como uma nova passagem golden completa.
+Firmware antigo ou restauração rejeitada usa uma nova passagem golden completa.
+
+Isso fixa os tempos de injeção na calibração medida antes do crash; não constitui
+uma nova verificação de estabilidade ou recalibração de temporização após cada reboot.
+Uma nova sessão continua medindo seu golden completo. No adaptativo, o cache da busca
+e o da validação independente têm intervalos separados; imagens não medidas não são liberadas.
+O suporte exige recompilar e gravar o firmware atualizado. Havendo resultados, use
+outro diretório de run para a nova versão; a identidade do experimento anterior é preservada.
+Inferências não contam como sucessos nem tornam uma falha fisicamente completa
+para a seleção de candidatos adaptativos; essa seleção continua exigindo as
+observações físicas correspondentes.
 
 Retome com `--step run`, **sem repetir prepare** no diretório iniciado. O fluxo
 antigo mantém seu comportamento de captura. Checkpoints adaptativos produzidos

@@ -12,7 +12,7 @@ else()
 endif()
 
 idf_component_register(
-    SRCS "main_unified.cpp" "register_fi.cc" "register_fi_trampoline.S" "memory_fi.cc" "fi_cycles.cc" "adaptive_protocol.cc"
+    SRCS "main_unified.cpp" "register_fi.cc" "register_fi_trampoline.S" "memory_fi.cc" "fi_cycles.cc" "adaptive_protocol.cc" "golden_restore.cc"
     INCLUDE_DIRS "."
     PRIV_REQUIRES ${riftv_private_requires}
 )

@@ -20,7 +20,6 @@ campaign:
     - a1
     - t0
     - t1
-    - s7
     bits: all
 adaptive:
   enabled: true
@@ -49,8 +48,6 @@ adaptive:
     stratify_controls: true
   random_seeds:
   - 1337
-  - 42
-  - 2026
   max_unavailability: 0.2
   min_application_coverage: 0.8
   min_source_attempts: 20
@@ -77,7 +74,7 @@ serial:
   port: COM3
   baud: 460800
   transport: usb_serial_jtag
-  crash_inference_threshold: 0
+  crash_inference_threshold: 1
   job_timeout_max_s: 60
   adaptive_golden_max_attempts: 3
 output:

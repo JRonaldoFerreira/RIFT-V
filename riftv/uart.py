@@ -13,6 +13,7 @@ import pandas as pd
 import serial
 
 from riftv.config import SerialConfig
+from riftv.golden_cache import GoldenSnapshot
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -676,9 +677,8 @@ def capture(
     - ``run_job``    — run a single fault x image inference
     - ``done``       — signal campaign end
 
-    If the firmware crashes during a job (detected by a ``boot`` event),
-    the host re-sends ``run_golden`` to reinitialise, then retries or
-    marks the job as a crash outcome.
+    After a crash, compatible firmware restores measured golden references
+    and operator profiles from the host. Older firmware reruns golden.
 
     Parameters
     ----------
@@ -701,13 +701,9 @@ def capture(
     groups_csv : Path, optional
         Path to the ``*_fault_groups.csv`` for multi-fault enrichment.
     """
-    # Every (fault, image) job is dispatched independently: a crash on
-    # one image is *not* extrapolated to the remaining images of the same
-    # fault index.  This avoids biasing per-fault crash rates upward when
-    # the crash is data-dependent (i.e. only some inputs cause it).
-    # The only scenario in which we still skip remaining images of a fault
-    # is a fully unrecoverable hang (``fatal_hang``) — at that point the
-    # chip cannot accept jobs anyway, so the rest are inherently untestable.
+    # With threshold=0, each (fault, image) job is dispatched independently.
+    # A positive threshold permits inferred crashes after that many consecutive
+    # physical crashes. Inferred rows always retain their explicit audit flag.
     # ``MAX_CRASH_RETRIES`` controls per-(fault, image) retries on crash;
     # it is kept at 0 because the recovery path itself already covers boot
     # waits and HW-reset attempts before we declare an outcome.
@@ -821,17 +817,27 @@ def capture(
     # ---- Helper closures ----
     def _send_cmd(cmd_dict: Dict[str, Any]) -> None:
         try:
-            ser.write((json.dumps(cmd_dict) + "\n").encode())
+            ser.write((json.dumps(cmd_dict, separators=(",", ":")) + "\n").encode())
             ser.flush()
         except (serial.SerialException, OSError) as exc:
             print(f"[uart] Warning: send failed: {exc}", file=sys.stderr)
             if ledger is not None:
                 raise ValueError("SFI send failed; unconfirmed jobs remain pending") from exc
 
+    latest_boot = {}
+    golden_snapshot = None
+    restore_seq = 0
+
     def _verify_boot(payload):
+        if payload.get("event") != "boot":
+            return
         if ledger is not None and payload.get("event") == "boot":
             if payload.get("firmware_hash") != ledger.identity["firmware_file_elf_sha256"]:
                 raise ValueError("Connected SFI firmware hash differs from archived ELF")
+        if golden_snapshot is not None and payload.get("firmware_hash") != golden_snapshot.fields["firmware_hash"]:
+            raise ValueError("Firmware changed after the measured golden; cannot reuse this campaign")
+        latest_boot.clear()
+        latest_boot.update(payload)
 
     def _read_event(timeout: Optional[float] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Return (payload, None) or (None, error_kind).
@@ -876,12 +882,15 @@ def capture(
     def _wait_for_boot(timeout_s: Optional[float] = None) -> bool:
         timeout = timeout_s or float(serial_cfg.boot_timeout_s)
         deadline = time.monotonic() + timeout
+        previous_boot_id = latest_boot.get("boot_id")
         while time.monotonic() < deadline:
             remaining = max(0.1, deadline - time.monotonic())
             payload, err = _read_event(timeout=remaining)
             if err == "timeout":
                 return False
             if payload and payload.get("event") == "boot":
+                if previous_boot_id is not None and payload.get("boot_id") == previous_boot_id:
+                    continue
                 return True
         return False
 
@@ -894,7 +903,10 @@ def capture(
 
     def _run_golden(is_first: bool = True) -> bool:
         """Send run_golden and block until golden_done. Returns success."""
-        nonlocal valid, golden_prev_t, golden_elapsed_ms
+        nonlocal valid, golden_prev_t, golden_elapsed_ms, golden_snapshot
+        golden_snapshot = None
+        measured_golden, measured_profiles = {}, {}
+        golden_boot_id = latest_boot.get("boot_id")
         _send_cmd({"cmd": "run_golden"})
         print("[uart] Running golden phase...", file=sys.stderr)
         golden_deadline = time.monotonic() + GOLDEN_TIMEOUT_S
@@ -920,7 +932,12 @@ def capture(
             event = payload.get("event")
 
             if event == "boot":
+                if golden_boot_id is not None and payload.get("boot_id") == golden_boot_id:
+                    continue
+                golden_boot_id = payload.get("boot_id")
                 pass_seen.clear()
+                measured_golden.clear()
+                measured_profiles.clear()
                 print("[uart] Crash during golden! Retrying...", file=sys.stderr)
                 _send_cmd({"cmd": "run_golden"})
                 continue
@@ -945,6 +962,7 @@ def capture(
                 img_id = payload.get("image_id")
                 if img_id is not None:
                     pass_seen.add(int(img_id))
+                    measured_golden[int(img_id)] = dict(payload)
                     if ledger is not None and int(img_id) in ledger.golden and ledger.golden[int(img_id)] != int(payload.get("pred_class", -1)):
                         raise ValueError("Golden changed during balanced SFI resume/recovery")
                     golden_cache[int(img_id)] = (
@@ -956,6 +974,9 @@ def capture(
                 # timeout from the worst observed inter-result gap.
                 if is_first:
                     golden_result_times.append(time.monotonic())
+
+            if event == "op_profile":
+                measured_profiles[payload.get("operator_index")] = dict(payload)
 
             if event == "memory_map":
                 _persist(payload)
@@ -969,8 +990,42 @@ def capture(
             if event == "golden_done":
                 if ledger is not None and pass_seen != set(range(image_count)):
                     raise ValueError("Balanced SFI golden pass incomplete; no fault jobs may use partial timing profiles")
+                if campaign_type == "register" and latest_boot.get("golden_restore") == 1:
+                    try:
+                        golden_snapshot = GoldenSnapshot(measured_golden, measured_profiles,
+                                                         latest_boot.get("firmware_hash"), 0, image_count)
+                    except (ValueError, TypeError) as exc:
+                        print(f"[uart] Golden cache unavailable: {exc}; recovery will rerun golden.", file=sys.stderr)
                 print("[uart] Golden phase complete.", file=sys.stderr)
                 return True
+
+    def _restore_golden() -> bool:
+        nonlocal restore_seq
+        if golden_snapshot is None or latest_boot.get("golden_restore") != 1:
+            return False
+        restore_seq += 1
+        boot_id = latest_boot.get("boot_id")
+        _send_cmd({"cmd": "restore_golden", "seq": restore_seq, **golden_snapshot.fields})
+        deadline = time.monotonic() + max(10.0, job_timeout_s)
+        while time.monotonic() < deadline:
+            payload, err = _read_event(timeout=max(.1, deadline - time.monotonic()))
+            if err == "timeout":
+                return False
+            if payload is None:
+                continue
+            if payload.get("event") == "boot":
+                if payload.get("boot_id") == boot_id:
+                    continue  # Periodic ready announcement from the same boot.
+                return False
+            if payload.get("event") == "error":
+                return False
+            if payload.get("event") == "golden_restored" and payload.get("seq") == restore_seq:
+                golden_snapshot.validate_ack(payload, restore_seq, boot_id)
+                _persist({**payload, "event": "_golden_restored", "reference_sha256": golden_snapshot.sha256,
+                          "profile_source": "measured_golden"})
+                print("[uart] Restored cached golden and operator timing; one warm-up image verified.", file=sys.stderr)
+                return True
+        return False
 
     def _skip_golden() -> bool:
         """Send skip_golden to bypass inference; host patches golden fields."""
@@ -1253,6 +1308,15 @@ def capture(
         # when ``crash_inference_threshold > 0``.
         consecutive_crashes_per_fault: Dict[int, int] = {}
         crash_inference_T: int = max(0, int(serial_cfg.crash_inference_threshold))
+        if ledger is not None:
+            if ledger.crash_inference_threshold != crash_inference_T:
+                raise ValueError("SFI ledger and UART crash-inference thresholds differ")
+            # Replay restores both a partially accumulated streak and an
+            # inference decision interrupted before all sibling rows were saved.
+            fault_indices = {fid: fi for fi, fid in enumerate(ledger.fault_ids)}
+            consecutive_crashes_per_fault = {fault_indices[fid]: count
+                                             for fid, count in ledger.crash_streaks.items()}
+            crashed_fault_meta = {fault_indices[fid]: meta for fid, meta in ledger.inference_meta.items()}
         if crash_inference_T == 0:
             print(
                 "[uart] Crash-inference disabled (threshold=0): every "
@@ -1273,7 +1337,7 @@ def capture(
                 "its remaining images are inferred.",
                 file=sys.stderr,
             )
-        completed = len(ledger.done) if ledger is not None else 0
+        completed = len(ledger.done) + len(ledger.inferred) if ledger is not None else 0
         crash_outcomes = 0
 
         def _make_crash_result(fi_idx: int, image_id: int) -> Dict[str, Any]:
@@ -1334,15 +1398,13 @@ def capture(
             inferred : bool
                 ``True`` for rows that were *not* actually dispatched —
                 they describe images skipped because the same fault index
-                left the chip in an unrecoverable state (``fatal_hang``)
-                on a previous image, so the remaining jobs could not be
-                physically run.  Their ``recovery_method`` and
+                reached the crash-inference threshold or caused a
+                ``fatal_hang`` on a previous image. Their ``recovery_method`` and
                 ``boot_seen`` fields are inherited from that parent
-                fatal_hang; ``elapsed_ms``, ``result_seen`` and
+                crash; ``elapsed_ms``, ``result_seen`` and
                 ``job_ack_seen`` are intentionally null/false because no
-                ``run_job`` was sent for these images.  Ordinary
-                (recoverable) crashes are *never* marked ``inferred``:
-                each image is dispatched and measured on its own.
+                ``run_job`` was sent for these images. Dispatched crash
+                observations themselves are never marked ``inferred``.
             """
             payload["elapsed_ms"] = (
                 None if elapsed_ms is None else round(float(elapsed_ms), 3)
@@ -1358,15 +1420,11 @@ def capture(
         print(f"[uart] Dispatching {total_jobs} fault jobs...", file=sys.stderr)
 
         while jobs:
+            if stop_after is not None and valid >= stop_after:
+                break
             fi, img = jobs.popleft()
 
-            # ---- Skip images whose fault index is unrecoverable ----
-            # This branch only fires when a previous image of this fault
-            # triggered a ``fatal_hang`` (every HW-reset attempt failed) —
-            # the chip cannot accept jobs for this fault anymore, so we
-            # synthesize ``inferred=True`` crash rows for the rest.
-            # Ordinary (recoverable) crashes do *not* land here: their
-            # remaining images are dispatched normally and measured.
+            # Infer siblings after the configured crash threshold or fatal hang.
             if fi in crashed_fault_meta:
                 parent = crashed_fault_meta[fi]
                 cr = _make_crash_result(fi, img)
@@ -1383,10 +1441,12 @@ def capture(
                 )
                 _persist(cr)
                 valid += 1
+                completed += 1
                 crash_outcomes += 1
                 continue
 
             job_start_t = time.monotonic()
+            job_boot_id = latest_boot.get("boot_id")
             _send_cmd({"cmd": "run_job", "fi": fi, "img": img})
 
             got_ack = False
@@ -1412,6 +1472,8 @@ def capture(
                 event = payload.get("event")
 
                 if event == "boot":
+                    if job_boot_id is not None and payload.get("boot_id") == job_boot_id:
+                        continue  # Same-boot ready heartbeat, not a crashed inference.
                     boot_received = True
                     break
 
@@ -1546,6 +1608,7 @@ def capture(
                                 )
                                 _persist(fhr)
                                 valid += 1
+                                completed += 1
                                 crash_outcomes += 1
 
                             # Remove any re-queued retries for this fault
@@ -1562,6 +1625,7 @@ def capture(
                                 )
                                 _persist(crash_row)
                                 valid += 1
+                                completed += 1
                                 crash_outcomes += 1
                                 crash_row_written = False  # already flushed
                                 # Update fault meta with the final unrecoverable state.
@@ -1615,6 +1679,7 @@ def capture(
                     )
                     _persist(crash_row)
                     valid += 1
+                    completed += 1
                     crash_outcomes += 1
 
                 # Record the final recovery info for this fault so all
@@ -1654,14 +1719,9 @@ def capture(
                             file=sys.stderr,
                         )
 
-                # Skip golden after crash — host has cached golden data.
-                # Firmware just needs golden_done=true to accept jobs.
-                # NOTE: Register campaigns MUST re-run golden so the
-                # firmware collects operator timing profiles (used by
-                # compute_delay_us).  skip_golden zeroes op_profiles,
-                # causing all delays to fall back to min_timer_delay_us
-                # and injecting faults too early (100% masking).
-                golden_ok = False
+                # Restore the measured operator timing as well as references.
+                # Bare skip_golden cannot reconstruct register injection delays.
+                golden_ok = _restore_golden() if campaign_type == "register" else False
                 if golden_cache and campaign_type != "register":
                     golden_ok = _skip_golden()
                     if not golden_ok:
@@ -1687,7 +1747,9 @@ def capture(
                             "retrying golden...",
                             file=sys.stderr,
                         )
-                        golden_ok = _run_golden(is_first=False)
+                        golden_ok = _restore_golden() if campaign_type == "register" else False
+                        if not golden_ok:
+                            golden_ok = _run_golden(is_first=False)
                     if not golden_ok:
                         print(
                             "[ERROR] Golden recovery failed after crash "

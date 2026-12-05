@@ -444,6 +444,9 @@ class AdaptiveProgress:
         elif kind == "golden_completed":
             self._write(f"[GOLDEN] Verified {event['total']} images")
             self.golden = None
+        elif kind == "golden_restored":
+            self.golden = None
+            self._write(f"[GOLDEN] Restored {event['total']} cached references and measured timings; one warm-up verified")
         elif kind == "golden_incomplete":
             self.golden = None
             self._write(f"[GOLDEN] INCOMPLETE {event['received']}/{event['total']} | "
