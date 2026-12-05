@@ -51,15 +51,20 @@ def campaign_plan(cfg, output_dir, enforce=False):
     base_bytes, seconds, golden_seconds, baseline_info = None, None, None, None
     if baseline and (baseline / "run_manifest.json").is_file() and (baseline / "firmware.bin").is_file():
         bm = json.loads((baseline / "run_manifest.json").read_text(encoding="utf-8"))
-        if bm.get("model_sha256") != sha256(cfg.tflite_path) or bm.get("firmware_sha256") != sha256(baseline / "firmware.bin"):
-            raise ValueError("Planning baseline model/binary identity invalid")
+        baseline_firmware_sha256 = sha256(baseline / "firmware.bin")
+        if bm.get("model_sha256") != sha256(cfg.tflite_path):
+            raise ValueError("Planning baseline model identity invalid")
+        declared_firmware_sha256 = bm.get("firmware_sha256")
+        if declared_firmware_sha256 and declared_firmware_sha256 != baseline_firmware_sha256:
+            raise ValueError("Planning baseline binary identity invalid")
         source = Path(bm["subset_npz"])
         from riftv.adaptive_validation import load_arrays
         x, _, _ = load_arrays(source)
         if bm.get("subset_sha256") != sha256(source):
             raise ValueError("Planning baseline dataset identity invalid")
         base_bytes = (baseline / "firmware.bin").stat().st_size - (x.nbytes + len(x) * 8)
-        baseline_info = {"run": str(baseline), "firmware_sha256": bm["firmware_sha256"],
+        baseline_info = {"run": str(baseline), "firmware_sha256": baseline_firmware_sha256,
+                         "firmware_sha256_source": "manifest" if declared_firmware_sha256 else "computed_from_legacy_manifest",
                          "binary_bytes": (baseline / "firmware.bin").stat().st_size,
                          "images": len(x), "manifest_sha256": sha256(baseline / "run_manifest.json")}
         if (baseline / "results.csv").exists():
