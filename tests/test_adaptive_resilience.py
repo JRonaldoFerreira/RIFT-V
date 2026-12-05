@@ -86,7 +86,7 @@ def test_operational_yaml_stops_crashing_group_and_advances_with_checkpoint(tmp_
     assert cfg.serial.adaptive_golden_max_attempts == 3
     assert cfg.resolve_output_dir() != repo / "runs/adaptive_register_com3_validation90_20261203"
     monkeypatch.setattr("riftv.adaptive_campaign.split_images",
-                        lambda _: {"search": list(range(8)), "holdout": []})
+                        lambda _: {"search": list(range(8))})
     client = Outcomes(["crash", "crash"] + ["ok"] * 8)
     progress = RecordingProgress()
     campaign = AdaptiveCampaign(cfg, tmp_path, client, progress)
@@ -130,9 +130,11 @@ def test_disabled_policy_preserves_full_historical_dispatch(adaptive_fixture, tm
 
 
 def test_all_censored_groups_are_excluded_from_independent_validation(adaptive_fixture, tmp_path):
+    from test_independent_validation import enable, ValidationMock
     cfg, _, _ = adaptive_fixture
+    enable(cfg, tmp_path)
     cfg.adaptive.crash_policy = CrashPolicyConfig(enabled=True, max_consecutive_confirmed_crashes=1)
-    mock = CampaignMock(cfg)
+    mock = ValidationMock(cfg)
     original = mock.write
 
     def repeated_reboot(data):
@@ -318,7 +320,7 @@ def test_phase_reports_distinguish_asr_generalization_and_preservation(adaptive_
     campaign = AdaptiveCampaign(cfg, tmp_path / "phases", DynamicClient(mock, cfg.serial), RecordingProgress("off"))
     campaign.search()
     frozen = (campaign.out / "best_group.json").read_bytes()
-    assert {c["img"] for c in mock.commands if c["cmd"] == "run_dynamic"} == {0, 1}
+    assert {c["img"] for c in mock.commands if c["cmd"] == "run_dynamic"} == {0, 1, 2, 3}
     campaign.evaluate()
     assert (campaign.out / "best_group.json").read_bytes() == frozen
     rows = json.loads((campaign.out / "scientific_report.json").read_text())["selected_group_generalization"]

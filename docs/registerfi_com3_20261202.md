@@ -1,5 +1,9 @@
 # Campanha RegisterFI dirigida no ESP32-C6 (COM3)
 
+Este documento descreve o protocolo historico com holdout. Para novas campanhas,
+use [search + validacao independente](adaptive_independent_validation.md).
+Os diretorios e resultados historicos nao devem ser migrados.
+
 ## Sequência e população
 
 1. A SFI convencional em `configs/registerfi_sfi_seed_com3_20261202.yaml` amostra falhas individuais transientes por operador, com confiança 0,95, margem 0,05, prior 0,5 e semente 1337. A população tem 800 combinações e a amostra 570. Os resultados estatísticos ficam condicionados aos cinco registradores declarados; não representam todos os GPRs do RISC-V.

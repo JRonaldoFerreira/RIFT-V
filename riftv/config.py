@@ -262,8 +262,6 @@ class AdaptiveConfig:
     seed: int = 1337
     selection_policy: str = "asr_then_preservation"
     search_image_ids: List[int] = field(default_factory=list)
-    holdout_image_ids: List[int] = field(default_factory=list)
-    holdout_fraction: float = 0.25
     random_seeds: List[int] = field(default_factory=lambda: [1337, 42, 2026])
     max_unavailability: float = 1.0
     min_application_coverage: float = 0.0
@@ -326,15 +324,10 @@ class AdaptiveConfig:
         for key in ("min_source_attempts", "min_control_attempts"):
             if type(getattr(self, key)) is not int or getattr(self, key) < 1:
                 raise ValueError(f"adaptive.{key} must be a positive integer.")
-        if not 0 < self.holdout_fraction < 1:
-            raise ValueError("adaptive.holdout_fraction must be in (0, 1).")
-        for ids in (self.search_image_ids, self.holdout_image_ids):
-            if any(type(i) is not int or i < 0 for i in ids) or len(ids) != len(set(ids)):
-                raise ValueError("adaptive image IDs must be unique nonnegative integers.")
-        if bool(self.search_image_ids) != bool(self.holdout_image_ids):
-            raise ValueError("Provide both search_image_ids and holdout_image_ids, or neither.")
-        if set(self.search_image_ids) & set(self.holdout_image_ids):
-            raise ValueError("Search and holdout image IDs must be disjoint.")
+        ids = self.search_image_ids
+        if (not isinstance(ids, list) or any(type(i) is not int or i < 0 for i in ids)
+                or len(ids) != len(set(ids))):
+            raise ValueError("adaptive.search_image_ids must be a list of unique nonnegative integers.")
         if not self.random_seeds or any(type(s) is not int for s in self.random_seeds):
             raise ValueError("adaptive.random_seeds must contain integer seeds.")
         if type(self.seed) is not int or self.seed < 0 or any(s < 0 for s in self.random_seeds):
@@ -345,6 +338,46 @@ class AdaptiveConfig:
         if reg and (reg.registers == "all" or set(reg.registers) & set(DISCOVERY_REGISTER_EXCLUSIONS)):
             raise ValueError("Adaptive discovery requires an explicit register list excluding "
                              + ", ".join(DISCOVERY_REGISTER_EXCLUSIONS) + ".")
+
+
+@dataclass
+class BalancedDatasetConfig:
+    enabled: bool = False
+    input_npz: Optional[str] = None
+    images_per_class: int = 40
+    seed: int = 1337
+    planning_baseline_run: Optional[str] = None
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool:
+            raise ValueError("balanced_dataset.enabled must be boolean")
+        if any(type(v) is not int for v in (self.images_per_class, self.seed)):
+            raise ValueError("Balanced quotas and seed must be integers")
+        if self.images_per_class < 1 or self.seed < 0:
+            raise ValueError("Require images_per_class > 0 and seed >= 0")
+
+
+@dataclass
+class TransitionDiscoveryConfig:
+    enabled: bool = False
+    mode: str = "recommendation"
+    min_source_images: int = 20
+    min_availability: float = 0.8
+    min_application_coverage: float = 0.8
+    difficult_below: float = 0.3
+    intermediate_high_above: float = 0.8
+    easy_at: float = 0.9
+    auto_count: int = 3
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool or self.mode not in ("manual", "recommendation", "automatic"):
+            raise ValueError("Invalid transition_discovery enabled/mode")
+        if any(type(v) is not int or v < 1 for v in (self.min_source_images, self.auto_count)):
+            raise ValueError("Transition support and auto_count must be positive integers")
+        if not 0 <= self.difficult_below <= self.intermediate_high_above < self.easy_at <= 1:
+            raise ValueError("Invalid ordered difficulty thresholds")
+        if not 0 <= self.min_availability <= 1 or not 0 <= self.min_application_coverage <= 1:
+            raise ValueError("Invalid discovery availability/application thresholds")
 
 
 @dataclass
@@ -363,6 +396,8 @@ class ExperimentConfig:
     adaptive: AdaptiveConfig = field(default_factory=AdaptiveConfig)
     _config_path: Optional[Path] = field(default=None, repr=False)
     adaptive_progress: AdaptiveProgressConfig = field(default_factory=AdaptiveProgressConfig)
+    balanced_dataset: BalancedDatasetConfig = field(default_factory=BalancedDatasetConfig)
+    transition_discovery: TransitionDiscoveryConfig = field(default_factory=TransitionDiscoveryConfig)
 
     # ---- helpers -----------------------------------------------------------
 
@@ -565,6 +600,15 @@ def load_config(path: str | Path) -> ExperimentConfig:
     if not isinstance(raw, dict):
         raise ValueError("Config file must be a YAML mapping at the top level.")
 
+    legacy = sorted(set(raw.get("adaptive") or {}) & {"holdout_fraction", "holdout_image_ids"})
+    if "search_per_class" in (raw.get("balanced_dataset") or {}):
+        legacy.append("balanced_dataset.search_per_class")
+    if legacy:
+        raise ValueError("Legacy search/holdout options are unsupported: " + ", ".join(legacy)
+                         + ". Migration: remove these options, use all discovery images, prepare an "
+                         "independent validation dataset and choose NEW dataset/run paths. "
+                         "Historical checkpoints require their original code/config; never overwrite them.")
+
     exp_raw = raw.get("experiment", raw)
 
     name = exp_raw.get("name", path.stem)
@@ -588,6 +632,8 @@ def load_config(path: str | Path) -> ExperimentConfig:
         adaptive=AdaptiveConfig(**(raw.get("adaptive") or {})),
         adaptive_progress=AdaptiveProgressConfig(**(raw.get("adaptive_progress") or {})),
         _config_path=path.resolve(),
+        balanced_dataset=BalancedDatasetConfig(**(raw.get("balanced_dataset") or {})),
+        transition_discovery=TransitionDiscoveryConfig(**(raw.get("transition_discovery") or {})),
     )
 
     # Validate campaign type

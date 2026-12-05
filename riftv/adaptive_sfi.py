@@ -16,6 +16,8 @@ from riftv.config import DISCOVERY_REGISTER_EXCLUSIONS, ExperimentConfig
 from riftv.population import ModelIntrospector, RISCV_REGISTERS
 from riftv.targeted_metrics import full_application, targeted_metrics, truth
 
+EXPERIMENT_PROTOCOL = "search-validation-v2"
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -30,41 +32,44 @@ def labels_from_subset(path: Path) -> np.ndarray:
         for key in ("labels", "y_test", "y"):
             if key in data:
                 labels = np.asarray(data[key])
-                if labels.ndim != 1:
+                if labels.ndim != 1 or not np.issubdtype(labels.dtype, np.integer) or np.any(labels < 0):
                     raise ValueError("Adaptive mode requires a one-dimensional label array.")
                 return labels.astype(int)
     raise ValueError("Subset has no labels/y_test/y array.")
 
 
 def split_images(cfg: ExperimentConfig) -> dict:
+    """Freeze discovery IDs without an internal evaluation partition.
+
+    search_image_ids optionally limits development data in non-balanced runs.
+    It never defines an independent evaluation set.
+    """
+    from riftv.adaptive_validation import load_arrays, image_hash
     a = cfg.adaptive
-    labels = labels_from_subset(cfg.subset_npz_path)
-    if a.search_image_ids:
-        search, holdout = a.search_image_ids, a.holdout_image_ids
-    else:
-        rng = np.random.default_rng(a.seed)
-        search, holdout = [], []
-        for label in sorted(set(labels.tolist())):
-            ids = np.flatnonzero(labels == label).tolist()
-            rng.shuffle(ids)
-            if len(ids) < 2:
-                raise ValueError("Each class needs >=2 images for a stratified search/holdout split.")
-            n = min(len(ids) - 1, max(1, round(len(ids) * a.holdout_fraction)))
-            holdout.extend(ids[:n])
-            search.extend(ids[n:])
-    for ids in (search, holdout):
-        if not ids or min(ids) < 0 or max(ids) >= len(labels):
-            raise ValueError("Adaptive image ID is outside the compiled NPZ subset.")
-        selected = labels[ids]
-        if not np.any(selected == a.source_class) or not np.any(selected != a.source_class):
-            raise ValueError("Both splits need source images and other-class controls.")
-    if set(search) & set(holdout):
-        raise ValueError("Search and holdout overlap.")
-    return {"search": sorted(search), "holdout": sorted(holdout),
-            "subset_sha256": sha256(cfg.subset_npz_path)}
+    images, labels, original_ids = load_arrays(cfg.subset_npz_path)
+    if cfg.balanced_dataset.enabled:
+        from riftv.balanced_dataset import verify_balanced
+        verify_balanced(cfg)
+        if a.search_image_ids and sorted(a.search_image_ids) != list(range(len(labels))):
+            raise ValueError("Balanced discovery requires ALL images; remove search_image_ids.")
+    search = sorted(a.search_image_ids or list(range(len(labels))))
+    if (not search or any(type(i) is not int or i < 0 or i >= len(labels) for i in search)
+            or len(set(search)) != len(search)):
+        raise ValueError("Adaptive image IDs must be unique and inside the compiled NPZ subset.")
+    if not np.any(labels[search] == a.source_class) or not np.any(labels[search] != a.source_class):
+        raise ValueError("Discovery needs source images and other-class controls.")
+    manifest_path = cfg.subset_npz_path.with_suffix(".manifest.json")
+    return {"protocol": EXPERIMENT_PROTOCOL, "search": search,
+            "subset_sha256": sha256(cfg.subset_npz_path), "seed": a.seed,
+            "original_ids": original_ids.tolist(), "labels": labels.tolist(),
+            "image_sha256": [image_hash(x) for x in images],
+            "distribution": dict(sorted(Counter(map(str, labels)).items())),
+            "search_distribution": dict(sorted(Counter(map(str, labels[search])).items())),
+            "development_subset": len(search) != len(labels),
+            "dataset_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None}
 
 
-def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True) -> list[RegisterFault]:
+def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True, capture=None) -> list[RegisterFault]:
     a = cfg.adaptive
     if not a.initial_sfi_csv:
         raise ValueError("Set adaptive.initial_sfi_csv to an audited conventional RegisterFI run first.")
@@ -135,12 +140,14 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                     golden_conflicts.add(image)
                 golden[image] = pred
     faults = df[(df.fault_model == "register") & (df.fault_id >= 0)].copy()
+    if faults.duplicated(["fault_id", "image_id"]).any():
+        raise ValueError("Duplicate fault/image observations; audit attempts before importing SFI")
     if "mode" in faults and (faults["mode"].dropna() != "fault").any():
         raise ValueError("Initial SFI must contain individual faults, not precomputed groups.")
     # Resolve golden references before processing crashes with missing echoes,
     # independently of CSV order. Never silently select one conflicting value.
     for row in faults.to_dict("records"):
-        if pd.isna(row["image_id"]) or int(row["image_id"]) not in split["search"]:
+        if pd.isna(row["image_id"]):
             continue
         image = int(row["image_id"])
         for name in ("golden_pred_class_ref", "golden_pred_class"):
@@ -176,7 +183,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     allowed_bits = cfg.campaign.register.bits
     grouped, source_ids, exclusions = {}, {}, {}
     counts = {"rows_total": len(df), "fault_rows": len(faults), "ranking_rows": 0,
-              "holdout_or_unused_rows": 0, "invalid_rows": 0, "inferred_rows": 0,
+              "unused_discovery_rows": 0, "invalid_rows": 0, "inferred_rows": 0,
               "golden_ineligible_rows": 0}
     counts["missing_expected_fault_image_pairs"] = missing_pairs if selected else None
     counts["source_dispatched_rows"] = sum(not truth(r.get("inferred", False)) for r in faults.to_dict("records"))
@@ -186,7 +193,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             if not 0 <= image < len(labels):
                 raise ValueError("image outside subset")
             if image not in split["search"]:
-                counts["holdout_or_unused_rows"] += 1
+                counts["unused_discovery_rows"] += 1
                 continue
             if image in golden_conflicts:
                 raise ValueError("contradictory golden")
@@ -203,6 +210,8 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                 raise ValueError("contradictory golden")
             golden[image] = refs[0]
             fid = int(row["fault_id"])
+            if cfg.balanced_dataset.enabled and fid not in selected:
+                raise ValueError("fault ID outside frozen selected population")
             sel = selected.get(fid, {})
             def coord(name, fallback=None):
                 value = row.get(name)
@@ -223,10 +232,14 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             ) or fault.slots != cfg.campaign.register.slot_count:
                 raise ValueError("outside configured adaptive domain")
             inferred = truth(row.get("inferred", False))
+            if cfg.balanced_dataset.enabled and row.get("status") == "ok":
+                for field in ("result_seen", "job_ack_seen"):
+                    if field in row and not truth(row[field]):
+                        raise ValueError(f"Successful row has no physical {field}")
             counts["golden_ineligible_rows"] += int(labels[image]) != refs[0]
             counts["inferred_rows"] += inferred
             clean = {**row, "label": int(labels[image]), "golden_pred_class_ref": refs[0],
-                     "dispatched": not inferred}
+                     "dispatched": not inferred and truth(row.get("dispatched", True))}
             grouped.setdefault(fault, []).append(clean)
             source_ids.setdefault(fault, []).append({"csv_line": int(index) + 2, "fault_id": fid,
                                                      "image_id": image})
@@ -236,6 +249,17 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             counts["invalid_rows"] += 1
             exclusions[reason] = exclusions.get(reason, 0) + 1
     ranking = []
+    if not any(int(labels[i]) == a.source_class and golden.get(i) == a.source_class for i in split["search"]):
+        blockers.append("No golden-correct source images in discovery")
+    if cfg.balanced_dataset.enabled:
+        missing_golden = sorted(set(split["search"]) - set(golden))
+        if missing_golden:
+            blockers.append(f"Missing search golden IDs: {missing_golden}")
+        if counts["invalid_rows"]:
+            blockers.append(f"Invalid search rows: {counts['invalid_rows']}")
+    if capture is not None:
+        capture.update(grouped=grouped, golden=golden, selected=selected, blockers=blockers,
+                       csv_sha256=csv_hash, manifest_sha256=sha256(manifest_path) if manifest_path.exists() else None)
     candidate_exclusions = Counter()
     for fault, rows in grouped.items():
         metrics = targeted_metrics(rows, a.source_class, a.target_class, 1)
@@ -264,6 +288,33 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             break
         if stratum not in represented:
             selected.append(row)
+    if cfg.balanced_dataset.enabled and a.candidate_pool_size >= 2:
+        # Reserve exploration for compatible pairs, including weak individual
+        # seeds. A collection of isolated operator/slot seeds cannot form groups.
+        from collections import defaultdict
+        buckets = defaultdict(list)
+        for row in ranking:
+            f = row["fault"]
+            buckets[(f["op"], f["slot"], f["slots"])].append(row)
+        selected = list(exploit)
+        for bucket in sorted(buckets):
+            rows = buckets[bucket]
+            if len(rows) < 2:
+                continue
+            present = [r for r in selected if (r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) == bucket]
+            needed = 2 - min(2, len(present))
+            additions = [r for r in reversed(rows) if r not in selected][:needed]
+            if len(selected) + len(additions) <= a.candidate_pool_size:
+                selected.extend(additions)
+        for row in ranking:
+            if len(selected) == a.candidate_pool_size:
+                break
+            if row not in selected:
+                selected.append(row)
+        pairs = Counter((r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) for r in selected)
+        compatible = next((rows for rows in buckets.values() if len(rows) >= 2), None)
+        if compatible and max(pairs.values(), default=0) < 2:
+            selected = selected[:max(0, a.candidate_pool_size - 2)] + [compatible[0], compatible[-1]]
             represented.add(stratum)
     for row in ranking[len(exploit):]:
         if len(selected) >= a.candidate_pool_size:

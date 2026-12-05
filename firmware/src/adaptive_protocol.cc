@@ -31,6 +31,7 @@ DynamicRequest parse_dynamic_request(const char* line, uint32_t allowed_op_mask)
   DynamicRequest r{};
   r.command = DynamicCommand::Invalid;
   r.seq = r.group_id = r.image_id = -1;
+  r.golden_start = r.golden_count = -1;
   r.error = "malformed_command";
   if (!line || strlen(line) >= kDynamicLineBytes) return r;
   // Bound recursive parser depth before allocating a cJSON tree.
@@ -53,6 +54,15 @@ DynamicRequest parse_dynamic_request(const char* line, uint32_t allowed_op_mask)
     if (p->string && strcmp(p->string, "cmd") == 0) ++cmd_count;
   if (cmd_count != 1) { cJSON_Delete(root); return r; }
   const char* name = cmd->valuestring;
+  if (!strcmp(name, "run_golden") &&
+      (cJSON_GetObjectItemCaseSensitive(root, "image_start") ||
+       cJSON_GetObjectItemCaseSensitive(root, "image_count"))) {
+    if (!get_int(root, "image_start", &r.golden_start) ||
+        !get_int(root, "image_count", &r.golden_count) || r.golden_count < 1) {
+      cJSON_Delete(root);
+      return r;
+    }
+  }
   if (!strcmp(name, "run_golden") || !strcmp(name, "skip_golden") ||
       !strcmp(name, "run_job") || !strcmp(name, "get_overhead") ||
       !strcmp(name, "measure_overhead") || !strcmp(name, "done")) {

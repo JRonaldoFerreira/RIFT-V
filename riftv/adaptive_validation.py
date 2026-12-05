@@ -28,8 +28,9 @@ def load_arrays(path):
         raise ValueError("Expected NHWC images and matching one-dimensional labels/IDs.")
     if not np.isfinite(x).all() or not np.issubdtype(y.dtype, np.integer) or np.any(y < 0):
         raise ValueError("Images must be finite and labels nonnegative integers.")
-    if not np.issubdtype(ids.dtype, np.integer) or len(set(ids.tolist())) != len(ids):
-        raise ValueError("Dataset original IDs must be unique integers.")
+    if (not np.issubdtype(ids.dtype, np.integer) or np.any(ids < 0)
+            or len(set(ids.tolist())) != len(ids)):
+        raise ValueError("Dataset original IDs must be unique nonnegative integers.")
     return x.astype(np.float32), y.astype(np.int64), ids.astype(np.int64)
 
 
@@ -107,7 +108,8 @@ def prepare_validation(cfg, pool_path, partition="MNIST test"):
         selected += draw(controls, v.control_samples)
     destination.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(destination, images=x[selected], labels=y[selected], test_indices=ids[selected])
-    manifest = {"schema_version": 1, "partition": partition,
+    manifest = {"schema_version": 2, "partition": partition,
+                "model_sha256": sha256(cfg.tflite_path),
                 "preprocessing": "normalized NHWC float32; raw MNIST padded by 2 for 32x32 models",
                 "input_pool_sha256": sha256(Path(pool_path)), "input_pool": str(Path(pool_path).resolve()),
                 "original_subset_sha256": sha256(cfg.subset_npz_path),
@@ -116,7 +118,8 @@ def prepare_validation(cfg, pool_path, partition="MNIST test"):
                 "requested": {"source": v.source_samples, "control": v.control_samples},
                 "selected": {"source": v.source_samples, "control": v.control_samples},
                 "image_ids": ids[selected].tolist(), "labels": y[selected].tolist(),
-                "image_sha256": [hashes[i] for i in selected], "overlap_count": 0}
+                "image_sha256": [hashes[i] for i in selected], "overlap_count": 0,
+                "sharing_policy": "Reused for transitions with the same source and selection; shared images are not independent replications"}
     _manifest_path(destination).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return destination
 
@@ -128,12 +131,21 @@ def validation_data(cfg):
         return None
     path = cfg.resolve_path(v.subset_npz)
     manifest = json.loads(_manifest_path(path).read_text(encoding="utf-8"))
+    requested_selection = asdict(v)
+    recorded_selection = dict(manifest["selection"])
+    if manifest.get("schema_version", 1) >= 2:
+        # A generated YAML may spell the same destination as an absolute path.
+        # File location is not a sampling choice; content hashes still bind it.
+        requested_selection.pop("subset_npz")
+        recorded_selection.pop("subset_npz")
     if (manifest["original_subset_sha256"] != sha256(cfg.subset_npz_path)
             or manifest["subset_sha256"] != sha256(path)
-            or manifest["selection"] != asdict(v)
+            or recorded_selection != requested_selection
             or manifest["source_class"] != cfg.adaptive.source_class
-            or manifest["target_class"] != cfg.adaptive.target_class):
+            or (manifest.get("schema_version", 1) < 2 and manifest["target_class"] != cfg.adaptive.target_class)):
         raise ValueError("Validation provenance/config/hash differs; prepare a new validation dataset.")
+    if manifest.get("model_sha256", sha256(cfg.tflite_path)) != sha256(cfg.tflite_path):
+        raise ValueError("Validation model identity changed; prepare a new independent dataset.")
     x, y, ids = load_arrays(path)
     original, _, original_ids = load_arrays(cfg.subset_npz_path)
     hashes = [image_hash(img) for img in x]
@@ -147,6 +159,10 @@ def validation_data(cfg):
     if int(sum(y == cfg.adaptive.source_class)) != v.source_samples or int(sum(y != cfg.adaptive.source_class)) != v.control_samples:
         raise ValueError("Validation selected counts differ from requested counts.")
     return x, y, ids, manifest
+
+
+def labels_from_validation(cfg):
+    return validation_data(cfg)[1]
 
 
 def compiled_dataset(cfg, out):

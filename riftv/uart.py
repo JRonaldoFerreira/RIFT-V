@@ -666,6 +666,7 @@ def capture(
     campaign_type: Optional[str] = None,
     is_multi: bool = False,
     groups_csv: Optional[Path] = None,
+    ledger=None,
 ) -> None:
     """Drive the campaign via job commands, capture results, write JSONL + CSV.
 
@@ -725,9 +726,9 @@ def capture(
     jsonl_path.parent.mkdir(parents=True, exist_ok=True)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
 
-    if jsonl_path.exists():
+    if ledger is None and jsonl_path.exists():
         jsonl_path.unlink()
-    if csv_path.exists():
+    if ledger is None and csv_path.exists():
         csv_path.unlink()
 
     # ---- Auto-detect fault_count / image_count from run directory ----
@@ -782,6 +783,11 @@ def capture(
                 pass
 
     valid = 0
+    def _persist(payload):
+        if ledger is not None:
+            ledger.append(payload)
+        else:
+            _append_jsonl(jsonl_path, payload)
     lq: queue.Queue[str] = queue.Queue()
     stop_ev = threading.Event()
 
@@ -819,6 +825,13 @@ def capture(
             ser.flush()
         except (serial.SerialException, OSError) as exc:
             print(f"[uart] Warning: send failed: {exc}", file=sys.stderr)
+            if ledger is not None:
+                raise ValueError("SFI send failed; unconfirmed jobs remain pending") from exc
+
+    def _verify_boot(payload):
+        if ledger is not None and payload.get("event") == "boot":
+            if payload.get("firmware_hash") != ledger.identity["firmware_file_elf_sha256"]:
+                raise ValueError("Connected SFI firmware hash differs from archived ELF")
 
     def _read_event(timeout: Optional[float] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Return (payload, None) or (None, error_kind).
@@ -843,12 +856,13 @@ def capture(
             # object before falling back to the warning markers.
             payload = _try_recover_partial_json(line)
             if payload is not None:
+                _verify_boot(payload)
                 return payload, None
             low = line.lower()
             is_panic = any(m in low for m in _PANIC_MARKERS)
             is_warn = any(m in low for m in _SYSTEM_WARNING_MARKERS)
             if is_panic or is_warn:
-                _append_jsonl(jsonl_path, {
+                _persist({
                     "event": "_system_warning",
                     "warning_type": "panic" if is_panic else "system_warning",
                     "uart_line": line[:500],
@@ -856,6 +870,7 @@ def capture(
             else:
                 print(f"[WARN] Non-JSON: {line[:200]}", file=sys.stderr)
             return None, "non_json"
+        _verify_boot(payload)
         return payload, None
 
     def _wait_for_boot(timeout_s: Optional[float] = None) -> bool:
@@ -884,6 +899,7 @@ def capture(
         print("[uart] Running golden phase...", file=sys.stderr)
         golden_deadline = time.monotonic() + GOLDEN_TIMEOUT_S
         golden_prev_t = time.monotonic()
+        pass_seen = set()
 
         while True:
             remaining = golden_deadline - time.monotonic()
@@ -904,6 +920,7 @@ def capture(
             event = payload.get("event")
 
             if event == "boot":
+                pass_seen.clear()
                 print("[uart] Crash during golden! Retrying...", file=sys.stderr)
                 _send_cmd({"cmd": "run_golden"})
                 continue
@@ -920,13 +937,16 @@ def capture(
                         ms = round(float(elapsed), 3)
                         golden_elapsed_ms[int(img_id)] = ms
                         payload["elapsed_ms"] = ms
-                _append_jsonl(jsonl_path, payload)
+                _persist(payload)
                 valid += 1
 
             # Cache golden predictions for skip_golden patching
             if event == "result" and payload.get("phase") == "golden":
                 img_id = payload.get("image_id")
                 if img_id is not None:
+                    pass_seen.add(int(img_id))
+                    if ledger is not None and int(img_id) in ledger.golden and ledger.golden[int(img_id)] != int(payload.get("pred_class", -1)):
+                        raise ValueError("Golden changed during balanced SFI resume/recovery")
                     golden_cache[int(img_id)] = (
                         int(payload.get("pred_class", -1)),
                         float(payload.get("top1_prob", 0.0)),
@@ -938,7 +958,7 @@ def capture(
                     golden_result_times.append(time.monotonic())
 
             if event == "memory_map":
-                _append_jsonl(jsonl_path, payload)
+                _persist(payload)
 
             if event == "progress":
                 phase = payload.get("phase", "?")
@@ -947,6 +967,8 @@ def capture(
                 print(f"[PROGRESS] {phase}: {cur}/{tot} ({pct:.1f}%)", file=sys.stderr)
 
             if event == "golden_done":
+                if ledger is not None and pass_seen != set(range(image_count)):
+                    raise ValueError("Balanced SFI golden pass incomplete; no fault jobs may use partial timing profiles")
                 print("[uart] Golden phase complete.", file=sys.stderr)
                 return True
 
@@ -1022,6 +1044,7 @@ def capture(
                     except json.JSONDecodeError:
                         continue
                     if payload.get("event") == "boot":
+                        _verify_boot(payload)
                         return True
             return False
         finally:
@@ -1201,7 +1224,8 @@ def capture(
 
         total_jobs = fault_count * image_count
         jobs: "deque[Tuple[int, int]]" = deque(
-            (fi, img) for fi in range(fault_count) for img in range(image_count)
+            ledger.pending() if ledger is not None else
+            ((fi, img) for fi in range(fault_count) for img in range(image_count))
         )
         crash_retries: Dict[Tuple[int, int], int] = {}
         # Per-fault recovery metadata.  Populated in two cases:
@@ -1249,7 +1273,7 @@ def capture(
                 "its remaining images are inferred.",
                 file=sys.stderr,
             )
-        completed = 0
+        completed = len(ledger.done) if ledger is not None else 0
         crash_outcomes = 0
 
         def _make_crash_result(fi_idx: int, image_id: int) -> Dict[str, Any]:
@@ -1357,7 +1381,7 @@ def capture(
                     ),
                     inferred=True,
                 )
-                _append_jsonl(jsonl_path, cr)
+                _persist(cr)
                 valid += 1
                 crash_outcomes += 1
                 continue
@@ -1392,6 +1416,10 @@ def capture(
                     break
 
                 if event == "result":
+                    if ledger is not None and (payload.get("phase") != "fault"
+                            or payload.get("fault_id") != fault_id_map.get(fi, fi)
+                            or payload.get("image_id") != img):
+                        raise ValueError("SFI result does not match the dispatched fault/image job")
                     # Patch golden fields from host cache when golden
                     # was skipped after a crash recovery.
                     if golden_cache and payload.get("phase") == "fault":
@@ -1516,7 +1544,7 @@ def capture(
                                     job_ack_seen=False,
                                     recovery_method=RECOVERY_METHOD_NONE,
                                 )
-                                _append_jsonl(jsonl_path, fhr)
+                                _persist(fhr)
                                 valid += 1
                                 crash_outcomes += 1
 
@@ -1532,7 +1560,7 @@ def capture(
                                     job_ack_seen=False,
                                     recovery_method=recovery_method,
                                 )
-                                _append_jsonl(jsonl_path, crash_row)
+                                _persist(crash_row)
                                 valid += 1
                                 crash_outcomes += 1
                                 crash_row_written = False  # already flushed
@@ -1585,7 +1613,7 @@ def capture(
                         job_ack_seen=False,
                         recovery_method=recovery_method,
                     )
-                    _append_jsonl(jsonl_path, crash_row)
+                    _persist(crash_row)
                     valid += 1
                     crash_outcomes += 1
 
@@ -1680,7 +1708,7 @@ def capture(
                     job_ack_seen=True,
                     recovery_method=RECOVERY_METHOD_NONE,
                 )
-                _append_jsonl(jsonl_path, pending_result)
+                _persist(pending_result)
                 valid += 1
                 # A successful (non-crash) result resets the consecutive-
                 # crash counter for this fault, so any later crash starts
@@ -1724,7 +1752,7 @@ def capture(
                 continue
             evt = payload.get("event")
             if evt in ("overhead_summary", "overhead_calibration"):
-                _append_jsonl(jsonl_path, payload)
+                _persist(payload)
                 print(
                     f"[uart] {evt}: "
                     f"{payload.get('cycles_per_injection', '?')} cycles/injection "
@@ -1748,6 +1776,10 @@ def capture(
         ser.close()
         if pico_sup is not None:
             pico_sup.close()
+        if ledger is not None:
+            ledger.save()
+            build_csv(jsonl_path, csv_path, campaign_type=campaign_type,
+                      is_multi=is_multi, groups_csv=groups_csv)
 
     build_csv(jsonl_path, csv_path, campaign_type=campaign_type,
               is_multi=is_multi, groups_csv=groups_csv)

@@ -39,10 +39,9 @@ adaptive:
   require_full_application: true
   selection_policy: asr_then_preservation
   seed: 1337
-  holdout_fraction: 0.25
   validation:
     enabled: true
-    subset_npz: ../models/mnist_independent_validation.npz
+    subset_npz: ../models/mnist_independent_validation_v2.npz
     source_samples: 100
     control_samples: 100
     seed: 1337
@@ -81,7 +80,7 @@ serial:
   job_timeout_max_s: 60
   adaptive_golden_max_attempts: 3
 output:
-  dir: ../runs/adaptive_resilient_com3_20261203
+  dir: ../runs/adaptive_resilient_com3_20261203_search_validation_v2
   formats:
   - csv
   - jsonl

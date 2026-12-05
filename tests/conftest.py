@@ -53,8 +53,7 @@ def adaptive_fixture(tmp_path):
                          "register": {"slot_count": 1, "registers": ["a7"]}},
                firmware={"src_dir": str(tmp_path / "firmware")},
                adaptive={"enabled": True, "initial_sfi_csv": str(csv), "candidate_pool_size": 2,
-                         "beam_width": 2, "max_group_evaluations": 3, "random_seeds": [42],
-                         "search_image_ids": [0, 1], "holdout_image_ids": [2, 3]},
+                         "beam_width": 2, "max_group_evaluations": 3, "random_seeds": [42]},
                output={"dir": str(tmp_path / "out")})
     path = tmp_path / "adaptive.yaml"
     path.write_text(yaml.safe_dump(raw), encoding="utf-8")

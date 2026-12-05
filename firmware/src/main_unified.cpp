@@ -8,6 +8,7 @@
 #include "driver/usb_serial_jtag.h"
 #endif
 #include "esp_attr.h"
+#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -313,7 +314,11 @@ void protocol_send_boot(void) {
                "\"firmware_hash\":\"%s\",\"protocol_version\":1}\n",
                static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
 #else
-  proto_printf("{\"event\":\"boot\",\"status\":\"ready\"}\n");
+  char firmware_hash[65];
+  const esp_app_desc_t* desc = esp_app_get_description();
+  for (size_t i = 0; i < 32; ++i)
+    snprintf(&firmware_hash[2 * i], 3, "%02x", desc->app_elf_sha256[i]);
+  proto_printf("{\"event\":\"boot\",\"status\":\"ready\",\"firmware_hash\":\"%s\"}\n", firmware_hash);
 #endif
 }
 
@@ -794,6 +799,9 @@ extern "C" void app_main(void) {
   static int32_t golden_pred_class[kNumCampaignImages];
   static float golden_top1_prob[kNumCampaignImages];
   bool golden_done = false;
+#if defined(FI_DYNAMIC_GROUP)
+  static bool golden_valid[kNumCampaignImages] = {};
+#endif
   bool wdt_active = false;
 
   // ---- Announce boot (neutral — firmware does NOT decide to resume) ----
@@ -836,7 +844,7 @@ extern "C" void app_main(void) {
     }
     if (dynamic.command == DynamicCommand::Capabilities) {
       proto_printf("{\"event\":\"capabilities\",\"seq\":%ld,\"protocol_version\":1,"
-                   "\"dynamic_group\":true,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
+                   "\"dynamic_group\":true,\"scoped_golden\":true,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
                    "\"subset_sha256\":\"%s\",\"validation_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
                    static_cast<long>(dynamic.seq), static_cast<unsigned>(kDynamicMaxFaults),
@@ -878,7 +886,7 @@ extern "C" void app_main(void) {
     if (dynamic.command == DynamicCommand::Run) {
       const int32_t img = dynamic.image_id;
       if (!golden_done || !g_dynamic_count || dynamic.group_id != g_dynamic_group_id ||
-          img < 0 || static_cast<uint32_t>(img) >= kNumCampaignImages) {
+          img < 0 || static_cast<uint32_t>(img) >= kNumCampaignImages || !golden_valid[img]) {
         proto_printf("{\"event\":\"error\",\"seq\":%ld,\"msg\":\"dynamic_not_ready_or_invalid_image\"}\n",
                      static_cast<long>(dynamic.seq));
         continue;
@@ -938,7 +946,17 @@ extern "C" void app_main(void) {
 
     // ---- run_golden: batch golden phase (no fault injection, safe) ----
     if (cmd.type == FI_CMD_RUN_GOLDEN) {
+      uint32_t golden_start = 0, golden_stop = kNumCampaignImages;
 #if defined(FI_DYNAMIC_GROUP)
+      if (dynamic.golden_count >= 0) {
+        golden_start = static_cast<uint32_t>(dynamic.golden_start);
+        const uint32_t count = static_cast<uint32_t>(dynamic.golden_count);
+        if (golden_start >= kNumCampaignImages || count > kNumCampaignImages - golden_start) {
+          proto_printf("{\"event\":\"error\",\"msg\":\"invalid_golden_range\"}\n");
+          continue;
+        }
+        golden_stop = golden_start + count;
+      }
       if (wdt_active) {
         esp_task_wdt_delete(NULL);
         wdt_active = false;
@@ -959,8 +977,8 @@ extern "C" void app_main(void) {
       memory_fi_set_profiling(&g_memory_fi_ctx, true);
 #endif
 
-      protocol_send_progress("golden", 0, kNumCampaignImages);
-      for (uint32_t image_id = 0; image_id < kNumCampaignImages; ++image_id) {
+      protocol_send_progress("golden", 0, golden_stop - golden_start);
+      for (uint32_t image_id = golden_start; image_id < golden_stop; ++image_id) {
         const float* image_ptr = &g_mnist_images[image_id * image_size];
         const InferenceSummary summary = run_inference(
 #if defined(FI_DYNAMIC_GROUP)
@@ -971,6 +989,9 @@ extern "C" void app_main(void) {
             image_ptr, image_size, -1);
         golden_pred_class[image_id] = summary.pred_class;
         golden_top1_prob[image_id] = summary.top1_prob;
+#if defined(FI_DYNAMIC_GROUP)
+        golden_valid[image_id] = summary.ok;
+#endif
         protocol_send_golden_result(static_cast<int32_t>(image_id), g_mnist_labels[image_id],
                                     summary.pred_class, summary.top1_prob,
                                     summary.ok ? "ok" : "invoke_failed");
@@ -978,7 +999,7 @@ extern "C" void app_main(void) {
           vTaskDelay(1);
         }
       }
-      protocol_send_progress("golden", kNumCampaignImages, kNumCampaignImages);
+      protocol_send_progress("golden", golden_stop - golden_start, golden_stop - golden_start);
 
 #if defined(FI_CAMPAIGN_REGISTER)
       register_fi_set_profiling(&g_register_fi_ctx, false);

@@ -104,12 +104,13 @@ class ValidationMock(CampaignMock):
         if cmd["cmd"] == "capabilities":
             self.commands.append(cmd)
             self.emit(dict(event="capabilities", seq=cmd["seq"], protocol_version=1, dynamic_group=True,
-                max_faults=2, image_count=len(self.labels), model_sha256=sha256(self.cfg.tflite_path),
+                max_faults=2, scoped_golden=True, image_count=len(self.labels), model_sha256=sha256(self.cfg.tflite_path),
                 subset_sha256=sha256(self.cfg.subset_npz_path), validation_sha256=self.validation_hash,
                 fault_duration="transient"))
         elif cmd["cmd"] == "run_golden":
             self.commands.append(cmd)
-            for i, label in enumerate(self.labels):
+            for i in range(cmd.get("image_start", 0), cmd.get("image_start", 0) + cmd.get("image_count", len(self.labels))):
+                label = self.labels[i]
                 self.emit(dict(event="result", phase="golden", image_id=i, label=label, pred_class=label, status="ok"))
             self.emit(dict(event="golden_done"))
         elif cmd["cmd"] == "run_dynamic":
@@ -132,7 +133,7 @@ def test_search_freezes_before_validation_and_reports_shared_firmware(adaptive_f
     out = tmp_path / "campaign"
     campaign = AdaptiveCampaign(cfg, out, client)
     campaign.search()
-    assert {c["img"] for c in mock.commands if c["cmd"] == "run_dynamic"} == {0, 1}
+    assert {c["img"] for c in mock.commands if c["cmd"] == "run_dynamic"} == {0, 1, 2, 3}
     frozen = (out / "best_group.json").read_bytes()
     assert not json.loads(frozen)["validation_used_for_selection"]
     campaign.evaluate()
@@ -143,14 +144,14 @@ def test_search_freezes_before_validation_and_reports_shared_firmware(adaptive_f
     assert report["selected_groups_sha256"] == sha256(out / "best_group.json")
     assert report["binary_policy"].startswith("same adaptive firmware")
     paired = json.loads((out / "paired_comparison.json").read_text())
-    assert {r["evaluation_phase"] for r in paired["comparisons"]} == {"search", "holdout", "validation"}
+    assert {r["evaluation_phase"] for r in paired["comparisons"]} == {"search", "validation"}
     for name in ("paired_image_comparison.csv", "paired_comparison_summary.csv", "asr_gain_by_method.svg",
                  "asr_by_method.svg", "paired_outcomes.svg", "asr_by_phase.svg", "budget_prefix_comparison.csv"):
         assert (out / name).stat().st_size > 50
     jobs = len([c for c in mock.commands if c["cmd"] == "run_dynamic"])
     AdaptiveCampaign(cfg, out, client).evaluate()
     assert len([c for c in mock.commands if c["cmd"] == "run_dynamic"]) == jobs
-    with pytest.raises(ValueError, match="Holdout already"):
+    with pytest.raises(ValueError, match="Validation already"):
         AdaptiveCampaign(cfg, out, client).search()
 
 
@@ -166,7 +167,8 @@ def test_changed_validation_identity_rejected(adaptive_fixture, tmp_path):
 
 def test_interrupted_final_evaluation_locks_optimization(adaptive_fixture, tmp_path, monkeypatch):
     cfg, _, _ = adaptive_fixture
-    mock = CampaignMock(cfg)
+    enable(cfg, tmp_path)
+    mock = ValidationMock(cfg)
     client = DynamicClient(mock, cfg.serial)
     out = tmp_path / "interrupted"
     campaign = AdaptiveCampaign(cfg, out, client)
@@ -177,7 +179,7 @@ def test_interrupted_final_evaluation_locks_optimization(adaptive_fixture, tmp_p
     with pytest.raises(ProtocolError):
         campaign.evaluate()
     assert (out / "evaluation_started.json").exists() and not (out / "holdout_report.json").exists()
-    with pytest.raises(ValueError, match="Holdout already"):
+    with pytest.raises(ValueError, match="Validation already"):
         AdaptiveCampaign(cfg, out, client).search()
 
 
@@ -188,11 +190,11 @@ def test_validation_config_rejects_invalid_options():
             ValidationConfig(**options).validate()
 
 
-def test_real_original_split_stays_74_images():
+def test_real_original_dataset_uses_all_100_images():
     repo = Path(__file__).resolve().parents[1]
     cfg = load_config(repo / "configs/registerfi_adaptive_com3_20261202.yaml")
     split = split_images(cfg)
-    assert len(split["search"]) == 74 and len(split["holdout"]) == 26
+    assert len(split["search"]) == 100 and "holdout" not in split
     assert "validation" not in split
     assert cfg.adaptive.max_group_evaluations == 90
     assert cfg.adaptive.exhaustive.max_group_evaluations == 793

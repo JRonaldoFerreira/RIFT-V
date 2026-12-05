@@ -5,7 +5,7 @@ por fase estão em [Execução adaptativa e validade experimental](adaptive_resi
 As contagens de testes abaixo registram a entrega anterior do acompanhamento.
 
 O acompanhamento é exclusivo do host Python. Beam, buscas aleatórias por semente,
-referência exaustiva, golden, holdout e validação independente mostram a fase atual.
+referência exaustiva, golden limitado e validação independente mostram a fase atual.
 Não há novos comandos UART, dependências, compilação ou flash necessários para
 essa melhoria. O acompanhamento convencional em `uart.py` permanece intacto.
 
@@ -16,7 +16,7 @@ riftv configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-search --ru
 ```
 
 Esse comando executa somente a busca com o firmware adaptativo compatível já
-gravado. O YAML atual usa COM3, `usb_serial_jtag`, 74 imagens de busca e validação
+gravado. O YAML atual usa COM3, `usb_serial_jtag`, 100 imagens de descoberta e validação
 independente habilitada. A exaustiva está **desativada** nesse arquivo: seu limite
 configurado de 793 não entra na lista de métodos nem no orçamento do painel.
 O orçamento lógico configurado para beam e três sementes é de até 360 consultas;
@@ -48,7 +48,8 @@ adaptive_progress:
 ```
 
 Os argumentos da CLI prevalecem sobre o YAML. Essa seção fica fora de
-`adaptive`: modo e intervalo não entram no fingerprint científico da busca.
+`adaptive`: overrides de modo e intervalo pela CLI nao alteram a identidade.
+O hash do YAML integra o contexto: editar o arquivo exige um novo experimento.
 `--verbose` continua controlando apenas a saída do PlatformIO.
 Atualizações normais respeitam o intervalo; início/fim de métodos, falhas e
 recuperações aparecem imediatamente, com flush. Heartbeats durante a espera
@@ -98,7 +99,7 @@ O acompanhamento reconstrói grupos, cache, tempos e métodos concluídos a part
 do checkpoint e dos eventos atômicos já existentes. Lê `candidates.jsonl` uma
 vez ao abrir a busca para recuperar tentativas interrompidas. Não cria arquivos
 experimentais adicionais nem modifica o formato dos artefatos científicos.
-Holdout/validação recuperam o prefixo confirmado no cache de avaliação ou no
+A validacao independente recupera o prefixo confirmado no cache de avaliação ou no
 relatório validado; grupos incompletos são executados novamente.
 
 **Campanhas da versão anterior podem ser incompatíveis.** A identidade já inclui
@@ -106,7 +107,8 @@ hashes de `adaptive_search.py`, `adaptive_campaign.py`, `adaptive_protocol.py` e
 `config.py`, alterados nesta melhoria. A verificação permanece ativa: nenhum hash
 ou checkpoint foi reescrito para forçar retomada. Conclua uma campanha antiga
 usando a versão que a iniciou ou comece com um diretório novo, como no comando
-acima. O firmware continua o mesmo. Campanhas iniciadas nesta versão podem ser
+acima. O firmware antigo precisa ser recompilado para suportar golden limitado.
+Busca e validacao usam o mesmo binario adaptativo atualizado. Campanhas iniciadas nesta versão podem ser
 retomadas com o mesmo `--run-dir`, configuração científica, dados e firmware;
 modo/intervalo de apresentação podem mudar.
 
@@ -122,7 +124,7 @@ imagens sintéticos. Não abre portas seriais e não representa resultados físi
 Veja a saída produzida em [adaptive_progress_demo.txt](../validation/adaptive_progress_demo.txt).
 Os testes cobrem métodos/sementes, cache, contadores após commit, retomada
 parcial/concluída, limites, ETA, crashes, timeouts, recuperação fatal, aplicações
-parciais, holdout, validação, terminais, CLI e igualdade dos resultados científicos
+parciais, validação independente, terminais, CLI e igualdade dos resultados científicos
 com a apresentação ligada/desligada.
 
 A comparação adicional com o `adaptive_search.py` original do Git está em

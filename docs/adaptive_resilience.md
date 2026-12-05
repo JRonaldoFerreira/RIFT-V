@@ -276,10 +276,9 @@ São três propriedades diferentes, sempre acompanhadas de numerador/denominador
 
 - `search_asr`: sucessos direcionados X→Y / imagens de X golden-corretas do
   conjunto de busca. É efetividade no conjunto usado para selecionar candidatos.
-- `holdout_asr`: a mesma razão no holdout original, congelado antes da busca.
 - `validation_asr`: a mesma razão nas novas imagens independentes de X, avaliadas
   somente depois de congelar os vencedores. Mede a generalização independente.
-- `search_preservation`, `holdout_preservation`, `validation_preservation`:
+- `search_preservation`, `validation_preservation`:
   controles golden-corretos preservados / controles elegíveis da respectiva fase.
   Medem seletividade sobre as outras classes.
 - Disponibilidade: resultados válidos / inferências realmente despachadas.
@@ -288,22 +287,25 @@ São três propriedades diferentes, sempre acompanhadas de numerador/denominador
   conjunto planejado em campos separados.
 
 Os antigos `asr_integral`, `preservation_integral`, `application_coverage` e
-`completed` permanecem disponíveis. Nenhuma métrica de holdout/validação entra
-no ranking, ajuste ou parada. A verificação golden inicial conhece a elegibilidade
-das imagens compiladas, mas não mede a resposta delas às falhas para otimizar.
+`completed` permanecem disponíveis. Nenhuma métrica de validação entra
+no ranking, ajuste ou parada. O golden inicial percorre apenas a descoberta. O golden independente ocorre
+somente apos congelamento e bloqueio duravel da otimizacao.
 Os vencedores são congelados em `best_group.json` antes da validação; o lock
 existente impede voltar à otimização depois de iniciar a avaliação independente.
 
 `comparison.json`, `scores.csv`, `score_vs_evaluations.csv` e `anytime_asr.svg`
 comparam algoritmos usando somente a busca e seus orçamentos. Separadamente,
 `scientific_report.json`, `scientific_report.txt` e `metrics_by_phase.csv` comparam
-os grupos previamente selecionados, fase a fase. `holdout_report.json` e
-`validation_report.json` preservam os nomes anteriores e incluem os aliases
-explícitos das respectivas fases. Não há escolha retrospectiva de vencedores
+os grupos previamente selecionados, fase a fase. `validation_report.json` registra somente imagens independentes; nao existe
+nova fase operacional de holdout. Não há escolha retrospectiva de vencedores
 com base em generalização. O relatório pareado existente permanece disponível
 quando há um indivíduo completo como referência.
 
-## PowerShell: nova execução e retomada
+## Registro historico: execucao e retomada anteriores
+
+As medicoes e comandos abaixo descrevem o protocolo anterior. Para novas
+execucoes, use [o protocolo search-validation-v2](adaptive_independent_validation.md);
+nao retome estes diretorios historicos com o codigo novo.
 
 Foram preparados diretórios novos e auditados, sem sobrescrever campanhas:
 `runs/adaptive_resilient_pilot_com3_20261203` e
@@ -376,7 +378,7 @@ executadas 148 inferências com falha, exclusivamente nas 74 imagens de busca:
 
 A dupla deste piloto é a combinação selecionada pelo fluxo de piloto atual; não
 se deve igualá-la à dupla do artefato histórico apenas pela cardinalidade. O
-piloto não executa falhas nas imagens do holdout nem na validação independente,
+piloto executa falhas apenas na descoberta,
 portanto não fornece uma medida nova de generalização. Não ocorreram crashes ou
 timeouts nesses dois grupos. Recuperação, interrupção após crashes, censura e
 retomada foram verificadas com clientes simulados; não se afirma uma reprodução

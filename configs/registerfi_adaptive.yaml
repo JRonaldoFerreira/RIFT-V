@@ -31,7 +31,13 @@ adaptive:
   require_full_application: true
   selection_policy: asr_then_preservation
   seed: 1337
-  holdout_fraction: 0.25
+  validation:
+    enabled: true
+    subset_npz: ../models/mnist_independent_validation_v2.npz
+    source_samples: 100
+    control_samples: 100
+    seed: 1337
+    stratify_controls: true
   random_seeds: [1337, 42, 2026]
   max_unavailability: 0.2
   min_application_coverage: 0.8
@@ -44,6 +50,7 @@ firmware:
   idf_target: esp32c6
   monitor_speed: 460800
   flash_size: 4MB
+  partitions: partitions_singleapp_4mb.csv
 serial:
   port: COM18              # Adjust to your board and physical USB connection
   baud: 460800
@@ -51,5 +58,5 @@ serial:
   crash_inference_threshold: 0
   job_timeout_max_s: 60
 output:
-  dir: "../runs/adaptive_register_1_to_8"
+  dir: "../runs/adaptive_register_1_to_8_search_validation_v2"
   formats: [csv, jsonl]

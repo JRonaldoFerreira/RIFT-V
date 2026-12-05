@@ -57,28 +57,30 @@ class CampaignMock(FirmwareMock):
             super().write(data)
 
 
-def test_search_resume_frozen_holdout_and_no_holdout_selection(adaptive_fixture, tmp_path):
+def test_search_resume_frozen_independent_validation(adaptive_fixture, tmp_path):
     cfg, _, _ = adaptive_fixture
-    mock = CampaignMock(cfg)
+    from test_independent_validation import enable, ValidationMock
+    enable(cfg, tmp_path)
+    mock = ValidationMock(cfg)
     client = DynamicClient(mock, cfg.serial)
     out = tmp_path / "session"
     campaign = AdaptiveCampaign(cfg, out, client)
     campaign.search()
     dispatched = [c for c in mock.commands if c["cmd"] == "run_dynamic"]
-    assert {c["img"] for c in dispatched} == {0, 1}
-    assert len(dispatched) == 6  # two singles plus pair; comparisons use cache
-    assert json.loads((out / "comparison.json").read_text())["dispatched_inferences"] == 6
+    assert {c["img"] for c in dispatched} == {0, 1, 2, 3}
+    assert len(dispatched) == 12  # two singles plus pair; comparisons use cache
+    assert json.loads((out / "comparison.json").read_text())["dispatched_inferences"] == 12
     frozen = json.loads((out / "best_group.json").read_text())
-    assert not frozen["holdout_used_for_selection"]
+    assert not frozen["validation_used_for_selection"]
     assert not json.loads((out / "manifest.json").read_text())["hil_executed"]
     AdaptiveCampaign(cfg, out, client).search()
-    assert len([c for c in mock.commands if c["cmd"] == "run_dynamic"]) == 6
+    assert len([c for c in mock.commands if c["cmd"] == "run_dynamic"]) == 12
     report = AdaptiveCampaign(cfg, out, client).evaluate()
     held = json.loads(report.read_text())
-    assert held["holdout_image_ids"] == [2, 3]
+    assert held["validation_image_ids"] == list(range(4, 11))
     assert held["methods"]["beam"]["asr_integral"] == 1
-    assert {c["img"] for c in mock.commands if c["cmd"] == "run_dynamic"} == {0, 1, 2, 3}
-    with pytest.raises(ValueError, match="Holdout already"):
+    assert {c["img"] for c in mock.commands if c["cmd"] == "run_dynamic"} == set(range(11))
+    with pytest.raises(ValueError, match="Validation already"):
         AdaptiveCampaign(cfg, out, client).search()
 
 

@@ -1,4 +1,4 @@
-"""Adaptive lifecycle, frozen data splits, provenance and experiment artifacts."""
+"""Discovery/search and independent validation with frozen groups and provenance."""
 from __future__ import annotations
 
 import hashlib
@@ -13,7 +13,7 @@ import pandas as pd
 from riftv.adaptive_protocol import DeviceReset, DynamicClient, ProtocolError, PROTOCOL_VERSION
 from riftv.adaptive_progress import AdaptiveProgress
 from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group, signature, GroupDomain, comparison_pool, validate_search_budget
-from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images
+from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images, EXPERIMENT_PROTOCOL
 from riftv.targeted_metrics import targeted_metrics, truth
 from riftv.adaptive_storage import atomic_write_json, storage_compatible_context
 
@@ -39,10 +39,17 @@ class AdaptiveCampaign:
         self.owns_client = client is None
         self.progress = (progress if progress is not None else
                          AdaptiveProgress(cfg.adaptive_progress.mode, cfg.adaptive_progress.interval_s))
+        # Reject historical runs before writing any audit, split or manifest.
+        manifest_path = self.out / "manifest.json"
+        previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
+        if ((previous is not None and previous.get("experiment_protocol") != EXPERIMENT_PROTOCOL)
+                or (self.out / "holdout_report.json").exists()
+                or (self.out / "holdout_evaluation_cache.json").exists()):
+            raise ValueError("Legacy holdout experiment: preserve historical artifacts and use a NEW run directory.")
         self.split = split_images(cfg)
         split_path = self.out / "dataset_split.json"
         if split_path.exists() and json.loads(split_path.read_text(encoding="utf-8")) != self.split:
-            raise ValueError("Frozen dataset split changed. Use a new run directory.")
+            raise ValueError("Frozen discovery dataset/protocol changed. Use a new run directory.")
         _write(split_path, self.split)
 
     def audit(self):
@@ -74,18 +81,16 @@ class AdaptiveCampaign:
         self.client.required_max_faults = self.cfg.adaptive.max_group_size
         self.client.handshake()
         self.client.clear_group()
-        self._notify("phase_started", phase="Checking golden reference")
-        golden = self.client.run_golden()
         labels = labels_from_subset(self.cfg.subset_npz_path)
+        self.discovery_count = len(labels)
         self.validation_manifest = None
         if validation is not None:
-            import numpy as np
             _, validation_labels, _, self.validation_manifest = validation
             self.split["validation"] = list(range(len(labels), len(labels) + len(validation_labels)))
-            labels = np.concatenate((labels, validation_labels))
-        if set(golden) != set(range(len(labels))) or any(golden[i]["label"] != int(labels[i]) for i in golden):
-            raise ProtocolError("Compiled image IDs/labels differ from the configured NPZ.")
         caps = self.client.capabilities
+        expected_count = len(labels) + len(self.split.get("validation", []))
+        if caps.get("image_count") != expected_count:
+            raise ProtocolError("Compiled image count differs from the configured NPZ datasets.")
         expected_validation = self.validation_manifest["subset_sha256"] if self.validation_manifest else ""
         if caps.get("validation_sha256", "") != expected_validation:
             raise ProtocolError("Compiled validation dataset differs from YAML; prepare/build/flash again.")
@@ -94,15 +99,19 @@ class AdaptiveCampaign:
                 raise ProtocolError(f"Compiled firmware {key} differs from YAML data. Prepare/build/flash again.")
         if caps.get("fault_duration") != self.cfg.campaign.fault_duration:
             raise ProtocolError("Compiled fault duration differs from YAML.")
-        for name, ids in self.split.items():
-            if name not in ("search", "holdout"):
-                continue
-            eligible = [golden[i] for i in ids if golden[i]["pred_class"] == golden[i]["label"]]
-            if not any(r["label"] == self.cfg.adaptive.source_class for r in eligible) or not any(
-                r["label"] != self.cfg.adaptive.source_class for r in eligible
-            ):
-                raise ProtocolError(f"No golden-correct source/control eligibility in {name} split.")
-        context_data = {"config": asdict(self.cfg.adaptive), "split": self.split,
+        self._notify("phase_started", phase="Checking golden reference (discovery only)")
+        self.client.golden_image_range = (0, len(labels))
+        golden = self.client.run_golden()
+        if set(golden) != set(range(len(labels))) or any(golden[i]["label"] != int(labels[i]) for i in golden):
+            raise ProtocolError("Compiled image IDs/labels differ from the configured NPZ.")
+        eligible = [golden[i] for i in self.split["search"] if golden[i]["pred_class"] == golden[i]["label"]]
+        if not any(r["label"] == self.cfg.adaptive.source_class for r in eligible) or not any(
+            r["label"] != self.cfg.adaptive.source_class for r in eligible
+        ):
+            raise ProtocolError("No golden-correct source/control eligibility in discovery.")
+        context_data = {"experiment_protocol": EXPERIMENT_PROTOCOL,
+                        "yaml_sha256": sha256(self.cfg._config_path) if self.cfg._config_path else None,
+                        "config": asdict(self.cfg.adaptive), "split": self.split,
                         "validation_dataset": self.validation_manifest,
                         "firmware_hash": self.client.firmware_hash, "capabilities": {
                             k: v for k, v in caps.items() if k not in ("seq", "boot_id")},
@@ -113,7 +122,8 @@ class AdaptiveCampaign:
                         "host_code_sha256": {name: sha256(Path(__file__).with_name(name)) for name in (
                             "adaptive_campaign.py", "adaptive_search.py", "adaptive_protocol.py",
                             "adaptive_sfi.py", "targeted_metrics.py", "config.py",
-                            "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py")},
+                            "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py",
+                            "balanced_dataset.py", "transition_discovery.py", "combinatorial_metrics.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
         manifest_path = self.out / "manifest.json"
         previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
@@ -123,7 +133,7 @@ class AdaptiveCampaign:
         manifest = {"context": self.context, **context_data, "protocol_version": PROTOCOL_VERSION,
                     "serial": asdict(self.cfg.serial), "firmware_identity": "ESP-IDF app ELF SHA256",
                     "ranking_is_exploratory": True, "hil_executed": self.owns_client,
-                    "metric_schema_version": 2,
+                    "metric_schema_version": 3,
                     "incomplete_ranking": "below every complete evaluation; never selected for independent validation",
                     "backend": "serial" if self.owns_client else "injected_client"}
         if previous is not None and previous["context"] != self.context:
@@ -272,8 +282,8 @@ class AdaptiveCampaign:
         self.client.clear_group()
         metrics = targeted_metrics(rows, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class, len(group))
         complete = stop_reason is None
-        prefix = {"search": "search", "holdout": "holdout", "validation": "validation"}[phase]
-        return {**metrics, "evaluation_completed": complete, "early_stopped": not complete,
+        prefix = {"search": "search", "validation": "validation"}[phase]
+        return {**metrics, "group_size": len(group), "evaluation_completed": complete, "early_stopped": not complete,
                 "target_asr_still_possible": (metrics["asr_upper_bound"] is not None
                                                and metrics["asr_upper_bound"] >= self.cfg.adaptive.target_asr),
                 "constraints_still_possible": (
@@ -376,9 +386,20 @@ class AdaptiveCampaign:
         pd.DataFrame(rows).to_csv(self.out / "observations.csv", index=False)
 
     def search(self, pilot=False):
-        if (self.out / "holdout_report.json").exists() or (self.out / "evaluation_started.json").exists():
-            raise ValueError("Holdout already evaluated. Frozen experiment cannot resume optimization.")
-        self._notify("phase_started", phase="Auditing SFI candidates and frozen image split")
+        if (self.out / "validation_report.json").exists() or (self.out / "evaluation_started.json").exists():
+            raise ValueError("Validation already started. Frozen experiment cannot resume optimization.")
+        if self.cfg.transition_discovery.enabled:
+            if self.cfg.transition_discovery.mode != "manual":
+                raise ValueError("Select a transition and generate a manual YAML before starting hardware search")
+            from riftv.transition_discovery import scan_transitions, format_profiles
+            profiles, _ = scan_transitions(self.cfg, self.out / "transition_profile")
+            chosen = [p for p in profiles if (p["source"], p["target"]) ==
+                      (self.cfg.adaptive.source_class, self.cfg.adaptive.target_class)]
+            if not chosen:
+                raise ValueError("MNIST transition must be X != Y in 0..9")
+            print(format_profiles(chosen))
+            _write(self.out / "selected_transition_profile.json", chosen[0])
+        self._notify("phase_started", phase="Auditing SFI")
         pool = import_sfi(self.cfg, self.out, self.split, strict=not pilot)
         if not pool:
             raise ValueError("No valid SFI seeds for pilot/search.")
@@ -390,6 +411,7 @@ class AdaptiveCampaign:
             validate_search_budget(self.cfg.adaptive, GroupDomain(
                 comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size))
         self._progress_header("pilot" if pilot else "search", pool)
+        self._notify("phase_started", phase="Preparing discovery images")
         try:
             self._connect()
             search = AdaptiveSearch(self.cfg.adaptive, pool, self._evaluate, self.out, self.context,
@@ -427,10 +449,28 @@ class AdaptiveCampaign:
                        and v.get("evaluation_completed", True)]
             if singles:
                 winners["best_single"] = search.cache[search._best(singles)[0]]
+            if self.cfg.balanced_dataset.enabled:
+                for size in range(2, self.cfg.adaptive.max_group_size + 1):
+                    keys = [k for k, v in search.cache.items() if v["group_size"] == size
+                            and v.get("evaluation_completed", True)]
+                    if keys:
+                        winners[f"best_size_{size}"] = search.cache[search._best(keys)[0]]
+                # Freeze the measured components as well, so validation can compare
+                # a group with its OWN singles without making new selection decisions.
+                frozen_keys = {signature(RegisterFault(**f) for f in v["faults"]) for v in winners.values()}
+                for winner in list(winners.values()):
+                    for fault in winner["faults"]:
+                        key = signature([RegisterFault(**fault)])
+                        if key not in frozen_keys and key in search.cache and search.cache[key].get("evaluation_completed", True):
+                            winners[f"component_{len(frozen_keys)}"] = search.cache[key]
+                            frozen_keys.add(key)
+            self._notify("phase_started", phase="Freezing selected groups")
             _write(self.out / "best_group.json", {"context": self.context, "frozen": True,
                                                   "selected": winners, "excluded_incomplete_methods": excluded,
-                                                  "holdout_used_for_selection": False,
                                                   "validation_used_for_selection": False})
+            _write(self.out / "selection_frozen.json", {
+                "context": self.context, "selected_groups_sha256": sha256(self.out / "best_group.json"),
+                "experiment_protocol": EXPERIMENT_PROTOCOL})
             self._exports(search)
             self._paired_exports(winners)
             # Count real transmissions as well as committed cache entries: a
@@ -487,7 +527,7 @@ class AdaptiveCampaign:
     def _paired_exports(self, selected):
         from riftv.paired_comparison import export_paired
         phases = {"search": {"methods": selected, "image_ids": self.split["search"]}}
-        for phase, name in (("holdout", "holdout_report.json"), ("validation", "validation_report.json")):
+        for phase, name in (("validation", "validation_report.json"),):
             path = self.out / name
             if path.exists():
                 data = json.loads(path.read_text(encoding="utf-8"))
@@ -506,9 +546,12 @@ class AdaptiveCampaign:
     def _scientific_report(self, phases):
         """Presentation only: validation results never flow back to search."""
         rows, lines = [], ["RIFT-V: effectiveness, generalization and preservation", ""]
-        titles = {"search": "SEARCH (selection set)", "holdout": "HOLDOUT (original frozen split)",
+        titles = {"search": "SEARCH (development/selection images)",
                   "validation": "INDEPENDENT VALIDATION (new images; frozen groups)"}
+        from riftv.combinatorial_metrics import interaction_metrics
+        interactions = []
         for phase, data in phases.items():
+            interactions.extend({"phase": phase, **r} for r in interaction_metrics(data["methods"]))
             lines.append(titles[phase])
             for method, score in data["methods"].items():
                 complete = score.get("evaluation_completed", True)
@@ -519,17 +562,16 @@ class AdaptiveCampaign:
                 def show(a, b):
                     return f"{a}/{b} ({a/b:.2%})" if b else f"{a}/0 (unavailable)"
                 lines += [f"  {method} | evaluation_completed={complete} early_stopped={score.get('early_stopped', False)}",
-                          f"    ASR: {show(n, d) if complete else 'unavailable (incomplete); bounds=' + str([score.get('asr_lower_bound'), score.get('asr_upper_bound')])}",
-                          f"    Preservation: {show(p, c) if complete else 'unavailable (incomplete)'}",
+                          f"    ASR: {show(n, d) if complete else f'unavailable (incomplete); observed successes={n}/{d}; bounds=' + str([score.get('asr_lower_bound'), score.get('asr_upper_bound')])}",
+                          f"    Preservation: {show(p, c) if complete else f'unavailable (incomplete); observed preserved={p}/{c}'}",
                           f"    Availability: {show(valid, dispatched)}; full application: {show(full, dispatched)}"]
                 rows.append({"evaluation_phase": phase, "method": method,
+                             "group_size": score.get("group_size", len(score["faults"])),
                              "asr_numerator": n, "asr_denominator": d,
                              "preservation_numerator": p, "preservation_denominator": c,
                              "search_asr": n/d if phase == "search" and complete and d else None,
-                             "holdout_asr": n/d if phase == "holdout" and complete and d else None,
                              "validation_asr": n/d if phase == "validation" and complete and d else None,
                              "search_preservation": p/c if phase == "search" and complete and c else None,
-                             "holdout_preservation": p/c if phase == "holdout" and complete and c else None,
                              "validation_preservation": p/c if phase == "validation" and complete and c else None,
                              "availability": score["availability"], "availability_numerator": valid,
                              "availability_denominator": dispatched,
@@ -538,36 +580,69 @@ class AdaptiveCampaign:
                              "evaluation_completed": complete, "early_stopped": score.get("early_stopped", False)})
             lines.append("")
         _write(self.out / "scientific_report.json", {
+            "experiment_protocol": EXPERIMENT_PROTOCOL,
+            "post_validation_decisions": "Exploratory; further confirmation requires new independent images.",
+            "generalization_gap": "Search ASR minus validation ASR is descriptive, not a significance test.",
             "search_algorithm_comparison": "comparison.json; score_vs_evaluations.csv (search set only)",
             "selected_group_generalization": rows, "validation_used_for_selection": False,
             "completed_field_compatibility": "completed is the historical valid-inference count; evaluation_completed is group completeness",
             "intervals": "descriptive; no Wilson interval for censored evaluations"})
         pd.DataFrame(rows).to_csv(self.out / "metrics_by_phase.csv", index=False)
+        pd.DataFrame(interactions).to_csv(self.out / "combinatorial_gains.csv", index=False)
+        _write(self.out / "combinatorial_gains.json", {"rows": interactions, "validation_used_for_selection": False})
+        lines += ["Search is development/selection; search-validation gaps are descriptive, not significance tests.",
+                  "Decisions informed by validation are exploratory and require NEW independent data for confirmation."]
         (self.out / "scientific_report.txt").write_text("\n".join(lines), encoding="utf-8")
 
     def evaluate(self):
         frozen_path = self.out / "best_group.json"
         if not frozen_path.exists():
-            raise ValueError("Run adaptive-search and freeze groups before holdout evaluation.")
-        report_path = self.out / "holdout_report.json"
+            raise ValueError("Run adaptive-search and freeze groups before independent validation.")
+        if not self.cfg.adaptive.validation.enabled:
+            raise ValueError("adaptive-evaluate requires enabled independent validation; prepare a new dataset/experiment.")
+        report_path = self.out / "validation_report.json"
         frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
         if not frozen["selected"]:
             raise ValueError("No completely evaluated winners; independent validation is unavailable.")
+        selection_path = self.out / "selection_frozen.json"
+        selection = json.loads(selection_path.read_text(encoding="utf-8")) if selection_path.exists() else {}
+        lock = {"context": frozen["context"], "selected_groups_sha256": sha256(frozen_path)}
+        if (not frozen.get("frozen") or frozen.get("validation_used_for_selection") is not False
+                or any(selection.get(k) != v for k, v in lock.items())):
+            raise ValueError("Frozen groups changed or freezing record is missing.")
+        lock_path = self.out / "evaluation_started.json"
+        if lock_path.exists() and json.loads(lock_path.read_text(encoding="utf-8")) != lock:
+            raise ValueError("Frozen groups changed after evaluation started.")
         import_sfi(self.cfg, self.out, self.split, strict=True)
-        self._progress_header("holdout / validation")
+        self._progress_header("validation")
         try:
             self._connect()
             if frozen["context"] != self.context or not frozen.get("frozen"):
                 raise ValueError("Frozen winner context does not match this firmware/data/config.")
-            lock = {"context": self.context, "selected_groups_sha256": sha256(frozen_path)}
-            lock_path = self.out / "evaluation_started.json"
-            if lock_path.exists() and json.loads(lock_path.read_text(encoding="utf-8")) != lock:
-                raise ValueError("Frozen groups changed after evaluation started.")
+            # This durable lock precedes the FIRST validation inference, including golden.
             _write(lock_path, lock)
-            for phase in ("holdout", "validation"):
+            self._notify("phase_started", phase="Independent dataset: evaluating frozen groups")
+            discovery_golden = list(self.client.golden.values())
+            self.client.golden_image_range = (self.discovery_count, self.client.capabilities["image_count"])
+            validation_golden = self.client.run_golden()
+            from riftv.adaptive_validation import labels_from_validation
+            expected_labels = labels_from_validation(self.cfg)
+            if (set(validation_golden) != set(self.split["validation"]) or any(
+                    validation_golden[i]["label"] != int(expected_labels[i - self.discovery_count])
+                    for i in validation_golden)):
+                raise ProtocolError("Compiled validation labels/IDs differ from the independent NPZ.")
+            golden_path = self.out / "validation_golden.json"
+            golden_identity = [[i, r["label"], r["pred_class"]] for i, r in sorted(validation_golden.items())]
+            if golden_path.exists() and json.loads(golden_path.read_text(encoding="utf-8")) != golden_identity:
+                raise ProtocolError("Independent validation golden changed after evaluation started.")
+            if not golden_path.exists():
+                _write(golden_path, golden_identity)
+            lock = {**lock, "validation_golden_sha256": sha256(golden_path)}
+            _write(self.out / "golden.json", discovery_golden + list(validation_golden.values()))
+            for phase in ("validation",):
                 if phase not in self.split:
                     continue
-                path = self.out / ("holdout_report.json" if phase == "holdout" else "validation_report.json")
+                path = report_path
                 if path.exists():
                     existing = json.loads(path.read_text(encoding="utf-8"))
                     if any(existing.get(k) != v for k, v in lock.items()):
@@ -617,7 +692,8 @@ class AdaptiveCampaign:
                     if index >= prefix:
                         self._notify("group_completed", method=phase, cached=cached,
                                      physical_elapsed_s=0. if cached else measured[key]["elapsed_s"])
-                data = {**lock, f"{phase}_image_ids": self.split[phase], "methods": report,
+                data = {**lock, "experiment_protocol": EXPERIMENT_PROTOCOL,
+                        f"{phase}_image_ids": self.split[phase], "methods": report,
                         "intervals_are_descriptive": True}
                 if phase == "validation":
                     golden = self.client.golden
@@ -630,10 +706,11 @@ class AdaptiveCampaign:
                                  and (golden[i]["label"] == self.cfg.adaptive.source_class) == is_source
                                  for i in self.split[phase])
                         for arm, is_source in (("source", True), ("control", False))}
-                    data["binary_policy"] = "same adaptive firmware for search, holdout and validation"
+                    data["binary_policy"] = "same adaptive firmware for search and independent validation; scoped golden"
                 _write(path, data)
                 self._notify("method_completed", method=phase, reason="frozen_winners_evaluated")
             self._paired_exports(frozen["selected"])
+            self._notify("phase_started", phase="Scientific reports generated")
             self._notify("campaign_completed")
             return report_path
         except BaseException as exc:

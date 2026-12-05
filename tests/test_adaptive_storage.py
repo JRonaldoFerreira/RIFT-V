@@ -255,10 +255,15 @@ def test_storage_compatibility_rejects_unlisted_host_source(name):
 @pytest.mark.parametrize("name", ["adaptive_campaign.py", "adaptive_search.py"])
 def test_approved_storage_patch_hash_matches_actual_source(name):
     root = Path(storage.__file__).parent
-    assert sha256(root / name) in storage.PATCHED_STORAGE_HOSTS[name]
+    if name == "adaptive_campaign.py":
+        # Balanced discovery changes scientific behavior. Never relabel this
+        # release as the previously reviewed storage-only compatibility patch.
+        assert sha256(root / name) not in storage.PATCHED_STORAGE_HOSTS[name]
+    else:
+        assert sha256(root / name) in storage.PATCHED_STORAGE_HOSTS[name]
 
 
-def test_campaign_resumes_legacy_storage_context_without_replaying_observations(adaptive_fixture, tmp_path):
+def test_balanced_release_rejects_legacy_scientific_context_without_replaying_observations(adaptive_fixture, tmp_path):
     cfg, _, _ = adaptive_fixture
     out = tmp_path / "legacy_resume"
     mock = CampaignMock(cfg)
@@ -279,13 +284,7 @@ def test_campaign_resumes_legacy_storage_context_without_replaying_observations(
     checkpoint_path.write_text(json.dumps(checkpoint), encoding="utf-8")
     before = (out / "observations.jsonl").read_bytes()
     dispatched = len([cmd for cmd in mock.commands if cmd["cmd"] == "run_dynamic"])
-    AdaptiveCampaign(cfg, out, client, RecordingProgress("off")).search()
-    AdaptiveCampaign(cfg, out, client, RecordingProgress("off")).search()
-    resumed_manifest = json.loads(manifest_path.read_text())
-    assert resumed_manifest["context"] == legacy_context
-    assert resumed_manifest["host_code_sha256"] == manifest["host_code_sha256"]
-    assert resumed_manifest["storage_compatibility"]["context_preserved"]
-    actual_runtime = resumed_manifest["storage_compatibility"]["runtime_host_code_sha256"]
-    assert actual_runtime["adaptive_storage.py"] == sha256(Path(storage.__file__))
+    with pytest.raises(ValueError, match="changed|context|identity"):
+        AdaptiveCampaign(cfg, out, client, RecordingProgress("off")).search()
     assert (out / "observations.jsonl").read_bytes() == before
     assert len([cmd for cmd in mock.commands if cmd["cmd"] == "run_dynamic"]) == dispatched

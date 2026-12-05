@@ -1,224 +1,159 @@
-# Validação independente e comparação pareada
+# Busca e validacao independente: protocolo search-validation-v2
 
-O YAML principal `configs/registerfi_adaptive_com3_20261202.yaml` usa 90 avaliações
-lógicas por método heurístico e 793 para a referência exaustiva. O piloto de 36
-permanece em `configs/registerfi_adaptive_pilot36.yaml`, com validação adicional
-desabilitada. Os orçamentos são configuráveis; nenhum hiperparâmetro é ajustado
-automaticamente. Com 12 indivíduos e quatro níveis, as quotas nominais são
-12/26/26/26, com redistribuição da sobra dos níveis menores. O domínio efetivo
-continua condicionado à compatibilidade por operador, slot e número de slots.
+## Desenho experimental e datasets
 
-## Preservação da SFI e do split original
+SFI balanceada -> descoberta das 90 transicoes no host -> selecao manual ou
+recomendada de X -> Y -> busca combinatoria -> congelamento -> validacao independente.
 
-`model.subset_npz` continua apontando para o NPZ original de 100 imagens.
-`adaptive_sfi.py` conserva sua auditoria de hashes, cobertura, domínio e golden.
-O split original continua tendo 74 imagens de busca e 26 de holdout, com oito
-e três imagens da classe de origem, respectivamente, para este YAML. Não é
-necessário refazer a SFI para usar a nova implementação.
+| Fase | Dados e finalidade |
+|---|---|
+| Search / Discovery | Todas as imagens do NPZ; desenvolvimento, ranking e otimizacao |
+| Validation | Imagens novas, utilizadas somente apos congelamento; generalizacao |
 
-O dataset adicional é um arquivo separado com manifesto próprio. A preparação
-gera `adaptive_compiled_images.npz` no diretório da nova campanha: as primeiras
-100 imagens e seus IDs de firmware são preservados; a validação ocupa IDs
-100 a 299 na configuração inicial. Os IDs originais MNIST continuam registrados
-separadamente no NPZ e no manifesto. Nenhum arquivo da SFI é reescrito.
+O perfil `configs/registerfi_sfi_balanced_com3.yaml` prepara
+`models/mnist_balanced_discovery_v2.npz`: 400 imagens MNIST test, exatamente
+40 por classe. Todos os 400 IDs de firmware (0..399) participam da descoberta
+e da busca. Para 3 -> 4, sao 40 imagens de origem e ate 360 controles; os
+denominadores excluem as imagens incorretas no golden. Outros tamanhos sao
+aceitos; `images_per_class` define a quota de cada classe no perfil balanceado.
 
-O firmware adaptativo incorpora ambos os conjuntos. Busca, holdout e validação
-usam **o mesmo binário**, mecanismo RegisterFI, operadores, registradores, slots,
-compilador e flags. As novas capacidades anunciam o hash do dataset original e
-`validation_sha256` separadamente, verificados pelo host. O hash do modelo e a
-identidade do firmware também continuam obrigatórios. A ampliação muda o
-conteúdo de dados, o tamanho de flash e as tabelas golden do novo binário; não
-há troca de binário entre as fases, nem recompilação por grupo. O consumo final
-de flash e RAM deve ser verificado no build da configuração usada.
-
-## Partição de flash do ESP32-C6
-
-A campanha COM3 usa `firmware.flash_size: 4MB` e
-`firmware.partitions: partitions_singleapp_4mb.csv`. O caminho do CSV é relativo
-ao projeto de firmware (a pasta que contém `src/`). A tabela reserva NVS em
-`0x9000`, PHY em `0xf000` e uma aplicação em `0x10000` com `0x3f0000` bytes
-(4.128.768 bytes). Não há partições OTA nessa configuração.
-
-Declarar apenas `flash_size: 4MB` não amplia a partição da aplicação: a
-[tabela padrão do ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.5.3/esp32c6/api-guides/partition-tables.html)
-reserva somente 1 MB. Isso causou o erro de tamanho com o firmware de
-1.603.910 bytes contendo as 300 imagens. O builder passa o CSV tanto a
-`board_build.partitions` quanto ao SDK, e invalida o cache quando a tabela muda.
-O verificador de tamanho permanece ativo e a tabela termina no limite de 4 MB.
-
-Depois desta correção, execute `prepare` e `build` novamente no diretório da
-campanha que falhou, antes de `flash`. A troca da tabela exige gravar também
-`partitions.bin`; o `--step flash` padrão já faz isso. Não é necessário repetir
-a SFI. Para evitar excesso de processos durante a compilação, pode-se usar
-`$env:PLATFORMIO_RUN_JOBS = '2'` no PowerShell.
-
-## Preparação reproduzível
-
-Configure `adaptive.validation`:
+A validacao padrao e um NPZ separado, com 100 novas imagens da origem e 100
+controles estratificados pelas outras classes. Para 400 imagens de descoberta,
+os IDs compilados da validacao sao 400..599. `test_indices` conserva os IDs
+originais MNIST; nao confundir esses IDs com as posicoes no firmware. O manifesto
+registra origem/particao, seed, hashes do pool, NPZ, imagens, modelo e processamento.
+A preparacao exclui IDs e conteudo ja presentes na descoberta e duplicatas internas.
+As mesmas verificacoes se repetem na execucao. Pools processados precisam usar
+o mesmo sistema de IDs originais da descoberta.
 
 ```yaml
-validation:
+adaptive:
   enabled: true
-  subset_npz: ../models/mnist_independent_validation.npz
-  source_samples: 100
-  control_samples: 100
-  seed: 1337
-  stratify_controls: true
+  source_class: 3
+  target_class: 4
+  candidate_pool_size: 25
+  max_group_size: 4
+  beam_width: 4
+  max_group_evaluations: 90
+  validation:
+    enabled: true
+    subset_npz: ../models/mnist_balanced_discovery_v2_validation_source_3.npz
+    source_samples: 100
+    control_samples: 100
+    seed: 1337
+    stratify_controls: true
 ```
 
-Os números são quantidades solicitadas, não limites da implementação. Classes
-de origem e destino vêm de `source_class` e `target_class`. Os controles abrangem
-as demais classes do pool; a estratificação distribui a quantidade entre elas
-com diferença máxima de uma imagem. Se faltar capacidade em um estrato, a
-preparação falha em vez de redistribuir silenciosamente as quantidades.
+Em datasets nao balanceados, `search_image_ids` e um limite opcional, explicito,
+somente de desenvolvimento; por padrao todos os IDs sao usados. Os excluidos nao
+constituem avaliacao independente. O perfil balanceado exige todos os IDs e recusa
+uma lista parcial. `dataset_split.json` conserva o nome para integracao, mas
+agora registra somente search, protocolo, distribuicao, IDs originais e hashes;
+nao cria uma divisao interna.
 
-Forneça um `mnist.npz` local com `x_test/y_test`. A ferramenta não baixa dados
-automaticamente e ignora a partição de treinamento quando o arquivo contém
-ambas. Para imagens MNIST uint8 28×28, normaliza por 255 e aplica padding de dois
-pixels se o original tiver 32×32. Um pool previamente processado também é aceito
-com `images/labels/test_indices` (ou os aliases usados pelo framework), desde que
-a forma e o processamento correspondam ao original.
+## Congelamento e ausencia de vazamento
+
+`best_group.json` contem os grupos selecionados exclusivamente na busca:
+beam, sementes aleatorias, referencia completa, best_single e, no perfil
+balanceado, melhores tamanhos e componentes individuais medidos. Todos sao
+selecionados previamente; a validacao nao escolhe retrospectivamente o vencedor.
+`selection_frozen.json` registra o hash desse arquivo e o contexto.
+
+O host verifica firmware, modelo e datasets antes do golden. O firmware precisa
+anunciar `scoped_golden`: a busca e suas recuperacoes executam golden apenas
+no prefixo de descoberta. Firmware antigo sem essa capacidade e rejeitado quando
+ha validacao compilada. As tabelas golden do firmware exigem referencia para
+cada imagem antes de permitir sua execucao dinamica.
+
+`adaptive-evaluate` exige validacao habilitada, verifica o congelamento, conecta,
+reconfirma a identidade da descoberta e grava `evaluation_started.json` antes
+da primeira inferencia de validacao, inclusive golden. O golden independente e
+registrado em `validation_golden.json` e deve permanecer identico na retomada.
+Somente grupos congelados sao aplicados aos IDs independentes. O cache
+`validation_evaluation_cache.json` compartilha grupos iguais entre metodos.
+Tentativas interrompidas permanecem nos logs; resultados confirmados sao
+reutilizados. Avaliacoes censuradas por crashes mantem os denominadores e limites,
+sem serem apresentadas como ASR completa. Nao e produzido novo relatorio de holdout.
+
+O bloqueio impede busca e piloto posteriores dentro do mesmo experimento, mesmo
+se a validacao for interrompida no golden. Examinar esses resultados para decidir
+novas buscas e uma decisao exploratoria e requer novos dados independentes para
+confirmacao. Transicoes com a mesma origem podem compartilhar a selecao de
+validacao; seus resultados nao sao replicacoes independentes.
+
+## Relatorios e identidade
+
+`metrics_by_phase.csv`, `scientific_report.json/txt`, `paired_comparison.json`,
+`paired_image_comparison.csv` e graficos separam somente search e validation.
+ASR, preservacao, disponibilidade e aplicacao integral trazem numeradores e
+denominadores; tamanho do grupo, completude e parada antecipada sao registrados.
+A diferenca ASR search - validation e descritiva, sem teste automatico de significancia.
+As comparacoes pareadas usam best_single previamente congelado e observacoes
+confirmadas; pares indisponiveis ficam explicitamente contabilizados.
+
+O contexto inclui protocolo, hash do YAML, modelo, datasets e manifestos, seed,
+IDs de busca, origem SFI, politica de selecao, firmware, capacidades, golden de
+descoberta e codigo host. Mudancas invalidam checkpoints; a excecao antiga para
+um patch apenas de armazenamento nao autoriza migracao cientifica.
+
+## Migracao e preservacao historica
+
+As opcoes `holdout_fraction`, `holdout_image_ids` e
+`balanced_dataset.search_per_class` sao rejeitadas com mensagem de migracao.
+Nao sao ignoradas nem convertidas silenciosamente. Os novos YAMLs usam caminhos
+com `v2`. Manifestos balanceados com split 30/10 sao recusados no novo perfil:
+prepare outro arquivo, sem editar o manifesto anterior. Mesmo que os pixels
+sejam iguais, o contexto de busca e diferente. Para retomar campanhas antigas,
+use seus snapshots originais de codigo, configuracao e firmware.
+
+Nenhum resultado em `runs/` ou `analysis_runs/`, nem NPZ/manifesto historico, e
+reescrito pela migracao. `compare-experiments` le o protocolo antigo em separado
+e recusa misturar protocolos diferentes no mesmo comparativo. Auditoria de uma
+SFI antiga ainda e possivel; busca exige proveniencia completa e verificavel.
+
+## Execucao real no Windows PowerShell
+
+Revise porta COM3 e transporte USB nativo nos YAMLs; adapte a sua placa.
+Todos os comandos abaixo sao para execucao explicita pelo pesquisador.
+Nao ha campanha longa nem flash automatico nesta entrega.
 
 ```powershell
 Set-Location C:\Downloads\tinymlfi\framework_jose
-python -m riftv.adaptive_validation configs/registerfi_adaptive_com3_20261202.yaml --mnist-npz C:/Users/ronal/.keras/datasets/mnist.npz
+$pool = Join-Path $env:USERPROFILE '.keras\datasets\mnist.npz'
+$sfiCfg = 'configs/registerfi_sfi_balanced_com3.yaml'
+$sfiRun = 'runs/registerfi_sfi_balanced_com3_search_validation_v2'
+$discoveryCfg = 'configs/registerfi_adaptive_balanced_com3.yaml'
+$discoveryRun = 'runs/transition_discovery_balanced_com3_search_validation_v2'
+$generated = 'configs/generated_search_validation_v2'
+
+# 1. Somente host: preparar 400 imagens e revisar custo/capacidade.
+python -m riftv.cli $sfiCfg --step balanced-dataset --step sfi-plan --mnist-pool $pool --run-dir $sfiRun
+
+# 2. SFI convencional longa: executar apenas quando estiver pronto.
+python -m riftv.cli $sfiCfg --step prepare --step build --step flash --run-dir $sfiRun
+python -m riftv.cli $sfiCfg --step run --step analyze --run-dir $sfiRun
+
+# 3. Host: auditar, descobrir transicoes e congelar a escolha X -> Y no YAML.
+python -m riftv.cli $discoveryCfg --step adaptive-audit --step adaptive-transition-scan --run-dir $discoveryRun
+python -m riftv.cli $discoveryCfg --step adaptive-transition-generate --transition 3:4 --generated-dir $generated --run-dir $discoveryRun
+
+# 4. Preparar o conjunto independente antes de compilar o firmware adaptativo.
+$cfg = Join-Path $generated 'adaptive_3_to_4.yaml'
+$run = 'runs/adaptive_3_to_4_search_validation_v2'
+python -m riftv.cli $cfg --step validation-dataset --mnist-pool $pool --run-dir $run
+python -m riftv.cli $cfg --step prepare --step build --step flash --run-dir $run
+
+# 5. Busca e congelamento; sem inferencias nas imagens independentes.
+python -m riftv.cli $cfg --step adaptive-search --run-dir $run --adaptive-progress plain
+
+# 6. Somente validacao independente; a mesma chamada retoma avaliacao interrompida.
+python -m riftv.cli $cfg --step adaptive-evaluate --run-dir $run --adaptive-progress plain
 ```
 
-Esse comando já foi executado nesta entrega. Ele recusa sobrescrever o destino.
-Para outro experimento, altere o destino no YAML e execute novamente. O manifesto
-registra SHA256 do pool de entrada, do original e da seleção, semente, quantidades,
-classes, IDs e hashes canônicos das imagens. A preparação exclui conteúdo
-duplicado e IDs originais da SFI; a verificação na execução repete esses testes.
-Os IDs de um pool processado devem pertencer ao mesmo sistema de identificação
-do conjunto original. Não forneça índices locais reiniciados para outro dataset.
-
-## Independência e execução
-
-As novas imagens não entram no importador SFI, no pool, na reconfirmação dos
-indivíduos, nos scores da busca, no beam ou na escolha dos vencedores. O golden
-do binário inclui todas as imagens, mas somente os IDs de busca entram na função
-objetivo. `best_single` é escolhido nos scores da busca e congelado com beam,
-cada semente aleatória e referência exaustiva somente quando completa.
-
-Depois do congelamento, `adaptive-evaluate` mede os mesmos vencedores no holdout
-original e na validação adicional. Grupos idênticos são medidos uma vez por fase.
-O arquivo `evaluation_started.json` fecha a otimização assim que a avaliação
-começa, inclusive se houver interrupção. O cache de avaliação final persiste
-somente grupos completos; tentativas interrompidas ficam nos logs e podem ser
-repetidas. A retomada verifica contexto, binário, dados e hash dos vencedores.
-
-**Somente após a SFI em andamento terminar e liberar a COM3**, use:
-
-```powershell
-$cfg = 'configs/registerfi_adaptive_com3_20261202.yaml'
-$run = 'runs/adaptive_register_com3_validation90_20261203'
-python -m riftv.cli $cfg --step adaptive-audit
-# Só continuar com search_ready verdadeiro; não refazer a SFI existente.
-python -m riftv.cli $cfg --step prepare --step build --step flash
-python -m riftv.cli $cfg --step adaptive-search
-python -m riftv.cli $cfg --step adaptive-evaluate
-# Retomada com o mesmo YAML e o mesmo binário:
-python -m riftv.cli $cfg --step adaptive-evaluate --run-dir $run
-```
-
-O CSV SFI configurado ainda não estava disponível na inspeção desta entrega.
-Por isso os comandos de campanha acima não foram executados. Não houve acesso
-à COM3, reset, gravação ou alteração dos resultados SFI.
-
-## Semântica pareada e métricas
-
-A elegibilidade é determinada pelo golden correto, com o mesmo conjunto de
-imagens da fase para a referência e o grupo. Sucesso exige inferência concluída,
-predição de destino e aplicação de todos os membros. Crash, timeout, falha de
-invocação e aplicação parcial observados são insucessos. Ausência de linha,
-erro de protocolo, resultado sem confirmação, observação inferida ou não
-despachada são dados ausentes/incompletos, registrados como `unavailable_pair`.
-Essas linhas não recebem artificialmente uma das quatro categorias observadas.
-
-Para cada par disponível da classe de origem:
-
-| Categoria | Individual | Grupo |
-| --- | --- | --- |
-| `shared_successes` | sucesso | sucesso |
-| `new_successes` | insucesso | sucesso |
-| `lost_successes` | sucesso | insucesso |
-| `shared_failures` | insucesso | insucesso |
-
-As duas ASRs pareadas usam o mesmo denominador `paired_source_images`.
-`eligible_source_images` conta todo o conjunto golden correto; `unavailable_pairs`
-explica a diferença. ASRs integrais de cada fase permanecem nos relatórios
-originais, sem alteração da função objetivo. Quando faltam dados, a ASR pareada
-descreve os pares observados, não imputa os resultados das imagens ausentes.
-
-| Métrica | Cálculo |
-| --- | --- |
-| `delta_asr` | ASR grupo − ASR individual |
-| `delta_asr_percentage_points` | 100 × `delta_asr` |
-| `net_expansion` | novos − perdidos |
-| `expansion_rate` | novos / (novos + insucessos compartilhados) |
-| `success_retention` | compartilhados / (compartilhados + perdidos) |
-| `relative_asr` | ASR grupo / ASR individual |
-
-Preservação dos controles, disponibilidade e cobertura integral também têm
-valores da referência, do grupo e diferenças, com contagens no CSV. A comparação
-usa as mesmas imagens observadas em ambos os lados. Denominadores zero geram
-`null` no JSON e células vazias no CSV, explicados em `undefined_metrics`.
-
-Com pelo menos dez pares de origem, são calculados McNemar exato bilateral sobre
-os pares discordantes e um intervalo descritivo de 95% para a diferença de ASR
-por bootstrap pareado percentil (10.000 reamostragens, semente registrada).
-A reamostragem é de pares de imagens e usa a distribuição empírica das diferenças
-−1/0/+1, sem considerar os métodos independentes. Sem discordâncias, McNemar
-retorna 1; o bootstrap pode degenerar, inclusive na ausência de eventos. Com
-poucos pares, as estatísticas ficam ausentes com explicação. Esses intervalos
-não garantem cobertura populacional após seleção. Os relatórios são exploratórios,
-com p-valores sem correção por comparações múltiplas; uma análise confirmatória
-exige protocolo pré-especificado, inclusive hipótese principal e multiplicidade.
-Não use os resultados da validação para escolher outro vencedor ou ajustar a busca.
-
-## Artefatos e orçamento efetivo
-
-Além dos arquivos existentes, são produzidos:
-
-- `validation_report.json`: dataset, grupos congelados, quantidades solicitadas,
-  selecionadas e golden corretas, IDs de firmware e métricas finais.
-- `paired_image_comparison.csv`: uma linha por imagem elegível de origem e método,
-  predições, status, aplicação integral, sucessos e categoria pareada.
-- `paired_comparison_summary.csv` e `paired_comparison.json`: métricas pareadas,
-  discordâncias, estatísticas e quantidades ausentes.
-- `asr_by_method.svg`, `paired_outcomes.svg`, `asr_gain_by_method.svg` e
-  `asr_by_phase.svg`: comparação com o indivíduo, categorias, ganho e comparação
-  entre fases, sempre com numeradores e denominadores. Matplotlib é usado quando
-  disponível; instalações mínimas mantêm um gerador SVG sem dependências extras.
-- `budget_prefix_comparison.csv`: pontos de trajetória em 36, 60 e 90, com flag
-  indicando se o ponto foi atingido. Não são campanhas repetidas.
-
-As trajetórias, `comparison.json` e os resumos de custos registram domínio válido
-por cardinalidade, orçamento após indivíduos, consumo por nível, incompatíveis,
-grupos eliminados pela poda, candidatos gerados não avaliados, falta de candidatos
-em relação à quota e razão da parada. As categorias não devem ser somadas como
-se todas estivessem dentro do domínio: incompatíveis já estão fora dele.
-Uma quota é capacidade de exploração; sua sobra não representa medições.
-
-Beam e cada semente aleatória recebem o mesmo limite lógico, incluindo indivíduos
-e consultas ao cache. O total físico continua separado. Domínio menor que o
-orçamento gera aviso. Referência truncada não é declarada completa nem ótima.
-793 cobre o limite teórico de 12 candidatos e cardinalidade quatro; outras
-configurações exigem nova contagem do domínio efetivo.
-
-Uma trajetória configurada com 90 observada no ponto 36 pode visitar outros grupos
-que uma campanha configurada originalmente com 36: as quotas dependem do total.
-Comparar essas políticas exige execuções separadas, explicitamente configuradas.
-
-## Verificação e exemplo reproduzível
-
-```powershell
-python -m pytest -q
-python validation/paired_validation_demo.py
-```
-
-O exemplo em `validation/paired_validation_synthetic` atribui deliberadamente dez
-resultados: 3 compartilhados, 5 novos, 1 perdido e 1 insucesso compartilhado.
-Produz ASRs 40% e 80%, ganho 40 p.p., expansão líquida 4, expansão 5/6 e retenção
-3/4. O manifesto o identifica como **sintético**, com zero medições de hardware.
-Os resultados reais devem ser lidos da futura campanha auditada.
+Uma troca de dataset, ordem/rotulos ou modelo exige `prepare`, `build` e `flash`:
+as imagens e identidades sao compiladas no binario. O novo suporte a golden
+limitado tambem exige recompilar/gravar firmware antigo. Busca e validacao usam
+o mesmo binario adaptativo; nao ha recompilacao por grupo nem entre essas fases.
+O perfil usa 4 MB e `partitions_singleapp_4mb.csv`; confirme o tamanho real no
+build antes de gravar. Validacao simulada nao comprova injecao fisica nem capacidade
+de Flash do binario final na placa.

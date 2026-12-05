@@ -22,6 +22,7 @@ struct DynamicFault {
 struct DynamicRequest {
   DynamicCommand command;
   int32_t seq, group_id, image_id;
+  int32_t golden_start, golden_count;
   uint8_t count;
   DynamicFault faults[kDynamicMaxFaults];
   const char* error;

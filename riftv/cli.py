@@ -54,8 +54,10 @@ def main() -> None:
             "prepare", "build", "flash", "run", "rebuild-csv",
             "analyze", "overhead", "measure-overhead", "all",
             "adaptive-audit", "adaptive-pilot", "adaptive-search", "adaptive-evaluate",
+            "balanced-dataset", "sfi-plan", "sfi-status", "adaptive-transition-scan",
+            "adaptive-transition-generate", "validation-dataset", "compare-experiments",
         ],
-        help="Steps to execute (default: all). Can be repeated.",
+        help="Steps to execute (default: all). adaptive-evaluate validates frozen groups only on independent data. Can be repeated.",
     )
     parser.add_argument("--verbose", action="store_true", help="Verbose PlatformIO output")
     parser.add_argument("--adaptive-progress", choices=("auto", "plain", "off"), default=None,
@@ -66,6 +68,11 @@ def main() -> None:
     parser.add_argument("--results", type=Path, default=None, help="Existing results CSV for analyze step")
     parser.add_argument("--run-dir", type=Path, default=None, help="Run directory for rebuild-csv, analyze or adaptive resume/evaluate")
     parser.add_argument("--upload-port", type=str, default=None, help="Override serial upload port")
+    parser.add_argument("--mnist-pool", type=Path, help="Official MNIST NPZ (x_test/y_test); default local Keras cache")
+    parser.add_argument("--transition", action="append", metavar="X:Y", help="Choose a directed MNIST transition; repeatable")
+    parser.add_argument("--selection-mode", choices=("manual", "recommendation", "automatic"), help="Host-only YAML generation policy")
+    parser.add_argument("--generated-dir", type=Path, default=Path("configs/generated_search_validation_v2"), help="Generated transition YAML destination")
+    parser.add_argument("--compare-run", action="append", type=Path, help="Completed adaptive run for comparison; repeatable")
     parser.add_argument(
         "--overhead-fault", type=int, default=0,
         help="Fault index to use for the differential overhead calibration (default 0).",
@@ -91,10 +98,50 @@ def main() -> None:
         except ValueError as exc:
             parser.error(str(exc))
     exp = Experiment(cfg)
-    if args.run_dir and cfg.adaptive.enabled:
+    if args.run_dir:
         exp.out_dir = args.run_dir.resolve()
 
     steps = set(args.step) if args.step else {"all"}
+
+    if "balanced-dataset" in steps:
+        from riftv.balanced_dataset import prepare_balanced
+        print(prepare_balanced(cfg, args.mnist_pool))
+    if "sfi-plan" in steps:
+        import json
+        from riftv.sfi_plan import campaign_plan
+        print(json.dumps(campaign_plan(cfg, exp.out_dir), indent=2))
+    if "sfi-status" in steps:
+        path = exp.out_dir / "sfi_checkpoint.json"
+        print(path.read_text(encoding="utf-8") if path.exists() else "SFI not started; no checkpoint")
+    if "adaptive-transition-scan" in steps:
+        from riftv.transition_discovery import scan_transitions, format_profiles
+        profiles, _ = scan_transitions(cfg, exp.out_dir)
+        print(format_profiles(profiles))
+    if "adaptive-transition-generate" in steps:
+        from riftv.transition_discovery import generate_transition_configs
+        try:
+            pairs = [tuple(map(int, value.split(":"))) for value in args.transition] if args.transition else None
+            if pairs and any(len(pair) != 2 for pair in pairs):
+                raise ValueError("Expected X:Y")
+        except ValueError:
+            parser.error("--transition expects X:Y, e.g. --transition 3:4")
+        paths = generate_transition_configs(cfg, exp.out_dir, args.generated_dir, pairs, args.selection_mode)
+        print("\n".join(map(str, paths)) if paths else "Recommendation mode: inspect ranking, then choose --transition X:Y; no hardware started.")
+    if "validation-dataset" in steps:
+        from riftv.adaptive_validation import prepare_validation, validation_data
+        from riftv.balanced_dataset import mnist_pool
+        path = cfg.resolve_path(cfg.adaptive.validation.subset_npz)
+        if path.exists():
+            validation_data(cfg)
+            print(path)
+        else:
+            print(prepare_validation(cfg, mnist_pool(cfg, args.mnist_pool)))
+    if "compare-experiments" in steps:
+        from riftv.transition_discovery import compare_experiments
+        if not args.compare_run:
+            parser.error("compare-experiments requires --compare-run")
+        compare_experiments(args.compare_run, exp.out_dir)
+        print(exp.out_dir / "experiments_comparison.csv")
 
     if "all" in steps:
         exp.execute(verbose=args.verbose, stop_after=args.stop_after)

@@ -1,0 +1,38 @@
+[
+  {
+    "path": "configs\\registerfi_adaptive.yaml",
+    "sha256": "a36009c65c9188e7a1d72b634f835c8f5d32341390813bbd9d94616e659560a5",
+    "output_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\adaptive_register_1_to_8_search_validation_v2",
+    "validation": true
+  },
+  {
+    "path": "configs\\registerfi_adaptive_balanced_com3.yaml",
+    "sha256": "3c27f16bf8b2eb3a5f5f060b06116d56ba8badb3173f9845593c6cdcf4a168a4",
+    "output_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\transition_discovery_balanced_com3_search_validation_v2",
+    "validation": true
+  },
+  {
+    "path": "configs\\registerfi_adaptive_com3_20261202.yaml",
+    "sha256": "198fe8024cf77e0c6fd5f7e24e7a4917bc631de1c61f27d580c4d24cc86db17f",
+    "output_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\adaptive_resilient_com3_20261203_search_validation_v2",
+    "validation": true
+  },
+  {
+    "path": "configs\\registerfi_adaptive_historical.yaml",
+    "sha256": "8aa8cc607d6e6fa855d21f1e6a29eb2ca06a8b3c9676a988d61e0a52b4e97944",
+    "output_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\adaptive_register_1_to_8_historical_com3_search_validation_v2",
+    "validation": true
+  },
+  {
+    "path": "configs\\registerfi_adaptive_pilot36.yaml",
+    "sha256": "e059bb54298b68729da7f904de026cd17fe81c0e3bf186a4afab798099c0a56e",
+    "output_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\adaptive_register_com3_pilot36_20261203_search_validation_v2",
+    "validation": false
+  },
+  {
+    "path": "configs\\registerfi_adaptive_resilient_com3.yaml",
+    "sha256": "3b996d31e80a0d4f303aa158ca981c8004af616b8e93c5cccd1f9275b17558e6",
+    "output_dir": "C:\\Downloads\\tinymlfi\\framework_jose\\runs\\adaptive_resilient_com3_20261203_search_validation_v2",
+    "validation": true
+  }
+]

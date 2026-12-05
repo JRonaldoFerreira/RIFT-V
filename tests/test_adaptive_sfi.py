@@ -8,18 +8,18 @@ from riftv.adaptive_sfi import import_sfi, sha256, split_images
 from riftv.config import load_config
 
 
-def test_audit_traces_rows_excludes_holdout_and_preserves_counts(adaptive_fixture, tmp_path):
+def test_audit_traces_all_discovery_rows_and_preserves_counts(adaptive_fixture, tmp_path):
     cfg, source, _ = adaptive_fixture
     split = split_images(cfg)
     pool = import_sfi(cfg, tmp_path / "audit", split)
     assert [f.bit for f in pool] == [6, 7]
     ranking = json.loads((tmp_path / "audit/sfi_ranking.json").read_text())
     assert ranking[0]["asr_integral"] == 1
-    assert ranking[0]["source_attempts"] == 1
-    assert {r["image_id"] for r in ranking[0]["source_rows"]} == {0, 1}
+    assert ranking[0]["source_attempts"] == 2
+    assert {r["image_id"] for r in ranking[0]["source_rows"]} == {0, 1, 2, 3}
     assert ranking[0]["source_rows"][0]["csv_line"] == 2
     audit = json.loads((tmp_path / "audit/sfi_source_manifest.json").read_text())
-    assert audit["counts"]["holdout_or_unused_rows"] == 4
+    assert audit["counts"]["unused_discovery_rows"] == 0
     assert audit["search_ready"]
 
 
@@ -106,7 +106,7 @@ def test_missing_golden_missing_csv_and_hash_mismatch(adaptive_fixture, tmp_path
 
 
 @pytest.mark.parametrize("change", [
-    {"search_image_ids": [0, 2]}, {"max_group_size": 33}, {"require_initial_sfi": False},
+    {"search_image_ids": [0, 0]}, {"max_group_size": 33}, {"require_initial_sfi": False},
     {"same_operator_and_slot": False}, {"require_full_application": False}, {"beam_width": 0},
 ])
 def test_invalid_adaptive_yaml(adaptive_fixture, tmp_path, change):

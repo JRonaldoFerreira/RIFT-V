@@ -309,8 +309,8 @@ def test_campaign_images_are_validated_before_count_and_recovery_is_visible(
     AdaptiveCampaign(cfg, out, client, progress).search()
     images = [e for e in progress.events if e["event"] == "image_completed"]
     completed = [e for e in progress.events if e["event"] == "group_completed" and not e["cached"]]
-    assert len(images) == 2 * len(completed) == 6
-    assert [e["completed"] for e in images] == [1, 2] * 3
+    assert len(images) == 4 * len(completed) == 12
+    assert [e["completed"] for e in images] == [1, 2, 3, 4] * 3
     assert "[WARNING]" in progress.output.getvalue()
     if failure in ("crash", "timeout"):
         kinds = [e["event"] for e in progress.events]
@@ -337,22 +337,24 @@ def test_fatal_recovery_does_not_complete_or_cache_group(adaptive_fixture, tmp_p
     assert "[RECOVERY] FAILED" in progress.output.getvalue()
 
 
-def test_holdout_progress_and_completed_report_resume(adaptive_fixture, tmp_path):
+def test_validation_progress_and_completed_report_resume(adaptive_fixture, tmp_path):
+    from test_independent_validation import enable, ValidationMock
     cfg, _, _ = adaptive_fixture
-    out = tmp_path / "holdout"
-    client = DynamicClient(CampaignMock(cfg), cfg.serial)
+    enable(cfg, tmp_path)
+    out = tmp_path / "validation"
+    client = DynamicClient(ValidationMock(cfg), cfg.serial)
     AdaptiveCampaign(cfg, out, client, RecordingProgress("off")).search()
     progress = RecordingProgress()
     AdaptiveCampaign(cfg, out, client, progress).evaluate()
-    assert progress.methods["holdout"].finished
-    assert progress.methods["holdout"].completed == 4  # beam/random/exhaustive/best_single
-    assert sum(e["event"] == "image_completed" for e in progress.events) == 2
-    assert progress.methods["holdout"].physical == 1
-    assert progress.methods["holdout"].reused == 3
+    assert progress.methods["validation"].finished
+    assert progress.methods["validation"].completed == 4  # beam/random/exhaustive/best_single
+    assert sum(e["event"] == "image_completed" for e in progress.events) == 7
+    assert progress.methods["validation"].physical == 1
+    assert progress.methods["validation"].reused == 3
     restored = RecordingProgress()
     AdaptiveCampaign(cfg, out, client, restored).evaluate()
-    assert "HOLDOUT 4/4" in restored.output.getvalue()
-    assert restored.methods["holdout"].completed == 4
+    assert "VALIDATION 4/4" in restored.output.getvalue()
+    assert restored.methods["validation"].completed == 4
     assert not any(e["event"] == "image_completed" for e in restored.events)
 
 
@@ -367,18 +369,20 @@ def test_independent_validation_has_its_own_image_progress(adaptive_fixture, tmp
     campaign.search()
     progress.events.clear()
     campaign.evaluate()
-    assert set(progress.methods) == {"holdout", "validation"}
+    assert set(progress.methods) == {"validation"}
     assert all(m.finished and m.completed == 4 for m in progress.methods.values())
     images = [e for e in progress.events if e["event"] == "image_completed"]
-    assert len(images) == 2 + 7
-    assert [e["total"] for e in images] == [2] * 2 + [7] * 7
+    assert len(images) == 7
+    assert [e["total"] for e in images] == [7] * 7
     assert "[VALIDATION] Completed" in progress.output.getvalue()
 
 
-def test_partial_holdout_resumes_at_confirmed_winner(adaptive_fixture, tmp_path, monkeypatch):
+def test_partial_validation_resumes_at_confirmed_winner(adaptive_fixture, tmp_path, monkeypatch):
+    from test_independent_validation import enable, ValidationMock
     cfg, _, _ = adaptive_fixture
-    out = tmp_path / "partial_holdout"
-    client = DynamicClient(CampaignMock(cfg), cfg.serial)
+    enable(cfg, tmp_path)
+    out = tmp_path / "partial_validation"
+    client = DynamicClient(ValidationMock(cfg), cfg.serial)
     campaign = AdaptiveCampaign(cfg, out, client, RecordingProgress("off"))
     campaign.search()
     # Freeze two different already-selected search groups to exercise a partial
@@ -390,6 +394,11 @@ def test_partial_holdout_resumes_at_confirmed_winner(adaptive_fixture, tmp_path,
     frozen["selected"] = {"beam": group_scores[0], "random:42": group_scores[1],
                           "best_single": group_scores[0]}
     path.write_text(json.dumps(frozen), encoding="utf-8")
+    marker = out / "selection_frozen.json"
+    selection = json.loads(marker.read_text())
+    from riftv.adaptive_sfi import sha256
+    selection["selected_groups_sha256"] = sha256(path)
+    marker.write_text(json.dumps(selection), encoding="utf-8")
     original = campaign._evaluate
     calls = []
 
@@ -404,11 +413,11 @@ def test_partial_holdout_resumes_at_confirmed_winner(adaptive_fixture, tmp_path,
         campaign.evaluate()
     progress = RecordingProgress()
     AdaptiveCampaign(cfg, out, client, progress).evaluate()
-    assert "HOLDOUT 1/3" in progress.output.getvalue()
+    assert "VALIDATION 1/3" in progress.output.getvalue()
     assert "Resuming from evaluation 2" in progress.output.getvalue()
-    assert progress.methods["holdout"].completed == 3
-    assert progress.methods["holdout"].physical == 2
-    assert sum(e["event"] == "image_completed" for e in progress.events) == 2
+    assert progress.methods["validation"].completed == 3
+    assert progress.methods["validation"].physical == 2
+    assert sum(e["event"] == "image_completed" for e in progress.events) == 7
 
 
 def test_progress_options_do_not_change_scientific_identity(adaptive_fixture, tmp_path, monkeypatch):

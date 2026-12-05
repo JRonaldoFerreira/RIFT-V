@@ -234,10 +234,15 @@ def export_paired(out, frozen, phases, golden, observations, source, target, see
                 rows_for(baseline), rows_for(score), source, target, len(baseline["faults"]),
                 len(score["faults"]), phase, method, group_key(baseline), group_key(score), seed)
             images.extend(rows)
+            summary.update(evaluation_completed=score.get("evaluation_completed", True),
+                           early_stopped=score.get("early_stopped", False),
+                           baseline_evaluation_completed=baseline.get("evaluation_completed", True))
             summaries.append(summary)
     _write_csv(out / "paired_image_comparison.csv", images)
     _write_csv(out / "paired_comparison_summary.csv", summaries)
     payload = {"baseline": "best_single", "selection_frozen": frozen["frozen"],
+               "phases": list(phases),
+               "post_validation_decisions": "Exploratory; confirmation requires new independent data.",
                "analysis_role": "exploratory; no multiple-comparison adjustment",
                "missing_policy": "Only observed pairs enter ASR denominators; unavailable pairs are reported separately.",
                "confidence_interval": "95% paired empirical percentile bootstrap; 10000 resamples, minimum 10 pairs; descriptive",
@@ -254,6 +259,6 @@ def export_paired(out, frozen, phases, golden, observations, source, target, see
     _bar_plot(out / "paired_outcomes.svg", "Paired source outcomes; unavailable pairs excluded and reported in CSV", cat_rows,
               [(k + "_rate", k, lambda r, k=k: f'{r[k]}/{r["paired_source_images"]}')
                for k in ("shared_successes", "new_successes", "lost_successes", "shared_failures")])
-    _bar_plot(out / "asr_by_phase.svg", "Search, original holdout, independent validation (frozen groups)", summaries,
+    _bar_plot(out / "asr_by_phase.svg", "Search and independent validation (frozen groups)", summaries,
               [("group_asr", "ASR", numerator)])
     return payload

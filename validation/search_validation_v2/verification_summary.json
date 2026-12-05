@@ -1,0 +1,94 @@
+{
+  "experiment_protocol": "search-validation-v2",
+  "simulation": {
+    "physical_hardware": false,
+    "directory": "C:\\Downloads\\tinymlfi\\framework_jose\\validation\\search_validation_v2\\simulation_400\\test_full_400_image_search_fre0\\full_campaign",
+    "discovery_images": 400,
+    "discovery_distribution": {
+      "0": 40,
+      "1": 40,
+      "2": 40,
+      "3": 40,
+      "4": 40,
+      "5": 40,
+      "6": 40,
+      "7": 40,
+      "8": 40,
+      "9": 40
+    },
+    "validation_selected": {
+      "source": 100,
+      "control": 100
+    },
+    "validation_golden_correct": {
+      "source": 100,
+      "control": 100
+    },
+    "frozen_group_sizes": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "frozen_groups_unchanged": true,
+    "observation_counts": {
+      "search": 6000,
+      "validation": 1400
+    },
+    "phases": [
+      "search",
+      "validation"
+    ],
+    "holdout_artifacts": [],
+    "synthetic_example": {
+      "best_single_validation": {
+        "successes": 75,
+        "eligible": 100
+      },
+      "best_pair_validation": {
+        "successes": 96,
+        "eligible": 100
+      }
+    },
+    "artifacts": {
+      "best_group.json": "cd0bdb7800769ecb5ed25515502c62fb54215e74e3f090e5a8b3887367833e23",
+      "selection_frozen.json": "6a4717363921ac9afc94e0b37c1f4e5ba56aa2b501d9a3088843f1e9e24d685c",
+      "validation_report.json": "5c7e287e717f1aa8c6e999c3393373feb8f85822f55d781a897f952aa91cf195",
+      "scientific_report.json": "209bd25ac8e826dc1dd9ae347f83189310e6b85250340bf9579bcecfa69ec481",
+      "metrics_by_phase.csv": "cb04b3f430804c1ca66bbdf7db74a7e6a31b10247150a4a0d59b6adaaecbf05a",
+      "paired_comparison.json": "241f1aad2d15315761a511d23631c03609754facd62f51e55939dc2baf5dd7f7"
+    },
+    "host_sources_match_final_code": true
+  },
+  "firmware_syntax": {
+    "adaptive_exit_code": 0,
+    "conventional_exit_code": 0,
+    "compiler": "RISC-V GCC 14.2.0 (local ESP-IDF cache)",
+    "scope": "Syntax only; no new full link or flash"
+  },
+  "search_algorithms_and_metric_formulas_unchanged": {
+    "adaptive_search.py": "a1ebfed74db1ad50768947b7ed03ba5d3b3d9173f0baa72ae397ea62bd02a52e",
+    "targeted_metrics.py": "e1369ae9b29dd759c6db163949a2775768ceb2ca81af5bc8a52a14a7f8edf1a2"
+  },
+  "historical_dataset_artifacts_preserved": 25,
+  "tests": {
+    "total": 273,
+    "passed": 262,
+    "skipped": 11,
+    "failures": 0,
+    "errors": 0,
+    "skip_reasons": {
+      "Set RIFTV_SUPERVISOR_PORT=COMxx to run hardware tests": 5,
+      "Model files not present": 6
+    },
+    "focused_passed": 63,
+    "full_simulation_passed": 1,
+    "full_suite_log": "pytest_full.log",
+    "junit": "pytest_full.xml"
+  },
+  "powershell_commands": {
+    "file": "commands.ps1",
+    "parse_errors": 0,
+    "executed": false
+  }
+}

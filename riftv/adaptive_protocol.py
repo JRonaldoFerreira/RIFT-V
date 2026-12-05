@@ -53,6 +53,7 @@ class DynamicClient:
         self.capabilities = {}
         self.golden_reference = None
         self.required_max_faults = 1
+        self.golden_image_range = None  # [start, stop); retained across recovery
 
     def _notify(self, event, **fields):
         if event.startswith(("recovery_", "golden_")) and event != "golden_image_completed":
@@ -171,10 +172,20 @@ class DynamicClient:
     def _golden_pass(self, observed, attempt, attempts):
         # Legacy golden messages are deliberately supported, but never used as
         # evidence for a dynamic fault. Re-run profiling after every reset.
-        expected = self.capabilities.get("image_count", 0)
+        image_count = self.capabilities.get("image_count", 0)
+        start, stop = self.golden_image_range or (0, image_count)
+        if not 0 <= start < stop <= image_count:
+            raise ProtocolError("Invalid golden image range.")
+        fields = {}
+        if (start, stop) != (0, image_count):
+            if not self.capabilities.get("scoped_golden"):
+                raise ProtocolError("Firmware needs scoped golden; prepare/build/flash again before search.")
+            fields = {"image_start": start, "image_count": stop - start}
+        expected_ids = set(range(start, stop))
+        expected = len(expected_ids)
         self._notify("golden_started", total=expected, attempt=attempt, max_attempts=attempts)
         self.clear_group()
-        self._send("run_golden")
+        self._send("run_golden", **fields)
         result = {}
         deadline = time.monotonic() + max(self.cfg.boot_timeout_s, self.cfg.job_timeout_max_s)
         while True:
@@ -185,7 +196,7 @@ class DynamicClient:
                 if event.get("status") != "ok":
                     raise ProtocolError("Golden inference failed.")
                 image = event.get("image_id")
-                if type(image) is not int or not 0 <= image < expected:
+                if type(image) is not int or image not in expected_ids:
                     raise ProtocolError("Invalid golden image ID.")
                 if image in result:
                     raise ProtocolError("Duplicate golden image.")
@@ -193,20 +204,22 @@ class DynamicClient:
                     raise ProtocolError("Invalid golden label/prediction.")
                 identity = (event["label"], event["pred_class"])
                 if ((image in observed and observed[image] != identity)
-                        or (self.golden_reference is not None and self.golden_reference.get(image) != identity)):
+                        or (self.golden_reference is not None and image in self.golden_reference
+                            and self.golden_reference[image] != identity)):
                     raise ProtocolError("Golden prediction/label changed after recovery or retry; stop this experiment.")
                 observed[image] = identity
                 result[image] = event
                 self._notify("golden_image_completed", completed=len(result),
-                             total=self.capabilities.get("image_count", 0))
+                             total=expected)
             if event.get("event") == "golden_done":
                 break
         if not result or len(result) != expected:
-            raise IncompleteGolden(len(result), expected, sorted(set(range(expected)) - set(result)))
+            raise IncompleteGolden(len(result), expected, sorted(expected_ids - set(result)))
         reference = {i: (r["label"], r["pred_class"]) for i, r in result.items()}
-        if self.golden_reference is not None and self.golden_reference != reference:
+        if self.golden_reference is not None and any(
+                self.golden_reference[i] != value for i, value in reference.items() if i in self.golden_reference):
             raise ProtocolError("Golden prediction/label changed after recovery; stop this experiment.")
-        self.golden_reference = reference
+        self.golden_reference = {**(self.golden_reference or {}), **reference}
         self.golden = result
         self._notify("golden_completed", total=len(result))
         return result

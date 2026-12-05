@@ -24,6 +24,17 @@ def test_native_firmware_parser(tmp_path, capacity):
 #include <string>
 int main() {
   auto parse = [](const std::string& s) { return parse_dynamic_request(s.c_str(), 1u << 3); };
+  auto golden = parse(R"({"cmd":"run_golden","seq":1,"image_start":400,"image_count":200})");
+  assert(golden.command == DynamicCommand::Legacy && golden.golden_start == 400 && golden.golden_count == 200);
+  assert(parse(R"({"cmd":"run_golden"})").golden_count == -1);
+  for (const auto& command : {
+      R"({"cmd":"run_golden","image_start":0})",
+      R"({"cmd":"run_golden","image_start":0,"image_count":0})",
+      R"({"cmd":"run_golden","image_start":-1,"image_count":100})",
+      R"({"cmd":"run_golden","image_start":0,"image_count":true})",
+      R"({"cmd":"run_golden","image_start":0,"image_count":1.5})",
+      R"({"cmd":"run_golden","image_start":0,"image_start":1,"image_count":100})"})
+    assert(parse(command).command == DynamicCommand::Invalid);
   const std::string prefix = R"({"cmd":"set_group","seq":2,"group_id":4,"faults":[)";
   const std::string good = R"({"op":3,"slot":0,"slots":1,"reg":16,"bit":6})";
   auto one = parse(prefix + good + "]}");

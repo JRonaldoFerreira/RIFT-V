@@ -221,6 +221,13 @@ class Experiment:
 
     def prepare(self) -> CampaignArtifacts:
         """Generate population, sample, write headers, install into firmware."""
+        if self.cfg.balanced_dataset.enabled:
+            if any((self.out_dir / name).exists() for name in ("results.jsonl", "sfi_checkpoint.json")):
+                raise ValueError("Balanced SFI already started; resume with --step run, preserve existing preparation")
+            from riftv.balanced_dataset import prepare_balanced
+            from riftv.sfi_plan import campaign_plan
+            prepare_balanced(self.cfg)
+            campaign_plan(self.cfg, self.out_dir, enforce=True)
         print(f"[experiment] Preparing campaign '{self.cfg.campaign.type}' → {self.out_dir}", file=sys.stderr)
 
         self._introspector = ModelIntrospector(self.cfg.tflite_path)
@@ -373,6 +380,10 @@ class Experiment:
 
     def build(self, verbose: bool = False) -> None:
         """Build firmware for the configured campaign type."""
+        if self.cfg.balanced_dataset.enabled:
+            from riftv.sfi_plan import campaign_plan, verify_prepared
+            campaign_plan(self.cfg, self.out_dir, enforce=True)
+            verify_prepared(self.cfg, self.out_dir)
         if self.cfg.campaign.type == "hybrid":
             for ctype in ("register", "memory"):
                 print(f"[experiment] Building firmware (env={ctype})...", file=sys.stderr)
@@ -382,7 +393,16 @@ class Experiment:
         ctype = self.cfg.campaign.type
         print(f"[experiment] Building firmware (env={ctype})...", file=sys.stderr)
         pio_builder.build(self.cfg, ctype, verbose=verbose)
+        if self.cfg.balanced_dataset.enabled:
+            from riftv.sfi_plan import check_binary_capacity
+            check_binary_capacity(self.cfg)
         self._record_build()
+        if self.cfg.balanced_dataset.enabled:
+            from riftv.sfi_plan import verify_prepared
+            path = self.out_dir / "run_manifest.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["build_inputs_sha256"] = verify_prepared(self.cfg, self.out_dir)
+            path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         print("[experiment] Build succeeded.", file=sys.stderr)
 
     def _record_build(self) -> None:
@@ -418,6 +438,17 @@ class Experiment:
             print("[experiment] Note: standalone flash with hybrid only flashes register.", file=sys.stderr)
             print("[experiment]       Use execute() for the full hybrid pipeline.", file=sys.stderr)
         ctype = self.cfg.campaign.type if self.cfg.campaign.type != "hybrid" else "register"
+        if self.cfg.balanced_dataset.enabled:
+            from riftv.sfi_plan import campaign_plan, check_binary_capacity, verify_prepared
+            campaign_plan(self.cfg, self.out_dir, enforce=True)
+            inputs = verify_prepared(self.cfg, self.out_dir)
+            binary = check_binary_capacity(self.cfg)
+            from riftv.adaptive_sfi import sha256
+            manifest = json.loads((self.out_dir / "run_manifest.json").read_text(encoding="utf-8"))
+            if manifest.get("build_inputs_sha256") != inputs or manifest.get("firmware_sha256") != sha256(binary):
+                raise ValueError("Balanced firmware build is absent/stale; build this prepared experiment before flash")
+            # Identity must be archived/checked before overwriting the device.
+            self._record_build()
         port = upload_port or self.cfg.serial.port
         print(f"[experiment] Flashing via {port} (env={ctype})...", file=sys.stderr)
         pio_builder.flash(self.cfg, ctype, upload_port=port, verbose=verbose)
@@ -467,6 +498,21 @@ class Experiment:
                     break
 
         print(f"[experiment] Capturing UART → {csv}", file=sys.stderr)
+        ledger = None
+        if self.cfg.balanced_dataset.enabled:
+            from riftv.sfi_storage import SfiLedger, sfi_identity
+            from riftv.balanced_dataset import verify_balanced
+            verify_balanced(self.cfg)
+            if self.cfg.serial.crash_inference_threshold != 0:
+                raise ValueError("Balanced discovery requires crash_inference_threshold: 0 (all physical pairs)")
+            selected = pd.read_csv(self.out_dir / "selected_register_faults.csv")
+            ledger = SfiLedger(self.out_dir, sfi_identity(self.cfg, self.out_dir), selected.fault_id, image_count)
+            fault_count = len(selected)
+            print(f"[experiment] Balanced SFI: {len(ledger.done)}/{fault_count * image_count} physically observed, "
+                  f"{len(ledger.pending())} pending", file=sys.stderr)
+            if not ledger.pending():
+                self.rebuild_csv()
+                return csv
         uart_capture(
             self.cfg.serial, jsonl, csv,
             fault_count=fault_count,
@@ -475,6 +521,7 @@ class Experiment:
             campaign_type=ctype,
             is_multi=is_multi,
             groups_csv=groups_csv,
+            **({"ledger": ledger} if ledger is not None else {}),
         )
         print(f"[experiment] Capture complete → {csv}", file=sys.stderr)
         manifest_path = self.out_dir / "run_manifest.json"
@@ -809,8 +856,14 @@ class Experiment:
 
         Returns the path to the classified results CSV.
         For hybrid campaigns, returns a dict mapping sub-campaign name to CSV path.
-        Adaptive campaigns return best_group.json; holdout is evaluated explicitly.
+        Adaptive campaigns return best_group.json; independent validation is evaluated explicitly.
         """
+        if self.cfg.transition_discovery.enabled and self.cfg.transition_discovery.mode != "manual":
+            from riftv.transition_discovery import scan_transitions, format_profiles, generate_transition_configs
+            profiles, _ = scan_transitions(self.cfg, self.out_dir)
+            print(format_profiles(profiles))
+            generate_transition_configs(self.cfg, self.out_dir, self.cfg._root / "generated")
+            return self.out_dir / "transition_profiles.json"
         if self.cfg.adaptive.enabled:
             # Fail before build/flash if the required initial SFI is unauditable.
             from riftv.adaptive_campaign import AdaptiveCampaign

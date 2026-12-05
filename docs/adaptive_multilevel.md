@@ -1,5 +1,8 @@
 # Adaptive RegisterFI multinível
 
+O protocolo atual usa toda a descoberta e validacao independente, conforme
+[protocolo e migracao](adaptive_independent_validation.md).
+
 A busca usa obrigatoriamente o pool derivado de uma campanha SFI convencional auditada. As avaliações da busca continuam sendo executadas no microcontrolador; os testes com avaliadores Python ou dispositivos simulados não constituem evidência de injeção física.
 
 ## Configuração
@@ -23,7 +26,6 @@ adaptive:
   stop_policy: budget
   seed: 1337
   random_seeds: [1337, 42, 2026]
-  holdout_fraction: 0.25
   max_unavailability: 0.2
   min_application_coverage: 0.8
   min_source_attempts: 5
@@ -83,7 +85,7 @@ Após os indivíduos, a amostragem é uniforme sem reposição sobre a união de
 
 ### Referência exaustiva
 
-`adaptive.exhaustive.max_group_evaluations` é independente do limite heurístico. `enabled: false` desativa essa referência. Uma execução truncada registra `exhaustive_complete: false` e `stop_reason: budget_exhausted`; seu melhor resultado não é apresentado como ótimo nem usado para calcular distância ao ótimo ou congelado como vencedor exaustivo para o holdout.
+`adaptive.exhaustive.max_group_evaluations` é independente do limite heurístico. `enabled: false` desativa essa referência. Uma execução truncada registra `exhaustive_complete: false` e `stop_reason: budget_exhausted`; seu melhor resultado não é apresentado como ótimo nem usado para calcular distância ao ótimo ou congelado como vencedor exaustivo para a validacao independente.
 
 Com 12 indivíduos mutuamente compatíveis e tamanho máximo 4 há 793 grupos válidos. Nesse caso, o limite ilustrativo de 500 **não completa a referência**. Para uma referência completa, configure pelo menos 793 ou declare explicitamente um domínio menor:
 
@@ -121,7 +123,7 @@ Arquivos produzidos:
 - `score_vs_evaluations.csv`: curvas anytime, ASR acumulado geral e elegível, grupo global selecionado, preservação, cardinalidade, disponibilidade, cobertura, custos e distância em ASR à referência completa no mesmo domínio.
 - `anytime_asr.svg`: curva de ASR elegível acumulado, pronta para inspeção.
 - `comparison.json`: custos por método, transmissões reais, completude da referência e avaliações até atingir `target_asr` com elegibilidade.
-- `best_group.json`: vencedores congelados antes do holdout; `holdout_report.json`: validação posterior em imagens disjuntas.
+- `best_group.json`: vencedores congelados antes da validacao; `selection_frozen.json`: identidade congelada; `validation_report.json`: avaliacao independente.
 
 O tempo lógico é a soma dos tempos medidos dos grupos solicitados, inclusive reutilizados; o tempo físico contabiliza apenas as chamadas novas daquele método. As contagens distinguem `physical_group_attempts` (inícios, inclusive interrompidos), `physical_completed_group_evaluations` (grupos completos realmente avaliados) e `cache_reuses` (reusos lógicos confirmados). O campo de compatibilidade `hardware_group_evaluations` conta os grupos físicos completos. Transmissões efetivas são contadas separadamente em `dispatched_inferences`. Tentativas interrompidas têm seus custos detalhados nos logs e não são confundidas com grupos confirmados no cache. Os intervalos após seleção continuam descritivos, não garantias populacionais.
 
@@ -141,4 +143,4 @@ Para retomar, mantenha o mesmo YAML, binário e diretório, usando `--run-dir ru
 
 Os testes `test_adaptive_multilevel.py` usam avaliadores simulados e cobrem feedback entre níveis, grupos de 1 a 5, limite 32 no host/UART, contagem exata, domínio reduzido, orçamento por método, cache e retomada. `test_adaptive_firmware.py` compila o parser de produção para capacidades 1, 2, 3, 4, 5 e 32 quando há compilador C++ e fontes cJSON. A compilação do parser é distinta da compilação ESP-IDF e da validação física no ESP32. Consulte `validation/implementation_report.md` para os resultados efetivamente obtidos nesta implementação.
 
-Em hosts com pouca RAM, a API do builder permite limitar a compilação a um job: `build(cfg, "register", extra_args=["-j", "1"])`. Use uma área de build isolada para validações paralelas. O relatório desta implementação distingue a compilação/link incremental com dependências locais da recompilação integral do SDK. Após autorização explícita, o firmware de capacidade 5 foi gravado na COM3: o teste mínimo de grupos de 1 a 5 registrou nove aplicações integrais e um crash com recuperação, sem executar a comparação adaptativa ou o holdout.
+Em hosts com pouca RAM, a API do builder permite limitar a compilação a um job: `build(cfg, "register", extra_args=["-j", "1"])`. Use uma área de build isolada para validações paralelas. O relatório desta implementação distingue a compilação/link incremental com dependências locais da recompilação integral do SDK. Após autorização explícita, o firmware de capacidade 5 foi gravado na COM3: o teste mínimo de grupos de 1 a 5 registrou nove aplicações integrais e um crash com recuperação, sem executar a comparação adaptativa ou a avaliacao final (registro historico).
