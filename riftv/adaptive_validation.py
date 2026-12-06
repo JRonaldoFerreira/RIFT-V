@@ -52,6 +52,17 @@ def _manifest_path(path):
     return Path(path).with_suffix(".manifest.json")
 
 
+def examined_images(cfg):
+    hashes, ids, provenance = set(), set(), []
+    for value in cfg.adaptive.validation.previously_examined_npz:
+        path = cfg.resolve_path(value)
+        x, _, indices = load_arrays(path)
+        hashes.update(image_hash(image) for image in x)
+        ids.update(indices.tolist())
+        provenance.append({"path": str(path.resolve()), "sha256": sha256(path)})
+    return hashes, ids, provenance
+
+
 def prepare_validation(cfg, pool_path, partition="MNIST test"):
     v = cfg.adaptive.validation
     v.validate()
@@ -81,10 +92,13 @@ def prepare_validation(cfg, pool_path, partition="MNIST test"):
     if not np.isfinite(x).all() or not np.issubdtype(y.dtype, np.integer) or np.any(y < 0):
         raise ValueError("Invalid test pool.")
     forbidden = {image_hash(img) for img in original}
+    examined_hashes, examined_ids, examined_provenance = examined_images(cfg)
+    forbidden.update(examined_hashes)
     hashes = [image_hash(img) for img in x]
     # Exclude duplicates within the pool too, without silently replacing selected images.
     unique, seen = [], set(forbidden)
     forbidden_ids = set(original_ids.tolist())
+    forbidden_ids.update(examined_ids)
     for i, digest in enumerate(hashes):
         if digest not in seen and int(ids[i]) not in forbidden_ids:
             unique.append(i)
@@ -108,11 +122,12 @@ def prepare_validation(cfg, pool_path, partition="MNIST test"):
         selected += draw(controls, v.control_samples)
     destination.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(destination, images=x[selected], labels=y[selected], test_indices=ids[selected])
-    manifest = {"schema_version": 2, "partition": partition,
+    manifest = {"schema_version": 3, "partition": partition,
                 "model_sha256": sha256(cfg.tflite_path),
                 "preprocessing": "normalized NHWC float32; raw MNIST padded by 2 for 32x32 models",
                 "input_pool_sha256": sha256(Path(pool_path)), "input_pool": str(Path(pool_path).resolve()),
                 "original_subset_sha256": sha256(cfg.subset_npz_path),
+                "previously_examined": examined_provenance,
                 "subset_sha256": sha256(destination), "selection": asdict(v),
                 "source_class": cfg.adaptive.source_class, "target_class": cfg.adaptive.target_class,
                 "requested": {"source": v.source_samples, "control": v.control_samples},
@@ -131,8 +146,14 @@ def validation_data(cfg):
         return None
     path = cfg.resolve_path(v.subset_npz)
     manifest = json.loads(_manifest_path(path).read_text(encoding="utf-8"))
+    revised = ("diverse" in cfg.adaptive.search_methods or cfg.adaptive.pool_policy == "stratified"
+               or cfg.adaptive.combination_domain == "inter_operator")
+    if revised and manifest.get("schema_version", 1) < 3:
+        raise ValueError("Validation belongs to a previous methodology; prepare NEW unexamined images for V3.")
     requested_selection = asdict(v)
     recorded_selection = dict(manifest["selection"])
+    # Historical manifests predate this optional exclusion list.
+    recorded_selection.setdefault("previously_examined_npz", [])
     if manifest.get("schema_version", 1) >= 2:
         # A generated YAML may spell the same destination as an absolute path.
         # File location is not a sampling choice; content hashes still bind it.
@@ -149,6 +170,10 @@ def validation_data(cfg):
     x, y, ids = load_arrays(path)
     original, _, original_ids = load_arrays(cfg.subset_npz_path)
     hashes = [image_hash(img) for img in x]
+    examined_hashes, examined_ids, provenance = examined_images(cfg)
+    if (set(hashes) & examined_hashes or set(ids.tolist()) & examined_ids
+            or manifest.get("previously_examined", []) != provenance):
+        raise ValueError("Validation overlaps previously examined images or exclusion provenance changed.")
     if x.shape[1:] != original.shape[1:] or set(hashes) & {image_hash(img) for img in original}:
         raise ValueError("Validation shape differs or overlaps the original SFI images.")
     if set(ids.tolist()) & set(original_ids.tolist()):

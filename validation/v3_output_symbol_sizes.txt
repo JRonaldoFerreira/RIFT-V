@@ -1,0 +1,10 @@
+﻿
+00000000 0000000a b (anonymous namespace)::g_output_int8
+00000000 00000004 b (anonymous namespace)::g_output_zero
+00000000 00000001 b (anonymous namespace)::g_output_count
+00000000 00000004 b (anonymous namespace)::g_output_scale
+00000000 00000008 b (anonymous namespace)::g_last_invoke_us
+00000000 00000004 b (anonymous namespace)::g_output_capture_us
+00000000 00000001 b (anonymous namespace)::g_output_vector_enabled
+
+

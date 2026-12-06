@@ -1,0 +1,68 @@
+{
+  "confirmatory.yaml": {
+    "pool_size": 25,
+    "domain": "intra_operator",
+    "groups_by_cardinality": {
+      "1": 25,
+      "2": 140,
+      "3": 680,
+      "4": 2380
+    },
+    "groups_total": 3225,
+    "hil_executed": false
+  },
+  "injection_diagnostic.yaml": {
+    "pool_size": 25,
+    "domain": "intra_operator",
+    "groups_by_cardinality": {
+      "1": 25,
+      "2": 140
+    },
+    "groups_total": 165,
+    "hil_executed": false
+  },
+  "inter_operator_pairs.yaml": {
+    "pool_size": 25,
+    "domain": "inter_operator",
+    "groups_by_cardinality": {
+      "1": 25,
+      "2": 160
+    },
+    "groups_total": 185,
+    "hil_executed": false
+  },
+  "original_vs_diverse.yaml": {
+    "pool_size": 25,
+    "domain": "intra_operator",
+    "groups_by_cardinality": {
+      "1": 25,
+      "2": 140,
+      "3": 680,
+      "4": 2380
+    },
+    "groups_total": 3225,
+    "hil_executed": false
+  },
+  "reduced_exhaustive.yaml": {
+    "pool_size": 8,
+    "domain": "intra_operator",
+    "groups_by_cardinality": {
+      "1": 8,
+      "2": 28
+    },
+    "groups_total": 36,
+    "hil_executed": false
+  },
+  "stratified_pool.yaml": {
+    "pool_size": 25,
+    "domain": "intra_operator",
+    "groups_by_cardinality": {
+      "1": 25,
+      "2": 50,
+      "3": 50,
+      "4": 25
+    },
+    "groups_total": 150,
+    "hil_executed": false
+  }
+}

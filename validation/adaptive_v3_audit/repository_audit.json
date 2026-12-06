@@ -1,0 +1,148 @@
+{
+  "adaptive_3_to_1_search_validation_v2": {
+    "identity": {
+      "backend": "archived_hardware_artifacts",
+      "static_firmware_bin_sha256": "780f7a4c7b84212304f055700c9633866f73b4c909ff57edc5ad34dc271fabcc",
+      "static_boot": null,
+      "dynamic_elf_hash": "8891fdaf11a9a67ce9e211f65f0ac76dba105ce405b1419c8785e914d4dc7b52",
+      "same_model": true,
+      "same_development_subset": true,
+      "independent_repetitions_available": false,
+      "duration_comparability": "static artifact lacks per-image device duration; dynamic includes allocation; build identities differ"
+    },
+    "paired_trials": 400,
+    "unique_fault_image_pairs": 400,
+    "physical_dispatched": 800,
+    "observations": 800,
+    "unpaired_trials": 0,
+    "interpretation": "Classification differences alone do not prove a bug. Inspect availability, full application, delays, temporal variability and build identity separately.",
+    "static_application_evidence": "single-path injection_status; dynamic uses ISR member bitmap",
+    "hil_executed": false,
+    "sfi_best_asr": 0.45,
+    "same_fault_adaptive_asr": 0.45,
+    "fault": {
+      "op": 0,
+      "slot": 0,
+      "slots": 1,
+      "reg": 16,
+      "bit": 27
+    },
+    "methods": {
+      "beam": {
+        "logical_evaluations": 49,
+        "budget": 90,
+        "stop_reason": "max_group_size",
+        "unused_budget": 41
+      },
+      "random:1337": {
+        "logical_evaluations": 90,
+        "budget": 90,
+        "stop_reason": "budget_exhausted",
+        "unused_budget": 0
+      }
+    }
+  },
+  "adaptive_7_to_1_search_validation_v2": {
+    "identity": {
+      "backend": "archived_hardware_artifacts",
+      "static_firmware_bin_sha256": "780f7a4c7b84212304f055700c9633866f73b4c909ff57edc5ad34dc271fabcc",
+      "static_boot": null,
+      "dynamic_elf_hash": "ec05a6a434599ffb351e8fe40d71dff5da064f4fe85a245940b98173454e7606",
+      "same_model": true,
+      "same_development_subset": true,
+      "independent_repetitions_available": false,
+      "duration_comparability": "static artifact lacks per-image device duration; dynamic includes allocation; build identities differ"
+    },
+    "paired_trials": 400,
+    "unique_fault_image_pairs": 400,
+    "physical_dispatched": 800,
+    "observations": 800,
+    "unpaired_trials": 0,
+    "interpretation": "Classification differences alone do not prove a bug. Inspect availability, full application, delays, temporal variability and build identity separately.",
+    "static_application_evidence": "single-path injection_status; dynamic uses ISR member bitmap",
+    "hil_executed": false,
+    "sfi_best_asr": 0.7368421052631579,
+    "same_fault_adaptive_asr": 0.2894736842105263,
+    "fault": {
+      "op": 12,
+      "slot": 0,
+      "slots": 1,
+      "reg": 10,
+      "bit": 13
+    },
+    "methods": {
+      "beam": {
+        "logical_evaluations": 90,
+        "budget": 90,
+        "stop_reason": "budget_exhausted",
+        "unused_budget": 0
+      },
+      "random:1337": {
+        "logical_evaluations": 90,
+        "budget": 90,
+        "stop_reason": "budget_exhausted",
+        "unused_budget": 0
+      }
+    }
+  },
+  "adaptive_4_to_0_search_validation_v2": {
+    "identity": {
+      "backend": "archived_hardware_artifacts",
+      "static_firmware_bin_sha256": "780f7a4c7b84212304f055700c9633866f73b4c909ff57edc5ad34dc271fabcc",
+      "static_boot": null,
+      "dynamic_elf_hash": "ea69dd41c9ccd246d0919e79d6b6431053fb0a85b27ea2e1dedf74cd9b0aabf4",
+      "same_model": true,
+      "same_development_subset": true,
+      "independent_repetitions_available": false,
+      "duration_comparability": "static artifact lacks per-image device duration; dynamic includes allocation; build identities differ"
+    },
+    "paired_trials": 400,
+    "unique_fault_image_pairs": 400,
+    "physical_dispatched": 800,
+    "observations": 800,
+    "unpaired_trials": 0,
+    "interpretation": "Classification differences alone do not prove a bug. Inspect availability, full application, delays, temporal variability and build identity separately.",
+    "static_application_evidence": "single-path injection_status; dynamic uses ISR member bitmap",
+    "hil_executed": false,
+    "sfi_best_asr": 0.0,
+    "same_fault_adaptive_asr": 0.0,
+    "fault": {
+      "op": 0,
+      "slot": 0,
+      "slots": 1,
+      "reg": 4,
+      "bit": 0
+    },
+    "methods": {
+      "beam": {
+        "logical_evaluations": 67,
+        "budget": 90,
+        "stop_reason": "max_group_size",
+        "unused_budget": 23
+      },
+      "random:1337": {
+        "logical_evaluations": 90,
+        "budget": 90,
+        "stop_reason": "budget_exhausted",
+        "unused_budget": 0
+      }
+    }
+  },
+  "model_output": {
+    "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+    "last_operator_code": 25,
+    "last_operator_is_softmax": true,
+    "shape": [
+      1,
+      10
+    ],
+    "type": 9,
+    "scale": [
+      0.00390625
+    ],
+    "zero_point": [
+      -128
+    ],
+    "extra_softmax_applied": false
+  }
+}

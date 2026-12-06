@@ -202,8 +202,12 @@ class ValidationConfig:
     control_samples: int = 100
     seed: int = 1337
     stratify_controls: bool = True
+    previously_examined_npz: List[str] = field(default_factory=list)
 
     def validate(self):
+        if (not isinstance(self.previously_examined_npz, list)
+                or any(not isinstance(p, str) or not p for p in self.previously_examined_npz)):
+            raise ValueError("validation.previously_examined_npz must list previously examined subsets.")
         for key in ("enabled", "stratify_controls"):
             if type(getattr(self, key)) is not bool:
                 raise ValueError(f"adaptive.validation.{key} must be a YAML boolean.")
@@ -258,6 +262,11 @@ class AdaptiveConfig:
     validation: ValidationConfig = field(default_factory=ValidationConfig)
     crash_policy: CrashPolicyConfig = field(default_factory=CrashPolicyConfig)
     same_operator_and_slot: bool = True
+    combination_domain: str = "intra_operator"
+    search_methods: List[str] = field(default_factory=lambda: ["beam"])
+    diverse_beam_width: int = 8
+    pool_policy: str = "legacy"
+    output_vector: bool = False
     require_full_application: bool = True
     seed: int = 1337
     selection_policy: str = "asr_then_preservation"
@@ -290,7 +299,7 @@ class AdaptiveConfig:
             raise ValueError("adaptive.exhaustive must be a mapping.")
 
     def validate(self, campaign: CampaignConfig) -> None:
-        for name in ("enabled", "require_initial_sfi", "same_operator_and_slot", "require_full_application"):
+        for name in ("enabled", "require_initial_sfi", "same_operator_and_slot", "require_full_application", "output_vector"):
             if type(getattr(self, name)) is not bool:
                 raise ValueError(f"adaptive.{name} must be a YAML boolean.")
         if not self.enabled:
@@ -299,14 +308,27 @@ class AdaptiveConfig:
             raise ValueError("adaptive requires a single RegisterFI campaign (no static multi_injection).")
         if not self.require_initial_sfi:
             raise ValueError("adaptive.require_initial_sfi must be true: search requires audited SFI seeds.")
-        if not self.require_full_application or not self.same_operator_and_slot:
-            raise ValueError("The adaptive pilot requires full application and the same operator/slot.")
+        if not self.require_full_application:
+            raise ValueError("Adaptive experiments require full application.")
+        if self.combination_domain not in ("intra_operator", "inter_operator"):
+            raise ValueError("Unsupported adaptive.combination_domain.")
+        if self.same_operator_and_slot != (self.combination_domain == "intra_operator"):
+            raise ValueError("same_operator_and_slot must agree with combination_domain.")
         if type(self.max_group_size) is not int or not 1 <= self.max_group_size <= MAX_DYNAMIC_FAULTS:
             raise ValueError(f"adaptive.max_group_size must be in 1..{MAX_DYNAMIC_FAULTS}.")
+        if self.combination_domain == "inter_operator" and (
+                self.max_group_size > 2 or campaign.fault_duration != "transient"):
+            raise ValueError("Experimental inter_operator supports transient pairs only (max_group_size <= 2).")
         self.exhaustive.validate()
         self.validation.validate()
         self.crash_policy.validate()
-        for key in ("beam_width", "candidate_pool_size", "max_group_evaluations"):
+        if (not isinstance(self.search_methods, list) or not self.search_methods
+                or len(set(self.search_methods)) != len(self.search_methods)
+                or any(m not in ("beam", "diverse") for m in self.search_methods)):
+            raise ValueError("adaptive.search_methods must contain unique beam/diverse methods.")
+        if self.pool_policy not in ("legacy", "stratified"):
+            raise ValueError("adaptive.pool_policy must be legacy or stratified.")
+        for key in ("beam_width", "diverse_beam_width", "candidate_pool_size", "max_group_evaluations"):
             if type(getattr(self, key)) is not int or getattr(self, key) < 1:
                 raise ValueError(f"adaptive.{key} must be a positive integer.")
         if (type(self.source_class) is not int or type(self.target_class) is not int

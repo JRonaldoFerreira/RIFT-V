@@ -1,0 +1,20 @@
+{
+  "identity": {
+    "backend": "archived_hardware_artifacts",
+    "static_firmware_bin_sha256": "780f7a4c7b84212304f055700c9633866f73b4c909ff57edc5ad34dc271fabcc",
+    "static_boot": null,
+    "dynamic_elf_hash": "ec05a6a434599ffb351e8fe40d71dff5da064f4fe85a245940b98173454e7606",
+    "same_model": true,
+    "same_development_subset": true,
+    "independent_repetitions_available": false,
+    "duration_comparability": "static artifact lacks per-image device duration; dynamic includes allocation; build identities differ"
+  },
+  "paired_trials": 400,
+  "unique_fault_image_pairs": 400,
+  "physical_dispatched": 800,
+  "observations": 800,
+  "unpaired_trials": 0,
+  "interpretation": "Classification differences alone do not prove a bug. Inspect availability, full application, delays, temporal variability and build identity separately.",
+  "static_application_evidence": "single-path injection_status; dynamic uses ISR member bitmap",
+  "hil_executed": false
+}

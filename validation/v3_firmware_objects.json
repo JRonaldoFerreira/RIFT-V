@@ -1,0 +1,32 @@
+[
+  {
+    "mode": "adaptive",
+    "source": "main_unified.cpp",
+    "exit_code": 0,
+    "scope": "RISC-V object compilation with cached ESP-IDF; no linking/flash"
+  },
+  {
+    "mode": "adaptive",
+    "source": "register_fi.cc",
+    "exit_code": 0,
+    "scope": "RISC-V object compilation with cached ESP-IDF; no linking/flash"
+  },
+  {
+    "mode": "adaptive",
+    "source": "adaptive_protocol.cc",
+    "exit_code": 0,
+    "scope": "RISC-V object compilation with cached ESP-IDF; no linking/flash"
+  },
+  {
+    "mode": "conventional",
+    "source": "main_unified.cpp",
+    "exit_code": 0,
+    "scope": "RISC-V object compilation with cached ESP-IDF; no linking/flash"
+  },
+  {
+    "mode": "conventional",
+    "source": "register_fi.cc",
+    "exit_code": 0,
+    "scope": "RISC-V object compilation with cached ESP-IDF; no linking/flash"
+  }
+]

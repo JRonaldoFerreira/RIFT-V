@@ -15,7 +15,7 @@ constexpr uint32_t dynamic_expected_mask(uint8_t count) {
 }
 static_assert(kDynamicLineBytes >= 128 + 64 * kDynamicMaxFaults,
               "Command buffer must fit every member without truncation");
-enum class DynamicCommand { Invalid, Legacy, Capabilities, SetGroup, Run, Clear };
+enum class DynamicCommand { Invalid, Legacy, Capabilities, SetGroup, Run, Clear, Diagnostics };
 struct DynamicFault {
   int32_t op, slot, slots, reg, bit;
 };
@@ -24,6 +24,8 @@ struct DynamicRequest {
   int32_t seq, group_id, image_id;
   int32_t golden_start, golden_count;
   uint8_t count;
+  bool static_single;  // Diagnostic only: execute the single-fault hook path.
+  bool output_vector;
   DynamicFault faults[kDynamicMaxFaults];
   const char* error;
 };

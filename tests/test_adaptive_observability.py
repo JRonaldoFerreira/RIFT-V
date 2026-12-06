@@ -214,7 +214,7 @@ def test_ctrl_c_during_search_releases_owned_serial_and_does_not_invent_checkpoi
     assert not progress._thread.is_alive()
 
 
-def test_presentation_patch_resumes_exact_pre_patch_checkpoint(adaptive_fixture, tmp_path):
+def test_v3_semantic_changes_reject_pre_patch_checkpoint(adaptive_fixture, tmp_path):
     cfg, _, _ = adaptive_fixture
     out = tmp_path / "resume"
     mock = CampaignMock(cfg)
@@ -237,14 +237,14 @@ def test_presentation_patch_resumes_exact_pre_patch_checkpoint(adaptive_fixture,
     before_observations = (out / "observations.jsonl").read_bytes()
     dispatched = sum(cmd["cmd"] == "run_dynamic" for cmd in mock.commands)
     progress = RecordingProgress()
-    AdaptiveCampaign(cfg, out, client, progress).search()
+    with pytest.raises(ValueError, match="context changed"):
+        AdaptiveCampaign(cfg, out, client, progress).search()
     current_manifest = json.loads((out / "manifest.json").read_text())
     assert current_manifest["context"] == old_context
-    assert current_manifest["observability_compatibility"]["context_preserved"]
     assert json.loads((out / "checkpoint.json").read_text())["cache"] == before_cache
     assert (out / "observations.jsonl").read_bytes() == before_observations
     assert sum(cmd["cmd"] == "run_dynamic" for cmd in mock.commands) == dispatched
-    assert progress.validated_checkpoint and "Validated checkpoint" in progress.output.getvalue()
+    assert not progress.validated_checkpoint
 
 
 @pytest.mark.parametrize("mutation", ["config", "split", "source", "firmware_hash", "host"])
@@ -262,9 +262,10 @@ def test_observability_compatibility_rejects_other_changes(mutation):
     assert storage_compatible_context(current, previous) is current
 
 
-def test_reviewed_runtime_hashes_match_allowlist():
+def test_semantic_v3_runtime_is_not_allowlisted_as_presentation_patch():
     root = Path(__file__).resolve().parents[1] / "riftv"
-    assert all(sha256(root / name) in hashes for name, hashes in OBSERVABILITY_AFTER.items())
+    for name in ("adaptive_campaign.py", "adaptive_protocol.py", "adaptive_sfi.py"):
+        assert sha256(root / name) not in OBSERVABILITY_AFTER[name]
 
 
 def test_closed_terminal_keeps_live_file_log(tmp_path):

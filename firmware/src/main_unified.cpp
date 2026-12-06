@@ -181,10 +181,35 @@ struct InferenceSummary {
 #endif
 };
 
+#if defined(FI_DYNAMIC_GROUP)
+// Fixed MNIST diagnostic snapshot, copied after Invoke, never inside the ISR.
+static bool g_output_vector_enabled = false;
+static int8_t g_output_int8[10];
+static uint8_t g_output_count = 0;
+static float g_output_scale;
+static int32_t g_output_zero;
+static uint32_t g_output_capture_us;
+static uint64_t g_last_invoke_us;
+
+void protocol_output_fields() {
+  if (!g_output_vector_enabled || g_output_count != 10) return;
+  proto_printf(",\"output_int8\":[");
+  for (uint8_t i = 0; i < g_output_count; ++i)
+    proto_printf("%s%d", i ? "," : "", static_cast<int>(g_output_int8[i]));
+  proto_printf("],\"output_scale\":%.9g,\"output_zero_point\":%ld,\"output_capture_us\":%lu",
+               static_cast<double>(g_output_scale), static_cast<long>(g_output_zero),
+               static_cast<unsigned long>(g_output_capture_us));
+}
+#endif
+
 InferenceSummary run_inference(tflite::MicroInterpreter* interpreter,
                                const float* image_ptr,
                                uint32_t image_size,
                                int32_t fault_index) {
+#if defined(FI_DYNAMIC_GROUP)
+  g_output_count = 0;  // A failed Invoke must never export the preceding image.
+  g_last_invoke_us = 0;
+#endif
   TfLiteTensor* input = interpreter->input(0);
   if (input == nullptr || input->type != kTfLiteInt8) {
     ESP_LOGE(kTag, "Input tensor is not int8.");
@@ -214,8 +239,8 @@ InferenceSummary run_inference(tflite::MicroInterpreter* interpreter,
   uint8_t time_slot_index = 0u;
   uint8_t time_slot_count = 0u;
 
-  if (fault_index >= 0 && static_cast<uint32_t>(fault_index) < g_fault_list_count) {
-    const register_fault_t* fault = &g_fault_list[fault_index];
+  if (fault_index >= 0 && static_cast<uint32_t>(fault_index) < g_register_fi_ctx.fault_count) {
+    const register_fault_t* fault = &g_register_fi_ctx.fault_list[fault_index];
     register_id = fault->register_id;
     register_name = register_fi_register_name(fault->register_id);
     time_slot_index = fault->time_slot_index;
@@ -223,7 +248,13 @@ InferenceSummary run_inference(tflite::MicroInterpreter* interpreter,
   }
 
   register_fi_begin_inference(&g_register_fi_ctx, fault_index);
+#if defined(FI_DYNAMIC_GROUP)
+  const int64_t invoke_start_us = esp_timer_get_time();
+#endif
   const TfLiteStatus status = interpreter->Invoke();
+#if defined(FI_DYNAMIC_GROUP)
+  g_last_invoke_us = static_cast<uint64_t>(esp_timer_get_time() - invoke_start_us);
+#endif
 
   const register_fi_injection_status_t reg_status = register_fi_get_last_status(&g_register_fi_ctx);
   const uint32_t delay_us = register_fi_get_current_delay_us(&g_register_fi_ctx);
@@ -285,6 +316,16 @@ InferenceSummary run_inference(tflite::MicroInterpreter* interpreter,
 
   const float out_scale = output->params.scale;
   const int32_t out_zero = output->params.zero_point;
+#if defined(FI_DYNAMIC_GROUP)
+  if (g_output_vector_enabled && output->bytes == sizeof(g_output_int8)) {
+    const int64_t capture_start = esp_timer_get_time();
+    memcpy(g_output_int8, output->data.int8, sizeof(g_output_int8));
+    g_output_scale = out_scale;
+    g_output_zero = out_zero;
+    g_output_count = 10;
+    g_output_capture_us = static_cast<uint32_t>(esp_timer_get_time() - capture_start);
+  }
+#endif
   int pred_class = 0;
   float top1 = -1e30f;
   for (int i = 0; i < output->dims->data[output->dims->size - 1]; ++i) {
@@ -340,8 +381,12 @@ void protocol_send_golden_result(int32_t image_id,
   proto_printf(
       "{\"event\":\"result\",\"phase\":\"golden\",\"mode\":\"golden\","
       "\"fault_model\":\"none\",\"fault_id\":-1,\"image_id\":%ld,\"label\":%ld,"
-      "\"pred_class\":%ld,\"top1_prob\":%.6f,\"status\":\"%s\",\"injection_status\":\"none\"}\n",
+      "\"pred_class\":%ld,\"top1_prob\":%.6f,\"status\":\"%s\",\"injection_status\":\"none\"",
       static_cast<long>(image_id), static_cast<long>(label), static_cast<long>(pred_class), top1_prob, status);
+#if defined(FI_DYNAMIC_GROUP)
+  protocol_output_fields();
+#endif
+  proto_printf("}\n");
 }
 
 #if defined(FI_CAMPAIGN_REGISTER)
@@ -856,7 +901,13 @@ extern "C" void app_main(void) {
     }
     if (dynamic.command == DynamicCommand::Capabilities) {
       proto_printf("{\"event\":\"capabilities\",\"seq\":%ld,\"protocol_version\":1,"
-                   "\"dynamic_group\":true,\"scoped_golden\":true,\"golden_restore\":1,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
+                   "\"dynamic_group\":true,"
+#if defined(FI_FAULT_TRANSIENT)
+                   "\"inter_operator_pairs\":1,"
+#else
+                   "\"inter_operator_pairs\":0,"
+#endif
+                   "\"injection_equivalence\":1,\"output_vector\":1,\"scoped_golden\":true,\"golden_restore\":1,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
                    "\"subset_sha256\":\"%s\",\"validation_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
                    static_cast<long>(dynamic.seq), static_cast<unsigned>(kDynamicMaxFaults),
@@ -869,6 +920,14 @@ extern "C" void app_main(void) {
                    "permanent",
 #endif
                    static_cast<unsigned long>(allowed_op_mask));
+      continue;
+    }
+    if (dynamic.command == DynamicCommand::Diagnostics) {
+      g_output_vector_enabled = dynamic.output_vector;
+      g_output_count = 0;
+      proto_printf("{\"event\":\"diagnostics_ack\",\"seq\":%ld,\"output_vector\":%s,"
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n", static_cast<long>(dynamic.seq),
+                   g_output_vector_enabled ? "true" : "false", static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
       continue;
     }
     if (dynamic.command == DynamicCommand::Clear) {
@@ -897,7 +956,7 @@ extern "C" void app_main(void) {
     }
     if (dynamic.command == DynamicCommand::Run) {
       const int32_t img = dynamic.image_id;
-      if (!golden_done || !g_dynamic_count || dynamic.group_id != g_dynamic_group_id ||
+      if (!golden_done || !g_dynamic_count || (dynamic.static_single && g_dynamic_count != 1) || dynamic.group_id != g_dynamic_group_id ||
           img < 0 || static_cast<uint32_t>(img) >= kNumCampaignImages || !golden_valid[img]) {
         proto_printf("{\"event\":\"error\",\"seq\":%ld,\"msg\":\"dynamic_not_ready_or_invalid_image\"}\n",
                      static_cast<long>(dynamic.seq));
@@ -913,14 +972,31 @@ extern "C" void app_main(void) {
       InferenceSummary summary{};
       summary.pred_class = -1;
       summary.injection_status = "alloc_failed";
+      g_output_count = 0;
+      g_last_invoke_us = 0;
       g_register_fi_ctx.applied_mask = 0;
       const int64_t dynamic_start_us = esp_timer_get_time();
       // A fresh interpreter prevents a faulted invocation from polluting the next job.
       {
         tflite::MicroInterpreter fi_interp(model, resolver, g_tensor_arena, g_tensor_arena_size);
         if (fi_interp.AllocateTensors() == kTfLiteOk) {
-          register_fi_set_group(&g_register_fi_ctx, g_dynamic_pool, g_dynamic_indices, g_dynamic_count);
-          summary = run_inference(&fi_interp, &g_mnist_images[img * image_size], image_size, -1);
+          if (dynamic.static_single) {
+            // Same binary, model, images, profiles, arena and timer. Only the
+            // injection hook path changes. Restore the compiled list afterward.
+            const register_fault_t* saved_list = g_register_fi_ctx.fault_list;
+            const uint32_t saved_count = g_register_fi_ctx.fault_count;
+            register_fi_clear_group(&g_register_fi_ctx);
+            g_register_fi_ctx.fault_list = g_dynamic_pool;
+            g_register_fi_ctx.fault_count = 1;
+            summary = run_inference(&fi_interp, &g_mnist_images[img * image_size], image_size, 0);
+            g_register_fi_ctx.fault_list = saved_list;
+            g_register_fi_ctx.fault_count = saved_count;
+            // Single path has status evidence rather than a per-member ISR bitmap.
+            g_register_fi_ctx.applied_mask = !strcmp(summary.injection_status, "injected") ? 1u : 0u;
+          } else {
+            register_fi_set_group(&g_register_fi_ctx, g_dynamic_pool, g_dynamic_indices, g_dynamic_count);
+            summary = run_inference(&fi_interp, &g_mnist_images[img * image_size], image_size, -1);
+          }
         }
       }
       const uint32_t applied_mask = g_register_fi_ctx.applied_mask;
@@ -936,13 +1012,18 @@ extern "C" void app_main(void) {
                    "\"seq\":%ld,\"group_id\":%ld,\"image_id\":%ld,\"label\":%ld,\"pred_class\":%d,"
                    "\"top1_prob\":%.6f,\"golden_pred_class\":%ld,\"status\":\"%s\",\"injection_status\":\"%s\","
                    "\"applied_mask\":%lu,\"applied_count\":%u,\"fault_count\":%u,\"device_execution_us\":%llu,"
-                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n",
+                   "\"injection_path\":\"%s\",\"delay_us\":%lu,\"device_invoke_us\":%llu,"
+                   "\"boot_id\":%lu,\"firmware_hash\":\"%s\"",
                    static_cast<long>(dynamic.seq), static_cast<long>(g_dynamic_group_id), static_cast<long>(img),
                    static_cast<long>(g_mnist_labels[img]), summary.pred_class, summary.top1_prob,
                    static_cast<long>(golden_pred_class[img]), summary.ok ? "ok" : "invoke_failed", injection,
                    static_cast<unsigned long>(applied_mask), static_cast<unsigned>(__builtin_popcount(applied_mask)),
                    g_dynamic_count, static_cast<unsigned long long>(dynamic_execution_us),
+                   dynamic.static_single ? "static_single" : "dynamic", static_cast<unsigned long>(summary.delay_us),
+                   static_cast<unsigned long long>(g_last_invoke_us),
                    static_cast<unsigned long>(g_dynamic_boot_id), g_dynamic_firmware_hash);
+      protocol_output_fields();
+      proto_printf("}\n");
       proto_printf("{\"event\":\"job_ack\",\"seq\":%ld,\"group_id\":%ld,\"image_id\":%ld,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\"}\n", static_cast<long>(dynamic.seq),
                    static_cast<long>(g_dynamic_group_id), static_cast<long>(img),

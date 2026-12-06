@@ -255,12 +255,9 @@ def test_storage_compatibility_rejects_unlisted_host_source(name):
 @pytest.mark.parametrize("name", ["adaptive_campaign.py", "adaptive_search.py"])
 def test_approved_storage_patch_hash_matches_actual_source(name):
     root = Path(storage.__file__).parent
-    if name == "adaptive_campaign.py":
-        # Balanced discovery changes scientific behavior. Never relabel this
-        # release as the previously reviewed storage-only compatibility patch.
-        assert sha256(root / name) not in storage.PATCHED_STORAGE_HOSTS[name]
-    else:
-        assert sha256(root / name) in storage.PATCHED_STORAGE_HOSTS[name]
+    # V3 changes both scientific search behavior and campaign semantics. Neither
+    # file may be relabeled as the historical storage-only compatibility patch.
+    assert sha256(root / name) not in storage.PATCHED_STORAGE_HOSTS[name]
 
 
 def test_balanced_release_rejects_legacy_scientific_context_without_replaying_observations(adaptive_fixture, tmp_path):

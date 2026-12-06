@@ -1,0 +1,7334 @@
+{
+  "adaptive_3_to_1_search_validation_v2": {
+    "firmware_hash": "8891fdaf11a9a67ce9e211f65f0ac76dba105ce405b1419c8785e914d4dc7b52",
+    "capabilities": {
+      "event": "capabilities",
+      "protocol_version": 1,
+      "dynamic_group": true,
+      "scoped_golden": true,
+      "golden_restore": 1,
+      "max_faults": 4,
+      "max_line_bytes": 4096,
+      "image_count": 600,
+      "firmware_hash": "8891fdaf11a9a67ce9e211f65f0ac76dba105ce405b1419c8785e914d4dc7b52",
+      "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+      "subset_sha256": "6cbc4623ae2f7323f368fba2acb0ac3c9f1416cee5e537e8e873cdf4c39d1fe6",
+      "validation_sha256": "53e6e68bd6cc523387e2d7ebc5b8b035cc56fea727263d477c54012cf4641f92",
+      "fault_duration": "transient",
+      "op_mask": 20553
+    },
+    "summaries": {
+      "beam": {
+        "stop_reason": "max_group_size",
+        "best_signature": "[{\"bit\":27,\"op\":0,\"reg\":16,\"slot\":0,\"slots\":1}]",
+        "logical_evaluations": 49,
+        "physical_evaluations": 49,
+        "physical_elapsed_s": 1672.8749999998836,
+        "budget": 90,
+        "domain_size": 844,
+        "domain_complete": false,
+        "exhaustive_complete": false,
+        "incomplete_evaluations": 1,
+        "budget_after_individuals": 65,
+        "unused_budget": 41,
+        "levels": {
+          "1": {
+            "valid_groups": 25,
+            "evaluated": 25,
+            "incompatible_groups": 0,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 0,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "2": {
+            "valid_groups": 84,
+            "evaluated": 11,
+            "incompatible_groups": 216,
+            "not_generated_by_beam": 73,
+            "generated_not_evaluated": 0,
+            "planned_quota": 21,
+            "candidate_shortfall_below_quota": 10
+          },
+          "3": {
+            "valid_groups": 234,
+            "evaluated": 9,
+            "incompatible_groups": 2066,
+            "not_generated_by_beam": 225,
+            "generated_not_evaluated": 0,
+            "planned_quota": 27,
+            "candidate_shortfall_below_quota": 18
+          },
+          "4": {
+            "valid_groups": 501,
+            "evaluated": 4,
+            "incompatible_groups": 12149,
+            "not_generated_by_beam": 497,
+            "generated_not_evaluated": 0,
+            "planned_quota": 45,
+            "candidate_shortfall_below_quota": 41
+          }
+        },
+        "unevaluated_reason": "max_group_size",
+        "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations"
+      },
+      "random:1337": {
+        "stop_reason": "budget_exhausted",
+        "best_signature": "[{\"bit\":27,\"op\":0,\"reg\":16,\"slot\":0,\"slots\":1}]",
+        "logical_evaluations": 90,
+        "physical_evaluations": 64,
+        "physical_elapsed_s": 2208.295999999973,
+        "budget": 90,
+        "domain_size": 844,
+        "domain_complete": false,
+        "exhaustive_complete": false,
+        "incomplete_evaluations": 1,
+        "budget_after_individuals": 65,
+        "unused_budget": 0,
+        "levels": {
+          "1": {
+            "valid_groups": 25,
+            "evaluated": 25,
+            "incompatible_groups": 0,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 0,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "2": {
+            "valid_groups": 84,
+            "evaluated": 7,
+            "incompatible_groups": 216,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 77,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "3": {
+            "valid_groups": 234,
+            "evaluated": 10,
+            "incompatible_groups": 2066,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 224,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "4": {
+            "valid_groups": 501,
+            "evaluated": 48,
+            "incompatible_groups": 12149,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 453,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          }
+        },
+        "unevaluated_reason": "budget_exhausted",
+        "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations"
+      }
+    },
+    "sfi_best": {
+      "attempts": 400,
+      "dispatched": 400,
+      "completed": 400,
+      "full_application": 400,
+      "partial_application": 0,
+      "ineligible": 8,
+      "source_attempts": 40,
+      "source_complete": 40,
+      "target_successes": 18,
+      "control_attempts": 352,
+      "preserved": 222,
+      "not_executed": 0,
+      "confirmed_crashes": 0,
+      "timeouts": 0,
+      "communication_errors": 0,
+      "application_failures": 0,
+      "application_unknown": 0,
+      "invocation_failures": 0,
+      "source_not_executed": 0,
+      "control_not_executed": 0,
+      "source_dispatched": 40,
+      "asr_integral": 0.45,
+      "asr_conditional": 0.45,
+      "preservation_integral": 0.6306818181818182,
+      "availability": 1.0,
+      "application_coverage": 1.0,
+      "full_application_rate": 1.0,
+      "availability_lower_bound": 1.0,
+      "availability_upper_bound": 1.0,
+      "full_application_lower_bound": 1.0,
+      "full_application_upper_bound": 1.0,
+      "asr_lower_bound": 0.45,
+      "asr_upper_bound": 0.45,
+      "preservation_lower_bound": 0.6306818181818182,
+      "preservation_upper_bound": 0.6306818181818182,
+      "asr_wilson_descriptive": [
+        0.3070530781090492,
+        0.6017090820106794
+      ],
+      "statuses": {
+        "ok": 400
+      },
+      "by_class": {
+        "0": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 12
+        },
+        "1": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "2": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 17
+        },
+        "3": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 18,
+          "preserved": 0
+        },
+        "4": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 39
+        },
+        "5": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 29
+        },
+        "6": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 39,
+          "target_successes": 0,
+          "preserved": 22
+        },
+        "7": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 38
+        },
+        "8": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 37,
+          "target_successes": 0,
+          "preserved": 1
+        },
+        "9": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 24
+        }
+      },
+      "group_size": 1,
+      "fault": {
+        "op": 0,
+        "slot": 0,
+        "slots": 1,
+        "reg": 16,
+        "bit": 27
+      },
+      "source_rows": [
+        {
+          "csv_line": 43602,
+          "fault_id": 155,
+          "image_id": 0
+        },
+        {
+          "csv_line": 43603,
+          "fault_id": 155,
+          "image_id": 1
+        },
+        {
+          "csv_line": 43604,
+          "fault_id": 155,
+          "image_id": 2
+        },
+        {
+          "csv_line": 43605,
+          "fault_id": 155,
+          "image_id": 3
+        },
+        {
+          "csv_line": 43606,
+          "fault_id": 155,
+          "image_id": 4
+        },
+        {
+          "csv_line": 43607,
+          "fault_id": 155,
+          "image_id": 5
+        },
+        {
+          "csv_line": 43608,
+          "fault_id": 155,
+          "image_id": 6
+        },
+        {
+          "csv_line": 43609,
+          "fault_id": 155,
+          "image_id": 7
+        },
+        {
+          "csv_line": 43610,
+          "fault_id": 155,
+          "image_id": 8
+        },
+        {
+          "csv_line": 43611,
+          "fault_id": 155,
+          "image_id": 9
+        },
+        {
+          "csv_line": 43612,
+          "fault_id": 155,
+          "image_id": 10
+        },
+        {
+          "csv_line": 43613,
+          "fault_id": 155,
+          "image_id": 11
+        },
+        {
+          "csv_line": 43614,
+          "fault_id": 155,
+          "image_id": 12
+        },
+        {
+          "csv_line": 43615,
+          "fault_id": 155,
+          "image_id": 13
+        },
+        {
+          "csv_line": 43616,
+          "fault_id": 155,
+          "image_id": 14
+        },
+        {
+          "csv_line": 43617,
+          "fault_id": 155,
+          "image_id": 15
+        },
+        {
+          "csv_line": 43618,
+          "fault_id": 155,
+          "image_id": 16
+        },
+        {
+          "csv_line": 43619,
+          "fault_id": 155,
+          "image_id": 17
+        },
+        {
+          "csv_line": 43620,
+          "fault_id": 155,
+          "image_id": 18
+        },
+        {
+          "csv_line": 43621,
+          "fault_id": 155,
+          "image_id": 19
+        },
+        {
+          "csv_line": 43622,
+          "fault_id": 155,
+          "image_id": 20
+        },
+        {
+          "csv_line": 43623,
+          "fault_id": 155,
+          "image_id": 21
+        },
+        {
+          "csv_line": 43624,
+          "fault_id": 155,
+          "image_id": 22
+        },
+        {
+          "csv_line": 43625,
+          "fault_id": 155,
+          "image_id": 23
+        },
+        {
+          "csv_line": 43626,
+          "fault_id": 155,
+          "image_id": 24
+        },
+        {
+          "csv_line": 43627,
+          "fault_id": 155,
+          "image_id": 25
+        },
+        {
+          "csv_line": 43628,
+          "fault_id": 155,
+          "image_id": 26
+        },
+        {
+          "csv_line": 43629,
+          "fault_id": 155,
+          "image_id": 27
+        },
+        {
+          "csv_line": 43630,
+          "fault_id": 155,
+          "image_id": 28
+        },
+        {
+          "csv_line": 43631,
+          "fault_id": 155,
+          "image_id": 29
+        },
+        {
+          "csv_line": 43632,
+          "fault_id": 155,
+          "image_id": 30
+        },
+        {
+          "csv_line": 43633,
+          "fault_id": 155,
+          "image_id": 31
+        },
+        {
+          "csv_line": 43634,
+          "fault_id": 155,
+          "image_id": 32
+        },
+        {
+          "csv_line": 43635,
+          "fault_id": 155,
+          "image_id": 33
+        },
+        {
+          "csv_line": 43636,
+          "fault_id": 155,
+          "image_id": 34
+        },
+        {
+          "csv_line": 43637,
+          "fault_id": 155,
+          "image_id": 35
+        },
+        {
+          "csv_line": 43638,
+          "fault_id": 155,
+          "image_id": 36
+        },
+        {
+          "csv_line": 43639,
+          "fault_id": 155,
+          "image_id": 37
+        },
+        {
+          "csv_line": 43640,
+          "fault_id": 155,
+          "image_id": 38
+        },
+        {
+          "csv_line": 43641,
+          "fault_id": 155,
+          "image_id": 39
+        },
+        {
+          "csv_line": 43642,
+          "fault_id": 155,
+          "image_id": 40
+        },
+        {
+          "csv_line": 43643,
+          "fault_id": 155,
+          "image_id": 41
+        },
+        {
+          "csv_line": 43644,
+          "fault_id": 155,
+          "image_id": 42
+        },
+        {
+          "csv_line": 43645,
+          "fault_id": 155,
+          "image_id": 43
+        },
+        {
+          "csv_line": 43646,
+          "fault_id": 155,
+          "image_id": 44
+        },
+        {
+          "csv_line": 43647,
+          "fault_id": 155,
+          "image_id": 45
+        },
+        {
+          "csv_line": 43648,
+          "fault_id": 155,
+          "image_id": 46
+        },
+        {
+          "csv_line": 43649,
+          "fault_id": 155,
+          "image_id": 47
+        },
+        {
+          "csv_line": 43650,
+          "fault_id": 155,
+          "image_id": 48
+        },
+        {
+          "csv_line": 43651,
+          "fault_id": 155,
+          "image_id": 49
+        },
+        {
+          "csv_line": 43652,
+          "fault_id": 155,
+          "image_id": 50
+        },
+        {
+          "csv_line": 43653,
+          "fault_id": 155,
+          "image_id": 51
+        },
+        {
+          "csv_line": 43654,
+          "fault_id": 155,
+          "image_id": 52
+        },
+        {
+          "csv_line": 43655,
+          "fault_id": 155,
+          "image_id": 53
+        },
+        {
+          "csv_line": 43656,
+          "fault_id": 155,
+          "image_id": 54
+        },
+        {
+          "csv_line": 43657,
+          "fault_id": 155,
+          "image_id": 55
+        },
+        {
+          "csv_line": 43658,
+          "fault_id": 155,
+          "image_id": 56
+        },
+        {
+          "csv_line": 43659,
+          "fault_id": 155,
+          "image_id": 57
+        },
+        {
+          "csv_line": 43660,
+          "fault_id": 155,
+          "image_id": 58
+        },
+        {
+          "csv_line": 43661,
+          "fault_id": 155,
+          "image_id": 59
+        },
+        {
+          "csv_line": 43662,
+          "fault_id": 155,
+          "image_id": 60
+        },
+        {
+          "csv_line": 43663,
+          "fault_id": 155,
+          "image_id": 61
+        },
+        {
+          "csv_line": 43664,
+          "fault_id": 155,
+          "image_id": 62
+        },
+        {
+          "csv_line": 43665,
+          "fault_id": 155,
+          "image_id": 63
+        },
+        {
+          "csv_line": 43666,
+          "fault_id": 155,
+          "image_id": 64
+        },
+        {
+          "csv_line": 43667,
+          "fault_id": 155,
+          "image_id": 65
+        },
+        {
+          "csv_line": 43668,
+          "fault_id": 155,
+          "image_id": 66
+        },
+        {
+          "csv_line": 43669,
+          "fault_id": 155,
+          "image_id": 67
+        },
+        {
+          "csv_line": 43670,
+          "fault_id": 155,
+          "image_id": 68
+        },
+        {
+          "csv_line": 43671,
+          "fault_id": 155,
+          "image_id": 69
+        },
+        {
+          "csv_line": 43672,
+          "fault_id": 155,
+          "image_id": 70
+        },
+        {
+          "csv_line": 43673,
+          "fault_id": 155,
+          "image_id": 71
+        },
+        {
+          "csv_line": 43674,
+          "fault_id": 155,
+          "image_id": 72
+        },
+        {
+          "csv_line": 43675,
+          "fault_id": 155,
+          "image_id": 73
+        },
+        {
+          "csv_line": 43676,
+          "fault_id": 155,
+          "image_id": 74
+        },
+        {
+          "csv_line": 43677,
+          "fault_id": 155,
+          "image_id": 75
+        },
+        {
+          "csv_line": 43678,
+          "fault_id": 155,
+          "image_id": 76
+        },
+        {
+          "csv_line": 43679,
+          "fault_id": 155,
+          "image_id": 77
+        },
+        {
+          "csv_line": 43680,
+          "fault_id": 155,
+          "image_id": 78
+        },
+        {
+          "csv_line": 43681,
+          "fault_id": 155,
+          "image_id": 79
+        },
+        {
+          "csv_line": 43682,
+          "fault_id": 155,
+          "image_id": 80
+        },
+        {
+          "csv_line": 43683,
+          "fault_id": 155,
+          "image_id": 81
+        },
+        {
+          "csv_line": 43684,
+          "fault_id": 155,
+          "image_id": 82
+        },
+        {
+          "csv_line": 43685,
+          "fault_id": 155,
+          "image_id": 83
+        },
+        {
+          "csv_line": 43686,
+          "fault_id": 155,
+          "image_id": 84
+        },
+        {
+          "csv_line": 43687,
+          "fault_id": 155,
+          "image_id": 85
+        },
+        {
+          "csv_line": 43688,
+          "fault_id": 155,
+          "image_id": 86
+        },
+        {
+          "csv_line": 43689,
+          "fault_id": 155,
+          "image_id": 87
+        },
+        {
+          "csv_line": 43690,
+          "fault_id": 155,
+          "image_id": 88
+        },
+        {
+          "csv_line": 43691,
+          "fault_id": 155,
+          "image_id": 89
+        },
+        {
+          "csv_line": 43692,
+          "fault_id": 155,
+          "image_id": 90
+        },
+        {
+          "csv_line": 43693,
+          "fault_id": 155,
+          "image_id": 91
+        },
+        {
+          "csv_line": 43694,
+          "fault_id": 155,
+          "image_id": 92
+        },
+        {
+          "csv_line": 43695,
+          "fault_id": 155,
+          "image_id": 93
+        },
+        {
+          "csv_line": 43696,
+          "fault_id": 155,
+          "image_id": 94
+        },
+        {
+          "csv_line": 43697,
+          "fault_id": 155,
+          "image_id": 95
+        },
+        {
+          "csv_line": 43698,
+          "fault_id": 155,
+          "image_id": 96
+        },
+        {
+          "csv_line": 43699,
+          "fault_id": 155,
+          "image_id": 97
+        },
+        {
+          "csv_line": 43700,
+          "fault_id": 155,
+          "image_id": 98
+        },
+        {
+          "csv_line": 43701,
+          "fault_id": 155,
+          "image_id": 99
+        },
+        {
+          "csv_line": 43702,
+          "fault_id": 155,
+          "image_id": 100
+        },
+        {
+          "csv_line": 43703,
+          "fault_id": 155,
+          "image_id": 101
+        },
+        {
+          "csv_line": 43704,
+          "fault_id": 155,
+          "image_id": 102
+        },
+        {
+          "csv_line": 43705,
+          "fault_id": 155,
+          "image_id": 103
+        },
+        {
+          "csv_line": 43706,
+          "fault_id": 155,
+          "image_id": 104
+        },
+        {
+          "csv_line": 43707,
+          "fault_id": 155,
+          "image_id": 105
+        },
+        {
+          "csv_line": 43708,
+          "fault_id": 155,
+          "image_id": 106
+        },
+        {
+          "csv_line": 43709,
+          "fault_id": 155,
+          "image_id": 107
+        },
+        {
+          "csv_line": 43710,
+          "fault_id": 155,
+          "image_id": 108
+        },
+        {
+          "csv_line": 43711,
+          "fault_id": 155,
+          "image_id": 109
+        },
+        {
+          "csv_line": 43712,
+          "fault_id": 155,
+          "image_id": 110
+        },
+        {
+          "csv_line": 43713,
+          "fault_id": 155,
+          "image_id": 111
+        },
+        {
+          "csv_line": 43714,
+          "fault_id": 155,
+          "image_id": 112
+        },
+        {
+          "csv_line": 43715,
+          "fault_id": 155,
+          "image_id": 113
+        },
+        {
+          "csv_line": 43716,
+          "fault_id": 155,
+          "image_id": 114
+        },
+        {
+          "csv_line": 43717,
+          "fault_id": 155,
+          "image_id": 115
+        },
+        {
+          "csv_line": 43718,
+          "fault_id": 155,
+          "image_id": 116
+        },
+        {
+          "csv_line": 43719,
+          "fault_id": 155,
+          "image_id": 117
+        },
+        {
+          "csv_line": 43720,
+          "fault_id": 155,
+          "image_id": 118
+        },
+        {
+          "csv_line": 43721,
+          "fault_id": 155,
+          "image_id": 119
+        },
+        {
+          "csv_line": 43722,
+          "fault_id": 155,
+          "image_id": 120
+        },
+        {
+          "csv_line": 43723,
+          "fault_id": 155,
+          "image_id": 121
+        },
+        {
+          "csv_line": 43724,
+          "fault_id": 155,
+          "image_id": 122
+        },
+        {
+          "csv_line": 43725,
+          "fault_id": 155,
+          "image_id": 123
+        },
+        {
+          "csv_line": 43726,
+          "fault_id": 155,
+          "image_id": 124
+        },
+        {
+          "csv_line": 43727,
+          "fault_id": 155,
+          "image_id": 125
+        },
+        {
+          "csv_line": 43728,
+          "fault_id": 155,
+          "image_id": 126
+        },
+        {
+          "csv_line": 43729,
+          "fault_id": 155,
+          "image_id": 127
+        },
+        {
+          "csv_line": 43730,
+          "fault_id": 155,
+          "image_id": 128
+        },
+        {
+          "csv_line": 43731,
+          "fault_id": 155,
+          "image_id": 129
+        },
+        {
+          "csv_line": 43732,
+          "fault_id": 155,
+          "image_id": 130
+        },
+        {
+          "csv_line": 43733,
+          "fault_id": 155,
+          "image_id": 131
+        },
+        {
+          "csv_line": 43734,
+          "fault_id": 155,
+          "image_id": 132
+        },
+        {
+          "csv_line": 43735,
+          "fault_id": 155,
+          "image_id": 133
+        },
+        {
+          "csv_line": 43736,
+          "fault_id": 155,
+          "image_id": 134
+        },
+        {
+          "csv_line": 43737,
+          "fault_id": 155,
+          "image_id": 135
+        },
+        {
+          "csv_line": 43738,
+          "fault_id": 155,
+          "image_id": 136
+        },
+        {
+          "csv_line": 43739,
+          "fault_id": 155,
+          "image_id": 137
+        },
+        {
+          "csv_line": 43740,
+          "fault_id": 155,
+          "image_id": 138
+        },
+        {
+          "csv_line": 43741,
+          "fault_id": 155,
+          "image_id": 139
+        },
+        {
+          "csv_line": 43742,
+          "fault_id": 155,
+          "image_id": 140
+        },
+        {
+          "csv_line": 43743,
+          "fault_id": 155,
+          "image_id": 141
+        },
+        {
+          "csv_line": 43744,
+          "fault_id": 155,
+          "image_id": 142
+        },
+        {
+          "csv_line": 43745,
+          "fault_id": 155,
+          "image_id": 143
+        },
+        {
+          "csv_line": 43746,
+          "fault_id": 155,
+          "image_id": 144
+        },
+        {
+          "csv_line": 43747,
+          "fault_id": 155,
+          "image_id": 145
+        },
+        {
+          "csv_line": 43748,
+          "fault_id": 155,
+          "image_id": 146
+        },
+        {
+          "csv_line": 43749,
+          "fault_id": 155,
+          "image_id": 147
+        },
+        {
+          "csv_line": 43750,
+          "fault_id": 155,
+          "image_id": 148
+        },
+        {
+          "csv_line": 43751,
+          "fault_id": 155,
+          "image_id": 149
+        },
+        {
+          "csv_line": 43752,
+          "fault_id": 155,
+          "image_id": 150
+        },
+        {
+          "csv_line": 43753,
+          "fault_id": 155,
+          "image_id": 151
+        },
+        {
+          "csv_line": 43754,
+          "fault_id": 155,
+          "image_id": 152
+        },
+        {
+          "csv_line": 43755,
+          "fault_id": 155,
+          "image_id": 153
+        },
+        {
+          "csv_line": 43756,
+          "fault_id": 155,
+          "image_id": 154
+        },
+        {
+          "csv_line": 43757,
+          "fault_id": 155,
+          "image_id": 155
+        },
+        {
+          "csv_line": 43758,
+          "fault_id": 155,
+          "image_id": 156
+        },
+        {
+          "csv_line": 43759,
+          "fault_id": 155,
+          "image_id": 157
+        },
+        {
+          "csv_line": 43760,
+          "fault_id": 155,
+          "image_id": 158
+        },
+        {
+          "csv_line": 43761,
+          "fault_id": 155,
+          "image_id": 159
+        },
+        {
+          "csv_line": 43762,
+          "fault_id": 155,
+          "image_id": 160
+        },
+        {
+          "csv_line": 43763,
+          "fault_id": 155,
+          "image_id": 161
+        },
+        {
+          "csv_line": 43764,
+          "fault_id": 155,
+          "image_id": 162
+        },
+        {
+          "csv_line": 43765,
+          "fault_id": 155,
+          "image_id": 163
+        },
+        {
+          "csv_line": 43766,
+          "fault_id": 155,
+          "image_id": 164
+        },
+        {
+          "csv_line": 43767,
+          "fault_id": 155,
+          "image_id": 165
+        },
+        {
+          "csv_line": 43768,
+          "fault_id": 155,
+          "image_id": 166
+        },
+        {
+          "csv_line": 43769,
+          "fault_id": 155,
+          "image_id": 167
+        },
+        {
+          "csv_line": 43770,
+          "fault_id": 155,
+          "image_id": 168
+        },
+        {
+          "csv_line": 43771,
+          "fault_id": 155,
+          "image_id": 169
+        },
+        {
+          "csv_line": 43772,
+          "fault_id": 155,
+          "image_id": 170
+        },
+        {
+          "csv_line": 43773,
+          "fault_id": 155,
+          "image_id": 171
+        },
+        {
+          "csv_line": 43774,
+          "fault_id": 155,
+          "image_id": 172
+        },
+        {
+          "csv_line": 43775,
+          "fault_id": 155,
+          "image_id": 173
+        },
+        {
+          "csv_line": 43776,
+          "fault_id": 155,
+          "image_id": 174
+        },
+        {
+          "csv_line": 43777,
+          "fault_id": 155,
+          "image_id": 175
+        },
+        {
+          "csv_line": 43778,
+          "fault_id": 155,
+          "image_id": 176
+        },
+        {
+          "csv_line": 43779,
+          "fault_id": 155,
+          "image_id": 177
+        },
+        {
+          "csv_line": 43780,
+          "fault_id": 155,
+          "image_id": 178
+        },
+        {
+          "csv_line": 43781,
+          "fault_id": 155,
+          "image_id": 179
+        },
+        {
+          "csv_line": 43782,
+          "fault_id": 155,
+          "image_id": 180
+        },
+        {
+          "csv_line": 43783,
+          "fault_id": 155,
+          "image_id": 181
+        },
+        {
+          "csv_line": 43784,
+          "fault_id": 155,
+          "image_id": 182
+        },
+        {
+          "csv_line": 43785,
+          "fault_id": 155,
+          "image_id": 183
+        },
+        {
+          "csv_line": 43786,
+          "fault_id": 155,
+          "image_id": 184
+        },
+        {
+          "csv_line": 43787,
+          "fault_id": 155,
+          "image_id": 185
+        },
+        {
+          "csv_line": 43788,
+          "fault_id": 155,
+          "image_id": 186
+        },
+        {
+          "csv_line": 43789,
+          "fault_id": 155,
+          "image_id": 187
+        },
+        {
+          "csv_line": 43790,
+          "fault_id": 155,
+          "image_id": 188
+        },
+        {
+          "csv_line": 43791,
+          "fault_id": 155,
+          "image_id": 189
+        },
+        {
+          "csv_line": 43792,
+          "fault_id": 155,
+          "image_id": 190
+        },
+        {
+          "csv_line": 43793,
+          "fault_id": 155,
+          "image_id": 191
+        },
+        {
+          "csv_line": 43794,
+          "fault_id": 155,
+          "image_id": 192
+        },
+        {
+          "csv_line": 43795,
+          "fault_id": 155,
+          "image_id": 193
+        },
+        {
+          "csv_line": 43796,
+          "fault_id": 155,
+          "image_id": 194
+        },
+        {
+          "csv_line": 43797,
+          "fault_id": 155,
+          "image_id": 195
+        },
+        {
+          "csv_line": 43798,
+          "fault_id": 155,
+          "image_id": 196
+        },
+        {
+          "csv_line": 43799,
+          "fault_id": 155,
+          "image_id": 197
+        },
+        {
+          "csv_line": 43800,
+          "fault_id": 155,
+          "image_id": 198
+        },
+        {
+          "csv_line": 43801,
+          "fault_id": 155,
+          "image_id": 199
+        },
+        {
+          "csv_line": 43802,
+          "fault_id": 155,
+          "image_id": 200
+        },
+        {
+          "csv_line": 43803,
+          "fault_id": 155,
+          "image_id": 201
+        },
+        {
+          "csv_line": 43804,
+          "fault_id": 155,
+          "image_id": 202
+        },
+        {
+          "csv_line": 43805,
+          "fault_id": 155,
+          "image_id": 203
+        },
+        {
+          "csv_line": 43806,
+          "fault_id": 155,
+          "image_id": 204
+        },
+        {
+          "csv_line": 43807,
+          "fault_id": 155,
+          "image_id": 205
+        },
+        {
+          "csv_line": 43808,
+          "fault_id": 155,
+          "image_id": 206
+        },
+        {
+          "csv_line": 43809,
+          "fault_id": 155,
+          "image_id": 207
+        },
+        {
+          "csv_line": 43810,
+          "fault_id": 155,
+          "image_id": 208
+        },
+        {
+          "csv_line": 43811,
+          "fault_id": 155,
+          "image_id": 209
+        },
+        {
+          "csv_line": 43812,
+          "fault_id": 155,
+          "image_id": 210
+        },
+        {
+          "csv_line": 43813,
+          "fault_id": 155,
+          "image_id": 211
+        },
+        {
+          "csv_line": 43814,
+          "fault_id": 155,
+          "image_id": 212
+        },
+        {
+          "csv_line": 43815,
+          "fault_id": 155,
+          "image_id": 213
+        },
+        {
+          "csv_line": 43816,
+          "fault_id": 155,
+          "image_id": 214
+        },
+        {
+          "csv_line": 43817,
+          "fault_id": 155,
+          "image_id": 215
+        },
+        {
+          "csv_line": 43818,
+          "fault_id": 155,
+          "image_id": 216
+        },
+        {
+          "csv_line": 43819,
+          "fault_id": 155,
+          "image_id": 217
+        },
+        {
+          "csv_line": 43820,
+          "fault_id": 155,
+          "image_id": 218
+        },
+        {
+          "csv_line": 43821,
+          "fault_id": 155,
+          "image_id": 219
+        },
+        {
+          "csv_line": 43822,
+          "fault_id": 155,
+          "image_id": 220
+        },
+        {
+          "csv_line": 43823,
+          "fault_id": 155,
+          "image_id": 221
+        },
+        {
+          "csv_line": 43824,
+          "fault_id": 155,
+          "image_id": 222
+        },
+        {
+          "csv_line": 43825,
+          "fault_id": 155,
+          "image_id": 223
+        },
+        {
+          "csv_line": 43826,
+          "fault_id": 155,
+          "image_id": 224
+        },
+        {
+          "csv_line": 43827,
+          "fault_id": 155,
+          "image_id": 225
+        },
+        {
+          "csv_line": 43828,
+          "fault_id": 155,
+          "image_id": 226
+        },
+        {
+          "csv_line": 43829,
+          "fault_id": 155,
+          "image_id": 227
+        },
+        {
+          "csv_line": 43830,
+          "fault_id": 155,
+          "image_id": 228
+        },
+        {
+          "csv_line": 43831,
+          "fault_id": 155,
+          "image_id": 229
+        },
+        {
+          "csv_line": 43832,
+          "fault_id": 155,
+          "image_id": 230
+        },
+        {
+          "csv_line": 43833,
+          "fault_id": 155,
+          "image_id": 231
+        },
+        {
+          "csv_line": 43834,
+          "fault_id": 155,
+          "image_id": 232
+        },
+        {
+          "csv_line": 43835,
+          "fault_id": 155,
+          "image_id": 233
+        },
+        {
+          "csv_line": 43836,
+          "fault_id": 155,
+          "image_id": 234
+        },
+        {
+          "csv_line": 43837,
+          "fault_id": 155,
+          "image_id": 235
+        },
+        {
+          "csv_line": 43838,
+          "fault_id": 155,
+          "image_id": 236
+        },
+        {
+          "csv_line": 43839,
+          "fault_id": 155,
+          "image_id": 237
+        },
+        {
+          "csv_line": 43840,
+          "fault_id": 155,
+          "image_id": 238
+        },
+        {
+          "csv_line": 43841,
+          "fault_id": 155,
+          "image_id": 239
+        },
+        {
+          "csv_line": 43842,
+          "fault_id": 155,
+          "image_id": 240
+        },
+        {
+          "csv_line": 43843,
+          "fault_id": 155,
+          "image_id": 241
+        },
+        {
+          "csv_line": 43844,
+          "fault_id": 155,
+          "image_id": 242
+        },
+        {
+          "csv_line": 43845,
+          "fault_id": 155,
+          "image_id": 243
+        },
+        {
+          "csv_line": 43846,
+          "fault_id": 155,
+          "image_id": 244
+        },
+        {
+          "csv_line": 43847,
+          "fault_id": 155,
+          "image_id": 245
+        },
+        {
+          "csv_line": 43848,
+          "fault_id": 155,
+          "image_id": 246
+        },
+        {
+          "csv_line": 43849,
+          "fault_id": 155,
+          "image_id": 247
+        },
+        {
+          "csv_line": 43850,
+          "fault_id": 155,
+          "image_id": 248
+        },
+        {
+          "csv_line": 43851,
+          "fault_id": 155,
+          "image_id": 249
+        },
+        {
+          "csv_line": 43852,
+          "fault_id": 155,
+          "image_id": 250
+        },
+        {
+          "csv_line": 43853,
+          "fault_id": 155,
+          "image_id": 251
+        },
+        {
+          "csv_line": 43854,
+          "fault_id": 155,
+          "image_id": 252
+        },
+        {
+          "csv_line": 43855,
+          "fault_id": 155,
+          "image_id": 253
+        },
+        {
+          "csv_line": 43856,
+          "fault_id": 155,
+          "image_id": 254
+        },
+        {
+          "csv_line": 43857,
+          "fault_id": 155,
+          "image_id": 255
+        },
+        {
+          "csv_line": 43858,
+          "fault_id": 155,
+          "image_id": 256
+        },
+        {
+          "csv_line": 43859,
+          "fault_id": 155,
+          "image_id": 257
+        },
+        {
+          "csv_line": 43860,
+          "fault_id": 155,
+          "image_id": 258
+        },
+        {
+          "csv_line": 43861,
+          "fault_id": 155,
+          "image_id": 259
+        },
+        {
+          "csv_line": 43862,
+          "fault_id": 155,
+          "image_id": 260
+        },
+        {
+          "csv_line": 43863,
+          "fault_id": 155,
+          "image_id": 261
+        },
+        {
+          "csv_line": 43864,
+          "fault_id": 155,
+          "image_id": 262
+        },
+        {
+          "csv_line": 43865,
+          "fault_id": 155,
+          "image_id": 263
+        },
+        {
+          "csv_line": 43866,
+          "fault_id": 155,
+          "image_id": 264
+        },
+        {
+          "csv_line": 43867,
+          "fault_id": 155,
+          "image_id": 265
+        },
+        {
+          "csv_line": 43868,
+          "fault_id": 155,
+          "image_id": 266
+        },
+        {
+          "csv_line": 43869,
+          "fault_id": 155,
+          "image_id": 267
+        },
+        {
+          "csv_line": 43870,
+          "fault_id": 155,
+          "image_id": 268
+        },
+        {
+          "csv_line": 43871,
+          "fault_id": 155,
+          "image_id": 269
+        },
+        {
+          "csv_line": 43872,
+          "fault_id": 155,
+          "image_id": 270
+        },
+        {
+          "csv_line": 43873,
+          "fault_id": 155,
+          "image_id": 271
+        },
+        {
+          "csv_line": 43874,
+          "fault_id": 155,
+          "image_id": 272
+        },
+        {
+          "csv_line": 43875,
+          "fault_id": 155,
+          "image_id": 273
+        },
+        {
+          "csv_line": 43876,
+          "fault_id": 155,
+          "image_id": 274
+        },
+        {
+          "csv_line": 43877,
+          "fault_id": 155,
+          "image_id": 275
+        },
+        {
+          "csv_line": 43878,
+          "fault_id": 155,
+          "image_id": 276
+        },
+        {
+          "csv_line": 43879,
+          "fault_id": 155,
+          "image_id": 277
+        },
+        {
+          "csv_line": 43880,
+          "fault_id": 155,
+          "image_id": 278
+        },
+        {
+          "csv_line": 43881,
+          "fault_id": 155,
+          "image_id": 279
+        },
+        {
+          "csv_line": 43882,
+          "fault_id": 155,
+          "image_id": 280
+        },
+        {
+          "csv_line": 43883,
+          "fault_id": 155,
+          "image_id": 281
+        },
+        {
+          "csv_line": 43884,
+          "fault_id": 155,
+          "image_id": 282
+        },
+        {
+          "csv_line": 43885,
+          "fault_id": 155,
+          "image_id": 283
+        },
+        {
+          "csv_line": 43886,
+          "fault_id": 155,
+          "image_id": 284
+        },
+        {
+          "csv_line": 43887,
+          "fault_id": 155,
+          "image_id": 285
+        },
+        {
+          "csv_line": 43888,
+          "fault_id": 155,
+          "image_id": 286
+        },
+        {
+          "csv_line": 43889,
+          "fault_id": 155,
+          "image_id": 287
+        },
+        {
+          "csv_line": 43890,
+          "fault_id": 155,
+          "image_id": 288
+        },
+        {
+          "csv_line": 43891,
+          "fault_id": 155,
+          "image_id": 289
+        },
+        {
+          "csv_line": 43892,
+          "fault_id": 155,
+          "image_id": 290
+        },
+        {
+          "csv_line": 43893,
+          "fault_id": 155,
+          "image_id": 291
+        },
+        {
+          "csv_line": 43894,
+          "fault_id": 155,
+          "image_id": 292
+        },
+        {
+          "csv_line": 43895,
+          "fault_id": 155,
+          "image_id": 293
+        },
+        {
+          "csv_line": 43896,
+          "fault_id": 155,
+          "image_id": 294
+        },
+        {
+          "csv_line": 43897,
+          "fault_id": 155,
+          "image_id": 295
+        },
+        {
+          "csv_line": 43898,
+          "fault_id": 155,
+          "image_id": 296
+        },
+        {
+          "csv_line": 43899,
+          "fault_id": 155,
+          "image_id": 297
+        },
+        {
+          "csv_line": 43900,
+          "fault_id": 155,
+          "image_id": 298
+        },
+        {
+          "csv_line": 43901,
+          "fault_id": 155,
+          "image_id": 299
+        },
+        {
+          "csv_line": 43902,
+          "fault_id": 155,
+          "image_id": 300
+        },
+        {
+          "csv_line": 43903,
+          "fault_id": 155,
+          "image_id": 301
+        },
+        {
+          "csv_line": 43904,
+          "fault_id": 155,
+          "image_id": 302
+        },
+        {
+          "csv_line": 43905,
+          "fault_id": 155,
+          "image_id": 303
+        },
+        {
+          "csv_line": 43906,
+          "fault_id": 155,
+          "image_id": 304
+        },
+        {
+          "csv_line": 43907,
+          "fault_id": 155,
+          "image_id": 305
+        },
+        {
+          "csv_line": 43908,
+          "fault_id": 155,
+          "image_id": 306
+        },
+        {
+          "csv_line": 43909,
+          "fault_id": 155,
+          "image_id": 307
+        },
+        {
+          "csv_line": 43910,
+          "fault_id": 155,
+          "image_id": 308
+        },
+        {
+          "csv_line": 43911,
+          "fault_id": 155,
+          "image_id": 309
+        },
+        {
+          "csv_line": 43912,
+          "fault_id": 155,
+          "image_id": 310
+        },
+        {
+          "csv_line": 43913,
+          "fault_id": 155,
+          "image_id": 311
+        },
+        {
+          "csv_line": 43914,
+          "fault_id": 155,
+          "image_id": 312
+        },
+        {
+          "csv_line": 43915,
+          "fault_id": 155,
+          "image_id": 313
+        },
+        {
+          "csv_line": 43916,
+          "fault_id": 155,
+          "image_id": 314
+        },
+        {
+          "csv_line": 43917,
+          "fault_id": 155,
+          "image_id": 315
+        },
+        {
+          "csv_line": 43918,
+          "fault_id": 155,
+          "image_id": 316
+        },
+        {
+          "csv_line": 43919,
+          "fault_id": 155,
+          "image_id": 317
+        },
+        {
+          "csv_line": 43920,
+          "fault_id": 155,
+          "image_id": 318
+        },
+        {
+          "csv_line": 43921,
+          "fault_id": 155,
+          "image_id": 319
+        },
+        {
+          "csv_line": 43922,
+          "fault_id": 155,
+          "image_id": 320
+        },
+        {
+          "csv_line": 43923,
+          "fault_id": 155,
+          "image_id": 321
+        },
+        {
+          "csv_line": 43924,
+          "fault_id": 155,
+          "image_id": 322
+        },
+        {
+          "csv_line": 43925,
+          "fault_id": 155,
+          "image_id": 323
+        },
+        {
+          "csv_line": 43926,
+          "fault_id": 155,
+          "image_id": 324
+        },
+        {
+          "csv_line": 43927,
+          "fault_id": 155,
+          "image_id": 325
+        },
+        {
+          "csv_line": 43928,
+          "fault_id": 155,
+          "image_id": 326
+        },
+        {
+          "csv_line": 43929,
+          "fault_id": 155,
+          "image_id": 327
+        },
+        {
+          "csv_line": 43930,
+          "fault_id": 155,
+          "image_id": 328
+        },
+        {
+          "csv_line": 43931,
+          "fault_id": 155,
+          "image_id": 329
+        },
+        {
+          "csv_line": 43932,
+          "fault_id": 155,
+          "image_id": 330
+        },
+        {
+          "csv_line": 43933,
+          "fault_id": 155,
+          "image_id": 331
+        },
+        {
+          "csv_line": 43934,
+          "fault_id": 155,
+          "image_id": 332
+        },
+        {
+          "csv_line": 43935,
+          "fault_id": 155,
+          "image_id": 333
+        },
+        {
+          "csv_line": 43936,
+          "fault_id": 155,
+          "image_id": 334
+        },
+        {
+          "csv_line": 43937,
+          "fault_id": 155,
+          "image_id": 335
+        },
+        {
+          "csv_line": 43938,
+          "fault_id": 155,
+          "image_id": 336
+        },
+        {
+          "csv_line": 43939,
+          "fault_id": 155,
+          "image_id": 337
+        },
+        {
+          "csv_line": 43940,
+          "fault_id": 155,
+          "image_id": 338
+        },
+        {
+          "csv_line": 43941,
+          "fault_id": 155,
+          "image_id": 339
+        },
+        {
+          "csv_line": 43942,
+          "fault_id": 155,
+          "image_id": 340
+        },
+        {
+          "csv_line": 43943,
+          "fault_id": 155,
+          "image_id": 341
+        },
+        {
+          "csv_line": 43944,
+          "fault_id": 155,
+          "image_id": 342
+        },
+        {
+          "csv_line": 43945,
+          "fault_id": 155,
+          "image_id": 343
+        },
+        {
+          "csv_line": 43946,
+          "fault_id": 155,
+          "image_id": 344
+        },
+        {
+          "csv_line": 43947,
+          "fault_id": 155,
+          "image_id": 345
+        },
+        {
+          "csv_line": 43948,
+          "fault_id": 155,
+          "image_id": 346
+        },
+        {
+          "csv_line": 43949,
+          "fault_id": 155,
+          "image_id": 347
+        },
+        {
+          "csv_line": 43950,
+          "fault_id": 155,
+          "image_id": 348
+        },
+        {
+          "csv_line": 43951,
+          "fault_id": 155,
+          "image_id": 349
+        },
+        {
+          "csv_line": 43952,
+          "fault_id": 155,
+          "image_id": 350
+        },
+        {
+          "csv_line": 43953,
+          "fault_id": 155,
+          "image_id": 351
+        },
+        {
+          "csv_line": 43954,
+          "fault_id": 155,
+          "image_id": 352
+        },
+        {
+          "csv_line": 43955,
+          "fault_id": 155,
+          "image_id": 353
+        },
+        {
+          "csv_line": 43956,
+          "fault_id": 155,
+          "image_id": 354
+        },
+        {
+          "csv_line": 43957,
+          "fault_id": 155,
+          "image_id": 355
+        },
+        {
+          "csv_line": 43958,
+          "fault_id": 155,
+          "image_id": 356
+        },
+        {
+          "csv_line": 43959,
+          "fault_id": 155,
+          "image_id": 357
+        },
+        {
+          "csv_line": 43960,
+          "fault_id": 155,
+          "image_id": 358
+        },
+        {
+          "csv_line": 43961,
+          "fault_id": 155,
+          "image_id": 359
+        },
+        {
+          "csv_line": 43962,
+          "fault_id": 155,
+          "image_id": 360
+        },
+        {
+          "csv_line": 43963,
+          "fault_id": 155,
+          "image_id": 361
+        },
+        {
+          "csv_line": 43964,
+          "fault_id": 155,
+          "image_id": 362
+        },
+        {
+          "csv_line": 43965,
+          "fault_id": 155,
+          "image_id": 363
+        },
+        {
+          "csv_line": 43966,
+          "fault_id": 155,
+          "image_id": 364
+        },
+        {
+          "csv_line": 43967,
+          "fault_id": 155,
+          "image_id": 365
+        },
+        {
+          "csv_line": 43968,
+          "fault_id": 155,
+          "image_id": 366
+        },
+        {
+          "csv_line": 43969,
+          "fault_id": 155,
+          "image_id": 367
+        },
+        {
+          "csv_line": 43970,
+          "fault_id": 155,
+          "image_id": 368
+        },
+        {
+          "csv_line": 43971,
+          "fault_id": 155,
+          "image_id": 369
+        },
+        {
+          "csv_line": 43972,
+          "fault_id": 155,
+          "image_id": 370
+        },
+        {
+          "csv_line": 43973,
+          "fault_id": 155,
+          "image_id": 371
+        },
+        {
+          "csv_line": 43974,
+          "fault_id": 155,
+          "image_id": 372
+        },
+        {
+          "csv_line": 43975,
+          "fault_id": 155,
+          "image_id": 373
+        },
+        {
+          "csv_line": 43976,
+          "fault_id": 155,
+          "image_id": 374
+        },
+        {
+          "csv_line": 43977,
+          "fault_id": 155,
+          "image_id": 375
+        },
+        {
+          "csv_line": 43978,
+          "fault_id": 155,
+          "image_id": 376
+        },
+        {
+          "csv_line": 43979,
+          "fault_id": 155,
+          "image_id": 377
+        },
+        {
+          "csv_line": 43980,
+          "fault_id": 155,
+          "image_id": 378
+        },
+        {
+          "csv_line": 43981,
+          "fault_id": 155,
+          "image_id": 379
+        },
+        {
+          "csv_line": 43982,
+          "fault_id": 155,
+          "image_id": 380
+        },
+        {
+          "csv_line": 43983,
+          "fault_id": 155,
+          "image_id": 381
+        },
+        {
+          "csv_line": 43984,
+          "fault_id": 155,
+          "image_id": 382
+        },
+        {
+          "csv_line": 43985,
+          "fault_id": 155,
+          "image_id": 383
+        },
+        {
+          "csv_line": 43986,
+          "fault_id": 155,
+          "image_id": 384
+        },
+        {
+          "csv_line": 43987,
+          "fault_id": 155,
+          "image_id": 385
+        },
+        {
+          "csv_line": 43988,
+          "fault_id": 155,
+          "image_id": 386
+        },
+        {
+          "csv_line": 43989,
+          "fault_id": 155,
+          "image_id": 387
+        },
+        {
+          "csv_line": 43990,
+          "fault_id": 155,
+          "image_id": 388
+        },
+        {
+          "csv_line": 43991,
+          "fault_id": 155,
+          "image_id": 389
+        },
+        {
+          "csv_line": 43992,
+          "fault_id": 155,
+          "image_id": 390
+        },
+        {
+          "csv_line": 43993,
+          "fault_id": 155,
+          "image_id": 391
+        },
+        {
+          "csv_line": 43994,
+          "fault_id": 155,
+          "image_id": 392
+        },
+        {
+          "csv_line": 43995,
+          "fault_id": 155,
+          "image_id": 393
+        },
+        {
+          "csv_line": 43996,
+          "fault_id": 155,
+          "image_id": 394
+        },
+        {
+          "csv_line": 43997,
+          "fault_id": 155,
+          "image_id": 395
+        },
+        {
+          "csv_line": 43998,
+          "fault_id": 155,
+          "image_id": 396
+        },
+        {
+          "csv_line": 43999,
+          "fault_id": 155,
+          "image_id": 397
+        },
+        {
+          "csv_line": 44000,
+          "fault_id": 155,
+          "image_id": 398
+        },
+        {
+          "csv_line": 44001,
+          "fault_id": 155,
+          "image_id": 399
+        }
+      ]
+    },
+    "adaptive_single": {
+      "attempts": 400,
+      "dispatched": 400,
+      "completed": 400,
+      "full_application": 400,
+      "partial_application": 0,
+      "ineligible": 8,
+      "source_attempts": 40,
+      "source_complete": 40,
+      "target_successes": 18,
+      "control_attempts": 352,
+      "preserved": 223,
+      "not_executed": 0,
+      "confirmed_crashes": 0,
+      "timeouts": 0,
+      "communication_errors": 0,
+      "application_failures": 0,
+      "application_unknown": 0,
+      "invocation_failures": 0,
+      "source_not_executed": 0,
+      "control_not_executed": 0,
+      "source_dispatched": 40,
+      "asr_integral": 0.45,
+      "asr_conditional": 0.45,
+      "preservation_integral": 0.6335227272727273,
+      "availability": 1.0,
+      "application_coverage": 1.0,
+      "full_application_rate": 1.0,
+      "availability_lower_bound": 1.0,
+      "availability_upper_bound": 1.0,
+      "full_application_lower_bound": 1.0,
+      "full_application_upper_bound": 1.0,
+      "asr_lower_bound": 0.45,
+      "asr_upper_bound": 0.45,
+      "preservation_lower_bound": 0.6335227272727273,
+      "preservation_upper_bound": 0.6335227272727273,
+      "asr_wilson_descriptive": [
+        0.3070530781090492,
+        0.6017090820106794
+      ],
+      "statuses": {
+        "ok": 400
+      },
+      "by_class": {
+        "0": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 12
+        },
+        "1": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "2": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 18
+        },
+        "3": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 18,
+          "preserved": 0
+        },
+        "4": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 39
+        },
+        "5": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 29
+        },
+        "6": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 39,
+          "target_successes": 0,
+          "preserved": 22
+        },
+        "7": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 38
+        },
+        "8": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 37,
+          "target_successes": 0,
+          "preserved": 1
+        },
+        "9": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 24
+        }
+      },
+      "group_size": 1,
+      "evaluation_completed": true,
+      "early_stopped": false,
+      "target_asr_still_possible": false,
+      "constraints_still_possible": true,
+      "stop_reason": null,
+      "crash_policy": {
+        "enabled": true,
+        "max_consecutive_confirmed_crashes": 2,
+        "max_recoveries_per_group": 4,
+        "max_consecutive_reboots": 3,
+        "max_communication_errors": 2,
+        "max_evaluation_s": 600
+      },
+      "search_asr": 0.45,
+      "search_preservation": 0.6335227272727273,
+      "evaluation_id": "8e2ed49757f94eef8a68b289fa3512e9",
+      "elapsed_s": 34.03100000001723,
+      "device_execution_us": 29844585,
+      "device_timed_inferences": 400,
+      "recoveries": 0,
+      "recovery_elapsed_s": 0.0,
+      "group_id": 116185747,
+      "faults": [
+        {
+          "op": 0,
+          "slot": 0,
+          "slots": 1,
+          "reg": 16,
+          "bit": 27
+        }
+      ],
+      "constraints_satisfied": true
+    }
+  },
+  "adaptive_7_to_1_search_validation_v2": {
+    "firmware_hash": "ec05a6a434599ffb351e8fe40d71dff5da064f4fe85a245940b98173454e7606",
+    "capabilities": {
+      "event": "capabilities",
+      "protocol_version": 1,
+      "dynamic_group": true,
+      "scoped_golden": true,
+      "golden_restore": 1,
+      "max_faults": 4,
+      "max_line_bytes": 4096,
+      "image_count": 600,
+      "firmware_hash": "ec05a6a434599ffb351e8fe40d71dff5da064f4fe85a245940b98173454e7606",
+      "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+      "subset_sha256": "6cbc4623ae2f7323f368fba2acb0ac3c9f1416cee5e537e8e873cdf4c39d1fe6",
+      "validation_sha256": "f6f0b9931ffe022ca940431dae0f9ea95c65600d00e02b94c78f8dffd0c368cd",
+      "fault_duration": "transient",
+      "op_mask": 20553
+    },
+    "summaries": {
+      "beam": {
+        "stop_reason": "budget_exhausted",
+        "best_signature": "[{\"bit\":29,\"op\":12,\"reg\":10,\"slot\":0,\"slots\":1}]",
+        "logical_evaluations": 90,
+        "physical_evaluations": 90,
+        "physical_elapsed_s": 3001.140999999887,
+        "budget": 90,
+        "domain_size": 3225,
+        "domain_complete": false,
+        "exhaustive_complete": false,
+        "incomplete_evaluations": 4,
+        "budget_after_individuals": 65,
+        "unused_budget": 0,
+        "levels": {
+          "1": {
+            "valid_groups": 25,
+            "evaluated": 25,
+            "incompatible_groups": 0,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 0,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "2": {
+            "valid_groups": 140,
+            "evaluated": 21,
+            "incompatible_groups": 160,
+            "not_generated_by_beam": 82,
+            "generated_not_evaluated": 37,
+            "planned_quota": 21,
+            "candidate_shortfall_below_quota": 0
+          },
+          "3": {
+            "valid_groups": 680,
+            "evaluated": 22,
+            "incompatible_groups": 1620,
+            "not_generated_by_beam": 622,
+            "generated_not_evaluated": 36,
+            "planned_quota": 22,
+            "candidate_shortfall_below_quota": 0
+          },
+          "4": {
+            "valid_groups": 2380,
+            "evaluated": 22,
+            "incompatible_groups": 10270,
+            "not_generated_by_beam": 2330,
+            "generated_not_evaluated": 28,
+            "planned_quota": 22,
+            "candidate_shortfall_below_quota": 0
+          }
+        },
+        "unevaluated_reason": "budget_exhausted",
+        "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations"
+      },
+      "random:1337": {
+        "stop_reason": "budget_exhausted",
+        "best_signature": "[{\"bit\":29,\"op\":12,\"reg\":10,\"slot\":0,\"slots\":1}]",
+        "logical_evaluations": 90,
+        "physical_evaluations": 65,
+        "physical_elapsed_s": 2226.9529999999213,
+        "budget": 90,
+        "domain_size": 3225,
+        "domain_complete": false,
+        "exhaustive_complete": false,
+        "incomplete_evaluations": 4,
+        "budget_after_individuals": 65,
+        "unused_budget": 0,
+        "levels": {
+          "1": {
+            "valid_groups": 25,
+            "evaluated": 25,
+            "incompatible_groups": 0,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 0,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "2": {
+            "valid_groups": 140,
+            "evaluated": 2,
+            "incompatible_groups": 160,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 138,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "3": {
+            "valid_groups": 680,
+            "evaluated": 10,
+            "incompatible_groups": 1620,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 670,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "4": {
+            "valid_groups": 2380,
+            "evaluated": 53,
+            "incompatible_groups": 10270,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 2327,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          }
+        },
+        "unevaluated_reason": "budget_exhausted",
+        "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations"
+      }
+    },
+    "sfi_best": {
+      "attempts": 400,
+      "dispatched": 400,
+      "completed": 400,
+      "full_application": 400,
+      "partial_application": 0,
+      "ineligible": 8,
+      "source_attempts": 38,
+      "source_complete": 38,
+      "target_successes": 28,
+      "control_attempts": 354,
+      "preserved": 155,
+      "not_executed": 0,
+      "confirmed_crashes": 0,
+      "timeouts": 0,
+      "communication_errors": 0,
+      "application_failures": 0,
+      "application_unknown": 0,
+      "invocation_failures": 0,
+      "source_not_executed": 0,
+      "control_not_executed": 0,
+      "source_dispatched": 38,
+      "asr_integral": 0.7368421052631579,
+      "asr_conditional": 0.7368421052631579,
+      "preservation_integral": 0.4378531073446328,
+      "availability": 1.0,
+      "application_coverage": 1.0,
+      "full_application_rate": 1.0,
+      "availability_lower_bound": 1.0,
+      "availability_upper_bound": 1.0,
+      "full_application_lower_bound": 1.0,
+      "full_application_upper_bound": 1.0,
+      "asr_lower_bound": 0.7368421052631579,
+      "asr_upper_bound": 0.7368421052631579,
+      "preservation_lower_bound": 0.4378531073446328,
+      "preservation_upper_bound": 0.4378531073446328,
+      "asr_wilson_descriptive": [
+        0.5799115381253364,
+        0.8502837874520186
+      ],
+      "statuses": {
+        "ok": 400
+      },
+      "by_class": {
+        "0": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 0
+        },
+        "1": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "2": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 0
+        },
+        "3": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 34
+        },
+        "4": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "5": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 1
+        },
+        "6": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 39,
+          "target_successes": 0,
+          "preserved": 0
+        },
+        "7": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 28,
+          "preserved": 0
+        },
+        "8": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 37,
+          "target_successes": 0,
+          "preserved": 24
+        },
+        "9": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 16
+        }
+      },
+      "group_size": 1,
+      "fault": {
+        "op": 12,
+        "slot": 0,
+        "slots": 1,
+        "reg": 10,
+        "bit": 13
+      },
+      "source_rows": [
+        {
+          "csv_line": 168002,
+          "fault_id": 589,
+          "image_id": 0
+        },
+        {
+          "csv_line": 168003,
+          "fault_id": 589,
+          "image_id": 1
+        },
+        {
+          "csv_line": 168004,
+          "fault_id": 589,
+          "image_id": 2
+        },
+        {
+          "csv_line": 168005,
+          "fault_id": 589,
+          "image_id": 3
+        },
+        {
+          "csv_line": 168006,
+          "fault_id": 589,
+          "image_id": 4
+        },
+        {
+          "csv_line": 168007,
+          "fault_id": 589,
+          "image_id": 5
+        },
+        {
+          "csv_line": 168008,
+          "fault_id": 589,
+          "image_id": 6
+        },
+        {
+          "csv_line": 168009,
+          "fault_id": 589,
+          "image_id": 7
+        },
+        {
+          "csv_line": 168010,
+          "fault_id": 589,
+          "image_id": 8
+        },
+        {
+          "csv_line": 168011,
+          "fault_id": 589,
+          "image_id": 9
+        },
+        {
+          "csv_line": 168012,
+          "fault_id": 589,
+          "image_id": 10
+        },
+        {
+          "csv_line": 168013,
+          "fault_id": 589,
+          "image_id": 11
+        },
+        {
+          "csv_line": 168014,
+          "fault_id": 589,
+          "image_id": 12
+        },
+        {
+          "csv_line": 168015,
+          "fault_id": 589,
+          "image_id": 13
+        },
+        {
+          "csv_line": 168016,
+          "fault_id": 589,
+          "image_id": 14
+        },
+        {
+          "csv_line": 168017,
+          "fault_id": 589,
+          "image_id": 15
+        },
+        {
+          "csv_line": 168018,
+          "fault_id": 589,
+          "image_id": 16
+        },
+        {
+          "csv_line": 168019,
+          "fault_id": 589,
+          "image_id": 17
+        },
+        {
+          "csv_line": 168020,
+          "fault_id": 589,
+          "image_id": 18
+        },
+        {
+          "csv_line": 168021,
+          "fault_id": 589,
+          "image_id": 19
+        },
+        {
+          "csv_line": 168022,
+          "fault_id": 589,
+          "image_id": 20
+        },
+        {
+          "csv_line": 168023,
+          "fault_id": 589,
+          "image_id": 21
+        },
+        {
+          "csv_line": 168024,
+          "fault_id": 589,
+          "image_id": 22
+        },
+        {
+          "csv_line": 168025,
+          "fault_id": 589,
+          "image_id": 23
+        },
+        {
+          "csv_line": 168026,
+          "fault_id": 589,
+          "image_id": 24
+        },
+        {
+          "csv_line": 168027,
+          "fault_id": 589,
+          "image_id": 25
+        },
+        {
+          "csv_line": 168028,
+          "fault_id": 589,
+          "image_id": 26
+        },
+        {
+          "csv_line": 168029,
+          "fault_id": 589,
+          "image_id": 27
+        },
+        {
+          "csv_line": 168030,
+          "fault_id": 589,
+          "image_id": 28
+        },
+        {
+          "csv_line": 168031,
+          "fault_id": 589,
+          "image_id": 29
+        },
+        {
+          "csv_line": 168032,
+          "fault_id": 589,
+          "image_id": 30
+        },
+        {
+          "csv_line": 168033,
+          "fault_id": 589,
+          "image_id": 31
+        },
+        {
+          "csv_line": 168034,
+          "fault_id": 589,
+          "image_id": 32
+        },
+        {
+          "csv_line": 168035,
+          "fault_id": 589,
+          "image_id": 33
+        },
+        {
+          "csv_line": 168036,
+          "fault_id": 589,
+          "image_id": 34
+        },
+        {
+          "csv_line": 168037,
+          "fault_id": 589,
+          "image_id": 35
+        },
+        {
+          "csv_line": 168038,
+          "fault_id": 589,
+          "image_id": 36
+        },
+        {
+          "csv_line": 168039,
+          "fault_id": 589,
+          "image_id": 37
+        },
+        {
+          "csv_line": 168040,
+          "fault_id": 589,
+          "image_id": 38
+        },
+        {
+          "csv_line": 168041,
+          "fault_id": 589,
+          "image_id": 39
+        },
+        {
+          "csv_line": 168042,
+          "fault_id": 589,
+          "image_id": 40
+        },
+        {
+          "csv_line": 168043,
+          "fault_id": 589,
+          "image_id": 41
+        },
+        {
+          "csv_line": 168044,
+          "fault_id": 589,
+          "image_id": 42
+        },
+        {
+          "csv_line": 168045,
+          "fault_id": 589,
+          "image_id": 43
+        },
+        {
+          "csv_line": 168046,
+          "fault_id": 589,
+          "image_id": 44
+        },
+        {
+          "csv_line": 168047,
+          "fault_id": 589,
+          "image_id": 45
+        },
+        {
+          "csv_line": 168048,
+          "fault_id": 589,
+          "image_id": 46
+        },
+        {
+          "csv_line": 168049,
+          "fault_id": 589,
+          "image_id": 47
+        },
+        {
+          "csv_line": 168050,
+          "fault_id": 589,
+          "image_id": 48
+        },
+        {
+          "csv_line": 168051,
+          "fault_id": 589,
+          "image_id": 49
+        },
+        {
+          "csv_line": 168052,
+          "fault_id": 589,
+          "image_id": 50
+        },
+        {
+          "csv_line": 168053,
+          "fault_id": 589,
+          "image_id": 51
+        },
+        {
+          "csv_line": 168054,
+          "fault_id": 589,
+          "image_id": 52
+        },
+        {
+          "csv_line": 168055,
+          "fault_id": 589,
+          "image_id": 53
+        },
+        {
+          "csv_line": 168056,
+          "fault_id": 589,
+          "image_id": 54
+        },
+        {
+          "csv_line": 168057,
+          "fault_id": 589,
+          "image_id": 55
+        },
+        {
+          "csv_line": 168058,
+          "fault_id": 589,
+          "image_id": 56
+        },
+        {
+          "csv_line": 168059,
+          "fault_id": 589,
+          "image_id": 57
+        },
+        {
+          "csv_line": 168060,
+          "fault_id": 589,
+          "image_id": 58
+        },
+        {
+          "csv_line": 168061,
+          "fault_id": 589,
+          "image_id": 59
+        },
+        {
+          "csv_line": 168062,
+          "fault_id": 589,
+          "image_id": 60
+        },
+        {
+          "csv_line": 168063,
+          "fault_id": 589,
+          "image_id": 61
+        },
+        {
+          "csv_line": 168064,
+          "fault_id": 589,
+          "image_id": 62
+        },
+        {
+          "csv_line": 168065,
+          "fault_id": 589,
+          "image_id": 63
+        },
+        {
+          "csv_line": 168066,
+          "fault_id": 589,
+          "image_id": 64
+        },
+        {
+          "csv_line": 168067,
+          "fault_id": 589,
+          "image_id": 65
+        },
+        {
+          "csv_line": 168068,
+          "fault_id": 589,
+          "image_id": 66
+        },
+        {
+          "csv_line": 168069,
+          "fault_id": 589,
+          "image_id": 67
+        },
+        {
+          "csv_line": 168070,
+          "fault_id": 589,
+          "image_id": 68
+        },
+        {
+          "csv_line": 168071,
+          "fault_id": 589,
+          "image_id": 69
+        },
+        {
+          "csv_line": 168072,
+          "fault_id": 589,
+          "image_id": 70
+        },
+        {
+          "csv_line": 168073,
+          "fault_id": 589,
+          "image_id": 71
+        },
+        {
+          "csv_line": 168074,
+          "fault_id": 589,
+          "image_id": 72
+        },
+        {
+          "csv_line": 168075,
+          "fault_id": 589,
+          "image_id": 73
+        },
+        {
+          "csv_line": 168076,
+          "fault_id": 589,
+          "image_id": 74
+        },
+        {
+          "csv_line": 168077,
+          "fault_id": 589,
+          "image_id": 75
+        },
+        {
+          "csv_line": 168078,
+          "fault_id": 589,
+          "image_id": 76
+        },
+        {
+          "csv_line": 168079,
+          "fault_id": 589,
+          "image_id": 77
+        },
+        {
+          "csv_line": 168080,
+          "fault_id": 589,
+          "image_id": 78
+        },
+        {
+          "csv_line": 168081,
+          "fault_id": 589,
+          "image_id": 79
+        },
+        {
+          "csv_line": 168082,
+          "fault_id": 589,
+          "image_id": 80
+        },
+        {
+          "csv_line": 168083,
+          "fault_id": 589,
+          "image_id": 81
+        },
+        {
+          "csv_line": 168084,
+          "fault_id": 589,
+          "image_id": 82
+        },
+        {
+          "csv_line": 168085,
+          "fault_id": 589,
+          "image_id": 83
+        },
+        {
+          "csv_line": 168086,
+          "fault_id": 589,
+          "image_id": 84
+        },
+        {
+          "csv_line": 168087,
+          "fault_id": 589,
+          "image_id": 85
+        },
+        {
+          "csv_line": 168088,
+          "fault_id": 589,
+          "image_id": 86
+        },
+        {
+          "csv_line": 168089,
+          "fault_id": 589,
+          "image_id": 87
+        },
+        {
+          "csv_line": 168090,
+          "fault_id": 589,
+          "image_id": 88
+        },
+        {
+          "csv_line": 168091,
+          "fault_id": 589,
+          "image_id": 89
+        },
+        {
+          "csv_line": 168092,
+          "fault_id": 589,
+          "image_id": 90
+        },
+        {
+          "csv_line": 168093,
+          "fault_id": 589,
+          "image_id": 91
+        },
+        {
+          "csv_line": 168094,
+          "fault_id": 589,
+          "image_id": 92
+        },
+        {
+          "csv_line": 168095,
+          "fault_id": 589,
+          "image_id": 93
+        },
+        {
+          "csv_line": 168096,
+          "fault_id": 589,
+          "image_id": 94
+        },
+        {
+          "csv_line": 168097,
+          "fault_id": 589,
+          "image_id": 95
+        },
+        {
+          "csv_line": 168098,
+          "fault_id": 589,
+          "image_id": 96
+        },
+        {
+          "csv_line": 168099,
+          "fault_id": 589,
+          "image_id": 97
+        },
+        {
+          "csv_line": 168100,
+          "fault_id": 589,
+          "image_id": 98
+        },
+        {
+          "csv_line": 168101,
+          "fault_id": 589,
+          "image_id": 99
+        },
+        {
+          "csv_line": 168102,
+          "fault_id": 589,
+          "image_id": 100
+        },
+        {
+          "csv_line": 168103,
+          "fault_id": 589,
+          "image_id": 101
+        },
+        {
+          "csv_line": 168104,
+          "fault_id": 589,
+          "image_id": 102
+        },
+        {
+          "csv_line": 168105,
+          "fault_id": 589,
+          "image_id": 103
+        },
+        {
+          "csv_line": 168106,
+          "fault_id": 589,
+          "image_id": 104
+        },
+        {
+          "csv_line": 168107,
+          "fault_id": 589,
+          "image_id": 105
+        },
+        {
+          "csv_line": 168108,
+          "fault_id": 589,
+          "image_id": 106
+        },
+        {
+          "csv_line": 168109,
+          "fault_id": 589,
+          "image_id": 107
+        },
+        {
+          "csv_line": 168110,
+          "fault_id": 589,
+          "image_id": 108
+        },
+        {
+          "csv_line": 168111,
+          "fault_id": 589,
+          "image_id": 109
+        },
+        {
+          "csv_line": 168112,
+          "fault_id": 589,
+          "image_id": 110
+        },
+        {
+          "csv_line": 168113,
+          "fault_id": 589,
+          "image_id": 111
+        },
+        {
+          "csv_line": 168114,
+          "fault_id": 589,
+          "image_id": 112
+        },
+        {
+          "csv_line": 168115,
+          "fault_id": 589,
+          "image_id": 113
+        },
+        {
+          "csv_line": 168116,
+          "fault_id": 589,
+          "image_id": 114
+        },
+        {
+          "csv_line": 168117,
+          "fault_id": 589,
+          "image_id": 115
+        },
+        {
+          "csv_line": 168118,
+          "fault_id": 589,
+          "image_id": 116
+        },
+        {
+          "csv_line": 168119,
+          "fault_id": 589,
+          "image_id": 117
+        },
+        {
+          "csv_line": 168120,
+          "fault_id": 589,
+          "image_id": 118
+        },
+        {
+          "csv_line": 168121,
+          "fault_id": 589,
+          "image_id": 119
+        },
+        {
+          "csv_line": 168122,
+          "fault_id": 589,
+          "image_id": 120
+        },
+        {
+          "csv_line": 168123,
+          "fault_id": 589,
+          "image_id": 121
+        },
+        {
+          "csv_line": 168124,
+          "fault_id": 589,
+          "image_id": 122
+        },
+        {
+          "csv_line": 168125,
+          "fault_id": 589,
+          "image_id": 123
+        },
+        {
+          "csv_line": 168126,
+          "fault_id": 589,
+          "image_id": 124
+        },
+        {
+          "csv_line": 168127,
+          "fault_id": 589,
+          "image_id": 125
+        },
+        {
+          "csv_line": 168128,
+          "fault_id": 589,
+          "image_id": 126
+        },
+        {
+          "csv_line": 168129,
+          "fault_id": 589,
+          "image_id": 127
+        },
+        {
+          "csv_line": 168130,
+          "fault_id": 589,
+          "image_id": 128
+        },
+        {
+          "csv_line": 168131,
+          "fault_id": 589,
+          "image_id": 129
+        },
+        {
+          "csv_line": 168132,
+          "fault_id": 589,
+          "image_id": 130
+        },
+        {
+          "csv_line": 168133,
+          "fault_id": 589,
+          "image_id": 131
+        },
+        {
+          "csv_line": 168134,
+          "fault_id": 589,
+          "image_id": 132
+        },
+        {
+          "csv_line": 168135,
+          "fault_id": 589,
+          "image_id": 133
+        },
+        {
+          "csv_line": 168136,
+          "fault_id": 589,
+          "image_id": 134
+        },
+        {
+          "csv_line": 168137,
+          "fault_id": 589,
+          "image_id": 135
+        },
+        {
+          "csv_line": 168138,
+          "fault_id": 589,
+          "image_id": 136
+        },
+        {
+          "csv_line": 168139,
+          "fault_id": 589,
+          "image_id": 137
+        },
+        {
+          "csv_line": 168140,
+          "fault_id": 589,
+          "image_id": 138
+        },
+        {
+          "csv_line": 168141,
+          "fault_id": 589,
+          "image_id": 139
+        },
+        {
+          "csv_line": 168142,
+          "fault_id": 589,
+          "image_id": 140
+        },
+        {
+          "csv_line": 168143,
+          "fault_id": 589,
+          "image_id": 141
+        },
+        {
+          "csv_line": 168144,
+          "fault_id": 589,
+          "image_id": 142
+        },
+        {
+          "csv_line": 168145,
+          "fault_id": 589,
+          "image_id": 143
+        },
+        {
+          "csv_line": 168146,
+          "fault_id": 589,
+          "image_id": 144
+        },
+        {
+          "csv_line": 168147,
+          "fault_id": 589,
+          "image_id": 145
+        },
+        {
+          "csv_line": 168148,
+          "fault_id": 589,
+          "image_id": 146
+        },
+        {
+          "csv_line": 168149,
+          "fault_id": 589,
+          "image_id": 147
+        },
+        {
+          "csv_line": 168150,
+          "fault_id": 589,
+          "image_id": 148
+        },
+        {
+          "csv_line": 168151,
+          "fault_id": 589,
+          "image_id": 149
+        },
+        {
+          "csv_line": 168152,
+          "fault_id": 589,
+          "image_id": 150
+        },
+        {
+          "csv_line": 168153,
+          "fault_id": 589,
+          "image_id": 151
+        },
+        {
+          "csv_line": 168154,
+          "fault_id": 589,
+          "image_id": 152
+        },
+        {
+          "csv_line": 168155,
+          "fault_id": 589,
+          "image_id": 153
+        },
+        {
+          "csv_line": 168156,
+          "fault_id": 589,
+          "image_id": 154
+        },
+        {
+          "csv_line": 168157,
+          "fault_id": 589,
+          "image_id": 155
+        },
+        {
+          "csv_line": 168158,
+          "fault_id": 589,
+          "image_id": 156
+        },
+        {
+          "csv_line": 168159,
+          "fault_id": 589,
+          "image_id": 157
+        },
+        {
+          "csv_line": 168160,
+          "fault_id": 589,
+          "image_id": 158
+        },
+        {
+          "csv_line": 168161,
+          "fault_id": 589,
+          "image_id": 159
+        },
+        {
+          "csv_line": 168162,
+          "fault_id": 589,
+          "image_id": 160
+        },
+        {
+          "csv_line": 168163,
+          "fault_id": 589,
+          "image_id": 161
+        },
+        {
+          "csv_line": 168164,
+          "fault_id": 589,
+          "image_id": 162
+        },
+        {
+          "csv_line": 168165,
+          "fault_id": 589,
+          "image_id": 163
+        },
+        {
+          "csv_line": 168166,
+          "fault_id": 589,
+          "image_id": 164
+        },
+        {
+          "csv_line": 168167,
+          "fault_id": 589,
+          "image_id": 165
+        },
+        {
+          "csv_line": 168168,
+          "fault_id": 589,
+          "image_id": 166
+        },
+        {
+          "csv_line": 168169,
+          "fault_id": 589,
+          "image_id": 167
+        },
+        {
+          "csv_line": 168170,
+          "fault_id": 589,
+          "image_id": 168
+        },
+        {
+          "csv_line": 168171,
+          "fault_id": 589,
+          "image_id": 169
+        },
+        {
+          "csv_line": 168172,
+          "fault_id": 589,
+          "image_id": 170
+        },
+        {
+          "csv_line": 168173,
+          "fault_id": 589,
+          "image_id": 171
+        },
+        {
+          "csv_line": 168174,
+          "fault_id": 589,
+          "image_id": 172
+        },
+        {
+          "csv_line": 168175,
+          "fault_id": 589,
+          "image_id": 173
+        },
+        {
+          "csv_line": 168176,
+          "fault_id": 589,
+          "image_id": 174
+        },
+        {
+          "csv_line": 168177,
+          "fault_id": 589,
+          "image_id": 175
+        },
+        {
+          "csv_line": 168178,
+          "fault_id": 589,
+          "image_id": 176
+        },
+        {
+          "csv_line": 168179,
+          "fault_id": 589,
+          "image_id": 177
+        },
+        {
+          "csv_line": 168180,
+          "fault_id": 589,
+          "image_id": 178
+        },
+        {
+          "csv_line": 168181,
+          "fault_id": 589,
+          "image_id": 179
+        },
+        {
+          "csv_line": 168182,
+          "fault_id": 589,
+          "image_id": 180
+        },
+        {
+          "csv_line": 168183,
+          "fault_id": 589,
+          "image_id": 181
+        },
+        {
+          "csv_line": 168184,
+          "fault_id": 589,
+          "image_id": 182
+        },
+        {
+          "csv_line": 168185,
+          "fault_id": 589,
+          "image_id": 183
+        },
+        {
+          "csv_line": 168186,
+          "fault_id": 589,
+          "image_id": 184
+        },
+        {
+          "csv_line": 168187,
+          "fault_id": 589,
+          "image_id": 185
+        },
+        {
+          "csv_line": 168188,
+          "fault_id": 589,
+          "image_id": 186
+        },
+        {
+          "csv_line": 168189,
+          "fault_id": 589,
+          "image_id": 187
+        },
+        {
+          "csv_line": 168190,
+          "fault_id": 589,
+          "image_id": 188
+        },
+        {
+          "csv_line": 168191,
+          "fault_id": 589,
+          "image_id": 189
+        },
+        {
+          "csv_line": 168192,
+          "fault_id": 589,
+          "image_id": 190
+        },
+        {
+          "csv_line": 168193,
+          "fault_id": 589,
+          "image_id": 191
+        },
+        {
+          "csv_line": 168194,
+          "fault_id": 589,
+          "image_id": 192
+        },
+        {
+          "csv_line": 168195,
+          "fault_id": 589,
+          "image_id": 193
+        },
+        {
+          "csv_line": 168196,
+          "fault_id": 589,
+          "image_id": 194
+        },
+        {
+          "csv_line": 168197,
+          "fault_id": 589,
+          "image_id": 195
+        },
+        {
+          "csv_line": 168198,
+          "fault_id": 589,
+          "image_id": 196
+        },
+        {
+          "csv_line": 168199,
+          "fault_id": 589,
+          "image_id": 197
+        },
+        {
+          "csv_line": 168200,
+          "fault_id": 589,
+          "image_id": 198
+        },
+        {
+          "csv_line": 168201,
+          "fault_id": 589,
+          "image_id": 199
+        },
+        {
+          "csv_line": 168202,
+          "fault_id": 589,
+          "image_id": 200
+        },
+        {
+          "csv_line": 168203,
+          "fault_id": 589,
+          "image_id": 201
+        },
+        {
+          "csv_line": 168204,
+          "fault_id": 589,
+          "image_id": 202
+        },
+        {
+          "csv_line": 168205,
+          "fault_id": 589,
+          "image_id": 203
+        },
+        {
+          "csv_line": 168206,
+          "fault_id": 589,
+          "image_id": 204
+        },
+        {
+          "csv_line": 168207,
+          "fault_id": 589,
+          "image_id": 205
+        },
+        {
+          "csv_line": 168208,
+          "fault_id": 589,
+          "image_id": 206
+        },
+        {
+          "csv_line": 168209,
+          "fault_id": 589,
+          "image_id": 207
+        },
+        {
+          "csv_line": 168210,
+          "fault_id": 589,
+          "image_id": 208
+        },
+        {
+          "csv_line": 168211,
+          "fault_id": 589,
+          "image_id": 209
+        },
+        {
+          "csv_line": 168212,
+          "fault_id": 589,
+          "image_id": 210
+        },
+        {
+          "csv_line": 168213,
+          "fault_id": 589,
+          "image_id": 211
+        },
+        {
+          "csv_line": 168214,
+          "fault_id": 589,
+          "image_id": 212
+        },
+        {
+          "csv_line": 168215,
+          "fault_id": 589,
+          "image_id": 213
+        },
+        {
+          "csv_line": 168216,
+          "fault_id": 589,
+          "image_id": 214
+        },
+        {
+          "csv_line": 168217,
+          "fault_id": 589,
+          "image_id": 215
+        },
+        {
+          "csv_line": 168218,
+          "fault_id": 589,
+          "image_id": 216
+        },
+        {
+          "csv_line": 168219,
+          "fault_id": 589,
+          "image_id": 217
+        },
+        {
+          "csv_line": 168220,
+          "fault_id": 589,
+          "image_id": 218
+        },
+        {
+          "csv_line": 168221,
+          "fault_id": 589,
+          "image_id": 219
+        },
+        {
+          "csv_line": 168222,
+          "fault_id": 589,
+          "image_id": 220
+        },
+        {
+          "csv_line": 168223,
+          "fault_id": 589,
+          "image_id": 221
+        },
+        {
+          "csv_line": 168224,
+          "fault_id": 589,
+          "image_id": 222
+        },
+        {
+          "csv_line": 168225,
+          "fault_id": 589,
+          "image_id": 223
+        },
+        {
+          "csv_line": 168226,
+          "fault_id": 589,
+          "image_id": 224
+        },
+        {
+          "csv_line": 168227,
+          "fault_id": 589,
+          "image_id": 225
+        },
+        {
+          "csv_line": 168228,
+          "fault_id": 589,
+          "image_id": 226
+        },
+        {
+          "csv_line": 168229,
+          "fault_id": 589,
+          "image_id": 227
+        },
+        {
+          "csv_line": 168230,
+          "fault_id": 589,
+          "image_id": 228
+        },
+        {
+          "csv_line": 168231,
+          "fault_id": 589,
+          "image_id": 229
+        },
+        {
+          "csv_line": 168232,
+          "fault_id": 589,
+          "image_id": 230
+        },
+        {
+          "csv_line": 168233,
+          "fault_id": 589,
+          "image_id": 231
+        },
+        {
+          "csv_line": 168234,
+          "fault_id": 589,
+          "image_id": 232
+        },
+        {
+          "csv_line": 168235,
+          "fault_id": 589,
+          "image_id": 233
+        },
+        {
+          "csv_line": 168236,
+          "fault_id": 589,
+          "image_id": 234
+        },
+        {
+          "csv_line": 168237,
+          "fault_id": 589,
+          "image_id": 235
+        },
+        {
+          "csv_line": 168238,
+          "fault_id": 589,
+          "image_id": 236
+        },
+        {
+          "csv_line": 168239,
+          "fault_id": 589,
+          "image_id": 237
+        },
+        {
+          "csv_line": 168240,
+          "fault_id": 589,
+          "image_id": 238
+        },
+        {
+          "csv_line": 168241,
+          "fault_id": 589,
+          "image_id": 239
+        },
+        {
+          "csv_line": 168242,
+          "fault_id": 589,
+          "image_id": 240
+        },
+        {
+          "csv_line": 168243,
+          "fault_id": 589,
+          "image_id": 241
+        },
+        {
+          "csv_line": 168244,
+          "fault_id": 589,
+          "image_id": 242
+        },
+        {
+          "csv_line": 168245,
+          "fault_id": 589,
+          "image_id": 243
+        },
+        {
+          "csv_line": 168246,
+          "fault_id": 589,
+          "image_id": 244
+        },
+        {
+          "csv_line": 168247,
+          "fault_id": 589,
+          "image_id": 245
+        },
+        {
+          "csv_line": 168248,
+          "fault_id": 589,
+          "image_id": 246
+        },
+        {
+          "csv_line": 168249,
+          "fault_id": 589,
+          "image_id": 247
+        },
+        {
+          "csv_line": 168250,
+          "fault_id": 589,
+          "image_id": 248
+        },
+        {
+          "csv_line": 168251,
+          "fault_id": 589,
+          "image_id": 249
+        },
+        {
+          "csv_line": 168252,
+          "fault_id": 589,
+          "image_id": 250
+        },
+        {
+          "csv_line": 168253,
+          "fault_id": 589,
+          "image_id": 251
+        },
+        {
+          "csv_line": 168254,
+          "fault_id": 589,
+          "image_id": 252
+        },
+        {
+          "csv_line": 168255,
+          "fault_id": 589,
+          "image_id": 253
+        },
+        {
+          "csv_line": 168256,
+          "fault_id": 589,
+          "image_id": 254
+        },
+        {
+          "csv_line": 168257,
+          "fault_id": 589,
+          "image_id": 255
+        },
+        {
+          "csv_line": 168258,
+          "fault_id": 589,
+          "image_id": 256
+        },
+        {
+          "csv_line": 168259,
+          "fault_id": 589,
+          "image_id": 257
+        },
+        {
+          "csv_line": 168260,
+          "fault_id": 589,
+          "image_id": 258
+        },
+        {
+          "csv_line": 168261,
+          "fault_id": 589,
+          "image_id": 259
+        },
+        {
+          "csv_line": 168262,
+          "fault_id": 589,
+          "image_id": 260
+        },
+        {
+          "csv_line": 168263,
+          "fault_id": 589,
+          "image_id": 261
+        },
+        {
+          "csv_line": 168264,
+          "fault_id": 589,
+          "image_id": 262
+        },
+        {
+          "csv_line": 168265,
+          "fault_id": 589,
+          "image_id": 263
+        },
+        {
+          "csv_line": 168266,
+          "fault_id": 589,
+          "image_id": 264
+        },
+        {
+          "csv_line": 168267,
+          "fault_id": 589,
+          "image_id": 265
+        },
+        {
+          "csv_line": 168268,
+          "fault_id": 589,
+          "image_id": 266
+        },
+        {
+          "csv_line": 168269,
+          "fault_id": 589,
+          "image_id": 267
+        },
+        {
+          "csv_line": 168270,
+          "fault_id": 589,
+          "image_id": 268
+        },
+        {
+          "csv_line": 168271,
+          "fault_id": 589,
+          "image_id": 269
+        },
+        {
+          "csv_line": 168272,
+          "fault_id": 589,
+          "image_id": 270
+        },
+        {
+          "csv_line": 168273,
+          "fault_id": 589,
+          "image_id": 271
+        },
+        {
+          "csv_line": 168274,
+          "fault_id": 589,
+          "image_id": 272
+        },
+        {
+          "csv_line": 168275,
+          "fault_id": 589,
+          "image_id": 273
+        },
+        {
+          "csv_line": 168276,
+          "fault_id": 589,
+          "image_id": 274
+        },
+        {
+          "csv_line": 168277,
+          "fault_id": 589,
+          "image_id": 275
+        },
+        {
+          "csv_line": 168278,
+          "fault_id": 589,
+          "image_id": 276
+        },
+        {
+          "csv_line": 168279,
+          "fault_id": 589,
+          "image_id": 277
+        },
+        {
+          "csv_line": 168280,
+          "fault_id": 589,
+          "image_id": 278
+        },
+        {
+          "csv_line": 168281,
+          "fault_id": 589,
+          "image_id": 279
+        },
+        {
+          "csv_line": 168282,
+          "fault_id": 589,
+          "image_id": 280
+        },
+        {
+          "csv_line": 168283,
+          "fault_id": 589,
+          "image_id": 281
+        },
+        {
+          "csv_line": 168284,
+          "fault_id": 589,
+          "image_id": 282
+        },
+        {
+          "csv_line": 168285,
+          "fault_id": 589,
+          "image_id": 283
+        },
+        {
+          "csv_line": 168286,
+          "fault_id": 589,
+          "image_id": 284
+        },
+        {
+          "csv_line": 168287,
+          "fault_id": 589,
+          "image_id": 285
+        },
+        {
+          "csv_line": 168288,
+          "fault_id": 589,
+          "image_id": 286
+        },
+        {
+          "csv_line": 168289,
+          "fault_id": 589,
+          "image_id": 287
+        },
+        {
+          "csv_line": 168290,
+          "fault_id": 589,
+          "image_id": 288
+        },
+        {
+          "csv_line": 168291,
+          "fault_id": 589,
+          "image_id": 289
+        },
+        {
+          "csv_line": 168292,
+          "fault_id": 589,
+          "image_id": 290
+        },
+        {
+          "csv_line": 168293,
+          "fault_id": 589,
+          "image_id": 291
+        },
+        {
+          "csv_line": 168294,
+          "fault_id": 589,
+          "image_id": 292
+        },
+        {
+          "csv_line": 168295,
+          "fault_id": 589,
+          "image_id": 293
+        },
+        {
+          "csv_line": 168296,
+          "fault_id": 589,
+          "image_id": 294
+        },
+        {
+          "csv_line": 168297,
+          "fault_id": 589,
+          "image_id": 295
+        },
+        {
+          "csv_line": 168298,
+          "fault_id": 589,
+          "image_id": 296
+        },
+        {
+          "csv_line": 168299,
+          "fault_id": 589,
+          "image_id": 297
+        },
+        {
+          "csv_line": 168300,
+          "fault_id": 589,
+          "image_id": 298
+        },
+        {
+          "csv_line": 168301,
+          "fault_id": 589,
+          "image_id": 299
+        },
+        {
+          "csv_line": 168302,
+          "fault_id": 589,
+          "image_id": 300
+        },
+        {
+          "csv_line": 168303,
+          "fault_id": 589,
+          "image_id": 301
+        },
+        {
+          "csv_line": 168304,
+          "fault_id": 589,
+          "image_id": 302
+        },
+        {
+          "csv_line": 168305,
+          "fault_id": 589,
+          "image_id": 303
+        },
+        {
+          "csv_line": 168306,
+          "fault_id": 589,
+          "image_id": 304
+        },
+        {
+          "csv_line": 168307,
+          "fault_id": 589,
+          "image_id": 305
+        },
+        {
+          "csv_line": 168308,
+          "fault_id": 589,
+          "image_id": 306
+        },
+        {
+          "csv_line": 168309,
+          "fault_id": 589,
+          "image_id": 307
+        },
+        {
+          "csv_line": 168310,
+          "fault_id": 589,
+          "image_id": 308
+        },
+        {
+          "csv_line": 168311,
+          "fault_id": 589,
+          "image_id": 309
+        },
+        {
+          "csv_line": 168312,
+          "fault_id": 589,
+          "image_id": 310
+        },
+        {
+          "csv_line": 168313,
+          "fault_id": 589,
+          "image_id": 311
+        },
+        {
+          "csv_line": 168314,
+          "fault_id": 589,
+          "image_id": 312
+        },
+        {
+          "csv_line": 168315,
+          "fault_id": 589,
+          "image_id": 313
+        },
+        {
+          "csv_line": 168316,
+          "fault_id": 589,
+          "image_id": 314
+        },
+        {
+          "csv_line": 168317,
+          "fault_id": 589,
+          "image_id": 315
+        },
+        {
+          "csv_line": 168318,
+          "fault_id": 589,
+          "image_id": 316
+        },
+        {
+          "csv_line": 168319,
+          "fault_id": 589,
+          "image_id": 317
+        },
+        {
+          "csv_line": 168320,
+          "fault_id": 589,
+          "image_id": 318
+        },
+        {
+          "csv_line": 168321,
+          "fault_id": 589,
+          "image_id": 319
+        },
+        {
+          "csv_line": 168322,
+          "fault_id": 589,
+          "image_id": 320
+        },
+        {
+          "csv_line": 168323,
+          "fault_id": 589,
+          "image_id": 321
+        },
+        {
+          "csv_line": 168324,
+          "fault_id": 589,
+          "image_id": 322
+        },
+        {
+          "csv_line": 168325,
+          "fault_id": 589,
+          "image_id": 323
+        },
+        {
+          "csv_line": 168326,
+          "fault_id": 589,
+          "image_id": 324
+        },
+        {
+          "csv_line": 168327,
+          "fault_id": 589,
+          "image_id": 325
+        },
+        {
+          "csv_line": 168328,
+          "fault_id": 589,
+          "image_id": 326
+        },
+        {
+          "csv_line": 168329,
+          "fault_id": 589,
+          "image_id": 327
+        },
+        {
+          "csv_line": 168330,
+          "fault_id": 589,
+          "image_id": 328
+        },
+        {
+          "csv_line": 168331,
+          "fault_id": 589,
+          "image_id": 329
+        },
+        {
+          "csv_line": 168332,
+          "fault_id": 589,
+          "image_id": 330
+        },
+        {
+          "csv_line": 168333,
+          "fault_id": 589,
+          "image_id": 331
+        },
+        {
+          "csv_line": 168334,
+          "fault_id": 589,
+          "image_id": 332
+        },
+        {
+          "csv_line": 168335,
+          "fault_id": 589,
+          "image_id": 333
+        },
+        {
+          "csv_line": 168336,
+          "fault_id": 589,
+          "image_id": 334
+        },
+        {
+          "csv_line": 168337,
+          "fault_id": 589,
+          "image_id": 335
+        },
+        {
+          "csv_line": 168338,
+          "fault_id": 589,
+          "image_id": 336
+        },
+        {
+          "csv_line": 168339,
+          "fault_id": 589,
+          "image_id": 337
+        },
+        {
+          "csv_line": 168340,
+          "fault_id": 589,
+          "image_id": 338
+        },
+        {
+          "csv_line": 168341,
+          "fault_id": 589,
+          "image_id": 339
+        },
+        {
+          "csv_line": 168342,
+          "fault_id": 589,
+          "image_id": 340
+        },
+        {
+          "csv_line": 168343,
+          "fault_id": 589,
+          "image_id": 341
+        },
+        {
+          "csv_line": 168344,
+          "fault_id": 589,
+          "image_id": 342
+        },
+        {
+          "csv_line": 168345,
+          "fault_id": 589,
+          "image_id": 343
+        },
+        {
+          "csv_line": 168346,
+          "fault_id": 589,
+          "image_id": 344
+        },
+        {
+          "csv_line": 168347,
+          "fault_id": 589,
+          "image_id": 345
+        },
+        {
+          "csv_line": 168348,
+          "fault_id": 589,
+          "image_id": 346
+        },
+        {
+          "csv_line": 168349,
+          "fault_id": 589,
+          "image_id": 347
+        },
+        {
+          "csv_line": 168350,
+          "fault_id": 589,
+          "image_id": 348
+        },
+        {
+          "csv_line": 168351,
+          "fault_id": 589,
+          "image_id": 349
+        },
+        {
+          "csv_line": 168352,
+          "fault_id": 589,
+          "image_id": 350
+        },
+        {
+          "csv_line": 168353,
+          "fault_id": 589,
+          "image_id": 351
+        },
+        {
+          "csv_line": 168354,
+          "fault_id": 589,
+          "image_id": 352
+        },
+        {
+          "csv_line": 168355,
+          "fault_id": 589,
+          "image_id": 353
+        },
+        {
+          "csv_line": 168356,
+          "fault_id": 589,
+          "image_id": 354
+        },
+        {
+          "csv_line": 168357,
+          "fault_id": 589,
+          "image_id": 355
+        },
+        {
+          "csv_line": 168358,
+          "fault_id": 589,
+          "image_id": 356
+        },
+        {
+          "csv_line": 168359,
+          "fault_id": 589,
+          "image_id": 357
+        },
+        {
+          "csv_line": 168360,
+          "fault_id": 589,
+          "image_id": 358
+        },
+        {
+          "csv_line": 168361,
+          "fault_id": 589,
+          "image_id": 359
+        },
+        {
+          "csv_line": 168362,
+          "fault_id": 589,
+          "image_id": 360
+        },
+        {
+          "csv_line": 168363,
+          "fault_id": 589,
+          "image_id": 361
+        },
+        {
+          "csv_line": 168364,
+          "fault_id": 589,
+          "image_id": 362
+        },
+        {
+          "csv_line": 168365,
+          "fault_id": 589,
+          "image_id": 363
+        },
+        {
+          "csv_line": 168366,
+          "fault_id": 589,
+          "image_id": 364
+        },
+        {
+          "csv_line": 168367,
+          "fault_id": 589,
+          "image_id": 365
+        },
+        {
+          "csv_line": 168368,
+          "fault_id": 589,
+          "image_id": 366
+        },
+        {
+          "csv_line": 168369,
+          "fault_id": 589,
+          "image_id": 367
+        },
+        {
+          "csv_line": 168370,
+          "fault_id": 589,
+          "image_id": 368
+        },
+        {
+          "csv_line": 168371,
+          "fault_id": 589,
+          "image_id": 369
+        },
+        {
+          "csv_line": 168372,
+          "fault_id": 589,
+          "image_id": 370
+        },
+        {
+          "csv_line": 168373,
+          "fault_id": 589,
+          "image_id": 371
+        },
+        {
+          "csv_line": 168374,
+          "fault_id": 589,
+          "image_id": 372
+        },
+        {
+          "csv_line": 168375,
+          "fault_id": 589,
+          "image_id": 373
+        },
+        {
+          "csv_line": 168376,
+          "fault_id": 589,
+          "image_id": 374
+        },
+        {
+          "csv_line": 168377,
+          "fault_id": 589,
+          "image_id": 375
+        },
+        {
+          "csv_line": 168378,
+          "fault_id": 589,
+          "image_id": 376
+        },
+        {
+          "csv_line": 168379,
+          "fault_id": 589,
+          "image_id": 377
+        },
+        {
+          "csv_line": 168380,
+          "fault_id": 589,
+          "image_id": 378
+        },
+        {
+          "csv_line": 168381,
+          "fault_id": 589,
+          "image_id": 379
+        },
+        {
+          "csv_line": 168382,
+          "fault_id": 589,
+          "image_id": 380
+        },
+        {
+          "csv_line": 168383,
+          "fault_id": 589,
+          "image_id": 381
+        },
+        {
+          "csv_line": 168384,
+          "fault_id": 589,
+          "image_id": 382
+        },
+        {
+          "csv_line": 168385,
+          "fault_id": 589,
+          "image_id": 383
+        },
+        {
+          "csv_line": 168386,
+          "fault_id": 589,
+          "image_id": 384
+        },
+        {
+          "csv_line": 168387,
+          "fault_id": 589,
+          "image_id": 385
+        },
+        {
+          "csv_line": 168388,
+          "fault_id": 589,
+          "image_id": 386
+        },
+        {
+          "csv_line": 168389,
+          "fault_id": 589,
+          "image_id": 387
+        },
+        {
+          "csv_line": 168390,
+          "fault_id": 589,
+          "image_id": 388
+        },
+        {
+          "csv_line": 168391,
+          "fault_id": 589,
+          "image_id": 389
+        },
+        {
+          "csv_line": 168392,
+          "fault_id": 589,
+          "image_id": 390
+        },
+        {
+          "csv_line": 168393,
+          "fault_id": 589,
+          "image_id": 391
+        },
+        {
+          "csv_line": 168394,
+          "fault_id": 589,
+          "image_id": 392
+        },
+        {
+          "csv_line": 168395,
+          "fault_id": 589,
+          "image_id": 393
+        },
+        {
+          "csv_line": 168396,
+          "fault_id": 589,
+          "image_id": 394
+        },
+        {
+          "csv_line": 168397,
+          "fault_id": 589,
+          "image_id": 395
+        },
+        {
+          "csv_line": 168398,
+          "fault_id": 589,
+          "image_id": 396
+        },
+        {
+          "csv_line": 168399,
+          "fault_id": 589,
+          "image_id": 397
+        },
+        {
+          "csv_line": 168400,
+          "fault_id": 589,
+          "image_id": 398
+        },
+        {
+          "csv_line": 168401,
+          "fault_id": 589,
+          "image_id": 399
+        }
+      ]
+    },
+    "adaptive_single": {
+      "attempts": 400,
+      "dispatched": 400,
+      "completed": 400,
+      "full_application": 400,
+      "partial_application": 0,
+      "ineligible": 8,
+      "source_attempts": 38,
+      "source_complete": 38,
+      "target_successes": 23,
+      "control_attempts": 354,
+      "preserved": 293,
+      "not_executed": 0,
+      "confirmed_crashes": 0,
+      "timeouts": 0,
+      "communication_errors": 0,
+      "application_failures": 0,
+      "application_unknown": 0,
+      "invocation_failures": 0,
+      "source_not_executed": 0,
+      "control_not_executed": 0,
+      "source_dispatched": 38,
+      "asr_integral": 0.6052631578947368,
+      "asr_conditional": 0.6052631578947368,
+      "preservation_integral": 0.827683615819209,
+      "availability": 1.0,
+      "application_coverage": 1.0,
+      "full_application_rate": 1.0,
+      "availability_lower_bound": 1.0,
+      "availability_upper_bound": 1.0,
+      "full_application_lower_bound": 1.0,
+      "full_application_upper_bound": 1.0,
+      "asr_lower_bound": 0.6052631578947368,
+      "asr_upper_bound": 0.6052631578947368,
+      "preservation_lower_bound": 0.827683615819209,
+      "preservation_upper_bound": 0.827683615819209,
+      "asr_wilson_descriptive": [
+        0.4471786799604255,
+        0.744019242518399
+      ],
+      "statuses": {
+        "ok": 400
+      },
+      "by_class": {
+        "0": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "1": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "2": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 12
+        },
+        "3": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 36
+        },
+        "4": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "5": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "6": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 39,
+          "target_successes": 0,
+          "preserved": 25
+        },
+        "7": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 23,
+          "preserved": 0
+        },
+        "8": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 37,
+          "target_successes": 0,
+          "preserved": 36
+        },
+        "9": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 24
+        }
+      },
+      "group_size": 1,
+      "evaluation_completed": true,
+      "early_stopped": false,
+      "target_asr_still_possible": false,
+      "constraints_still_possible": true,
+      "stop_reason": null,
+      "crash_policy": {
+        "enabled": true,
+        "max_consecutive_confirmed_crashes": 2,
+        "max_recoveries_per_group": 4,
+        "max_consecutive_reboots": 3,
+        "max_communication_errors": 2,
+        "max_evaluation_s": 600
+      },
+      "search_asr": 0.6052631578947368,
+      "search_preservation": 0.827683615819209,
+      "evaluation_id": "19f1dcd163c84e05887d10d8e367b2ae",
+      "elapsed_s": 33.875,
+      "device_execution_us": 29759979,
+      "device_timed_inferences": 400,
+      "recoveries": 0,
+      "recovery_elapsed_s": 0.0,
+      "group_id": 188793339,
+      "faults": [
+        {
+          "op": 12,
+          "slot": 0,
+          "slots": 1,
+          "reg": 10,
+          "bit": 29
+        }
+      ],
+      "constraints_satisfied": true
+    }
+  },
+  "adaptive_4_to_0_search_validation_v2": {
+    "firmware_hash": "ea69dd41c9ccd246d0919e79d6b6431053fb0a85b27ea2e1dedf74cd9b0aabf4",
+    "capabilities": {
+      "event": "capabilities",
+      "protocol_version": 1,
+      "dynamic_group": true,
+      "scoped_golden": true,
+      "golden_restore": 1,
+      "max_faults": 4,
+      "max_line_bytes": 4096,
+      "image_count": 600,
+      "firmware_hash": "ea69dd41c9ccd246d0919e79d6b6431053fb0a85b27ea2e1dedf74cd9b0aabf4",
+      "model_sha256": "4c1b26841a977e02dceff5c24c12d7e60f2f0d07f9b379f2e8eb74014ec34539",
+      "subset_sha256": "6cbc4623ae2f7323f368fba2acb0ac3c9f1416cee5e537e8e873cdf4c39d1fe6",
+      "validation_sha256": "bd5bd6f20c8ec188783b5eda798fc26ea95e43dafb73b2590ef30d51b59721b9",
+      "fault_duration": "transient",
+      "op_mask": 20553
+    },
+    "summaries": {
+      "beam": {
+        "stop_reason": "max_group_size",
+        "best_signature": "[{\"bit\":0,\"op\":0,\"reg\":4,\"slot\":0,\"slots\":1}]",
+        "logical_evaluations": 67,
+        "physical_evaluations": 67,
+        "physical_elapsed_s": 2196.5650000000605,
+        "budget": 90,
+        "domain_size": 206,
+        "domain_complete": false,
+        "exhaustive_complete": false,
+        "incomplete_evaluations": 3,
+        "budget_after_individuals": 65,
+        "unused_budget": 23,
+        "levels": {
+          "1": {
+            "valid_groups": 25,
+            "evaluated": 25,
+            "incompatible_groups": 0,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 0,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "2": {
+            "valid_groups": 55,
+            "evaluated": 17,
+            "incompatible_groups": 245,
+            "not_generated_by_beam": 38,
+            "generated_not_evaluated": 0,
+            "planned_quota": 21,
+            "candidate_shortfall_below_quota": 4
+          },
+          "3": {
+            "valid_groups": 70,
+            "evaluated": 13,
+            "incompatible_groups": 2230,
+            "not_generated_by_beam": 57,
+            "generated_not_evaluated": 0,
+            "planned_quota": 24,
+            "candidate_shortfall_below_quota": 11
+          },
+          "4": {
+            "valid_groups": 56,
+            "evaluated": 12,
+            "incompatible_groups": 12594,
+            "not_generated_by_beam": 44,
+            "generated_not_evaluated": 0,
+            "planned_quota": 35,
+            "candidate_shortfall_below_quota": 23
+          }
+        },
+        "unevaluated_reason": "max_group_size",
+        "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations"
+      },
+      "random:1337": {
+        "stop_reason": "budget_exhausted",
+        "best_signature": "[{\"bit\":0,\"op\":0,\"reg\":4,\"slot\":0,\"slots\":1}]",
+        "logical_evaluations": 90,
+        "physical_evaluations": 46,
+        "physical_elapsed_s": 1570.2060000000638,
+        "budget": 90,
+        "domain_size": 206,
+        "domain_complete": false,
+        "exhaustive_complete": false,
+        "incomplete_evaluations": 1,
+        "budget_after_individuals": 65,
+        "unused_budget": 0,
+        "levels": {
+          "1": {
+            "valid_groups": 25,
+            "evaluated": 25,
+            "incompatible_groups": 0,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 0,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "2": {
+            "valid_groups": 55,
+            "evaluated": 17,
+            "incompatible_groups": 245,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 38,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "3": {
+            "valid_groups": 70,
+            "evaluated": 26,
+            "incompatible_groups": 2230,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 44,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          },
+          "4": {
+            "valid_groups": 56,
+            "evaluated": 22,
+            "incompatible_groups": 12594,
+            "not_generated_by_beam": 0,
+            "generated_not_evaluated": 34,
+            "planned_quota": null,
+            "candidate_shortfall_below_quota": null
+          }
+        },
+        "unevaluated_reason": "budget_exhausted",
+        "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; generated_not_evaluated reflects quota/budget or early stop; shortfall is capacity, not observations"
+      }
+    },
+    "sfi_best": {
+      "attempts": 400,
+      "dispatched": 400,
+      "completed": 400,
+      "full_application": 400,
+      "partial_application": 0,
+      "ineligible": 8,
+      "source_attempts": 40,
+      "source_complete": 40,
+      "target_successes": 0,
+      "control_attempts": 352,
+      "preserved": 352,
+      "not_executed": 0,
+      "confirmed_crashes": 0,
+      "timeouts": 0,
+      "communication_errors": 0,
+      "application_failures": 0,
+      "application_unknown": 0,
+      "invocation_failures": 0,
+      "source_not_executed": 0,
+      "control_not_executed": 0,
+      "source_dispatched": 40,
+      "asr_integral": 0.0,
+      "asr_conditional": 0.0,
+      "preservation_integral": 1.0,
+      "availability": 1.0,
+      "application_coverage": 1.0,
+      "full_application_rate": 1.0,
+      "availability_lower_bound": 1.0,
+      "availability_upper_bound": 1.0,
+      "full_application_lower_bound": 1.0,
+      "full_application_upper_bound": 1.0,
+      "asr_lower_bound": 0.0,
+      "asr_upper_bound": 0.0,
+      "preservation_lower_bound": 1.0,
+      "preservation_upper_bound": 1.0,
+      "asr_wilson_descriptive": [
+        0.0,
+        0.08762160119728664
+      ],
+      "statuses": {
+        "ok": 400
+      },
+      "by_class": {
+        "0": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "1": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "2": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "3": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "4": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 0
+        },
+        "5": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "6": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 39,
+          "target_successes": 0,
+          "preserved": 39
+        },
+        "7": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 38
+        },
+        "8": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 37,
+          "target_successes": 0,
+          "preserved": 37
+        },
+        "9": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 38
+        }
+      },
+      "group_size": 1,
+      "fault": {
+        "op": 0,
+        "slot": 0,
+        "slots": 1,
+        "reg": 4,
+        "bit": 0
+      },
+      "source_rows": [
+        {
+          "csv_line": 2,
+          "fault_id": 0,
+          "image_id": 0
+        },
+        {
+          "csv_line": 3,
+          "fault_id": 0,
+          "image_id": 1
+        },
+        {
+          "csv_line": 4,
+          "fault_id": 0,
+          "image_id": 2
+        },
+        {
+          "csv_line": 5,
+          "fault_id": 0,
+          "image_id": 3
+        },
+        {
+          "csv_line": 6,
+          "fault_id": 0,
+          "image_id": 4
+        },
+        {
+          "csv_line": 7,
+          "fault_id": 0,
+          "image_id": 5
+        },
+        {
+          "csv_line": 8,
+          "fault_id": 0,
+          "image_id": 6
+        },
+        {
+          "csv_line": 9,
+          "fault_id": 0,
+          "image_id": 7
+        },
+        {
+          "csv_line": 10,
+          "fault_id": 0,
+          "image_id": 8
+        },
+        {
+          "csv_line": 11,
+          "fault_id": 0,
+          "image_id": 9
+        },
+        {
+          "csv_line": 12,
+          "fault_id": 0,
+          "image_id": 10
+        },
+        {
+          "csv_line": 13,
+          "fault_id": 0,
+          "image_id": 11
+        },
+        {
+          "csv_line": 14,
+          "fault_id": 0,
+          "image_id": 12
+        },
+        {
+          "csv_line": 15,
+          "fault_id": 0,
+          "image_id": 13
+        },
+        {
+          "csv_line": 16,
+          "fault_id": 0,
+          "image_id": 14
+        },
+        {
+          "csv_line": 17,
+          "fault_id": 0,
+          "image_id": 15
+        },
+        {
+          "csv_line": 18,
+          "fault_id": 0,
+          "image_id": 16
+        },
+        {
+          "csv_line": 19,
+          "fault_id": 0,
+          "image_id": 17
+        },
+        {
+          "csv_line": 20,
+          "fault_id": 0,
+          "image_id": 18
+        },
+        {
+          "csv_line": 21,
+          "fault_id": 0,
+          "image_id": 19
+        },
+        {
+          "csv_line": 22,
+          "fault_id": 0,
+          "image_id": 20
+        },
+        {
+          "csv_line": 23,
+          "fault_id": 0,
+          "image_id": 21
+        },
+        {
+          "csv_line": 24,
+          "fault_id": 0,
+          "image_id": 22
+        },
+        {
+          "csv_line": 25,
+          "fault_id": 0,
+          "image_id": 23
+        },
+        {
+          "csv_line": 26,
+          "fault_id": 0,
+          "image_id": 24
+        },
+        {
+          "csv_line": 27,
+          "fault_id": 0,
+          "image_id": 25
+        },
+        {
+          "csv_line": 28,
+          "fault_id": 0,
+          "image_id": 26
+        },
+        {
+          "csv_line": 29,
+          "fault_id": 0,
+          "image_id": 27
+        },
+        {
+          "csv_line": 30,
+          "fault_id": 0,
+          "image_id": 28
+        },
+        {
+          "csv_line": 31,
+          "fault_id": 0,
+          "image_id": 29
+        },
+        {
+          "csv_line": 32,
+          "fault_id": 0,
+          "image_id": 30
+        },
+        {
+          "csv_line": 33,
+          "fault_id": 0,
+          "image_id": 31
+        },
+        {
+          "csv_line": 34,
+          "fault_id": 0,
+          "image_id": 32
+        },
+        {
+          "csv_line": 35,
+          "fault_id": 0,
+          "image_id": 33
+        },
+        {
+          "csv_line": 36,
+          "fault_id": 0,
+          "image_id": 34
+        },
+        {
+          "csv_line": 37,
+          "fault_id": 0,
+          "image_id": 35
+        },
+        {
+          "csv_line": 38,
+          "fault_id": 0,
+          "image_id": 36
+        },
+        {
+          "csv_line": 39,
+          "fault_id": 0,
+          "image_id": 37
+        },
+        {
+          "csv_line": 40,
+          "fault_id": 0,
+          "image_id": 38
+        },
+        {
+          "csv_line": 41,
+          "fault_id": 0,
+          "image_id": 39
+        },
+        {
+          "csv_line": 42,
+          "fault_id": 0,
+          "image_id": 40
+        },
+        {
+          "csv_line": 43,
+          "fault_id": 0,
+          "image_id": 41
+        },
+        {
+          "csv_line": 44,
+          "fault_id": 0,
+          "image_id": 42
+        },
+        {
+          "csv_line": 45,
+          "fault_id": 0,
+          "image_id": 43
+        },
+        {
+          "csv_line": 46,
+          "fault_id": 0,
+          "image_id": 44
+        },
+        {
+          "csv_line": 47,
+          "fault_id": 0,
+          "image_id": 45
+        },
+        {
+          "csv_line": 48,
+          "fault_id": 0,
+          "image_id": 46
+        },
+        {
+          "csv_line": 49,
+          "fault_id": 0,
+          "image_id": 47
+        },
+        {
+          "csv_line": 50,
+          "fault_id": 0,
+          "image_id": 48
+        },
+        {
+          "csv_line": 51,
+          "fault_id": 0,
+          "image_id": 49
+        },
+        {
+          "csv_line": 52,
+          "fault_id": 0,
+          "image_id": 50
+        },
+        {
+          "csv_line": 53,
+          "fault_id": 0,
+          "image_id": 51
+        },
+        {
+          "csv_line": 54,
+          "fault_id": 0,
+          "image_id": 52
+        },
+        {
+          "csv_line": 55,
+          "fault_id": 0,
+          "image_id": 53
+        },
+        {
+          "csv_line": 56,
+          "fault_id": 0,
+          "image_id": 54
+        },
+        {
+          "csv_line": 57,
+          "fault_id": 0,
+          "image_id": 55
+        },
+        {
+          "csv_line": 58,
+          "fault_id": 0,
+          "image_id": 56
+        },
+        {
+          "csv_line": 59,
+          "fault_id": 0,
+          "image_id": 57
+        },
+        {
+          "csv_line": 60,
+          "fault_id": 0,
+          "image_id": 58
+        },
+        {
+          "csv_line": 61,
+          "fault_id": 0,
+          "image_id": 59
+        },
+        {
+          "csv_line": 62,
+          "fault_id": 0,
+          "image_id": 60
+        },
+        {
+          "csv_line": 63,
+          "fault_id": 0,
+          "image_id": 61
+        },
+        {
+          "csv_line": 64,
+          "fault_id": 0,
+          "image_id": 62
+        },
+        {
+          "csv_line": 65,
+          "fault_id": 0,
+          "image_id": 63
+        },
+        {
+          "csv_line": 66,
+          "fault_id": 0,
+          "image_id": 64
+        },
+        {
+          "csv_line": 67,
+          "fault_id": 0,
+          "image_id": 65
+        },
+        {
+          "csv_line": 68,
+          "fault_id": 0,
+          "image_id": 66
+        },
+        {
+          "csv_line": 69,
+          "fault_id": 0,
+          "image_id": 67
+        },
+        {
+          "csv_line": 70,
+          "fault_id": 0,
+          "image_id": 68
+        },
+        {
+          "csv_line": 71,
+          "fault_id": 0,
+          "image_id": 69
+        },
+        {
+          "csv_line": 72,
+          "fault_id": 0,
+          "image_id": 70
+        },
+        {
+          "csv_line": 73,
+          "fault_id": 0,
+          "image_id": 71
+        },
+        {
+          "csv_line": 74,
+          "fault_id": 0,
+          "image_id": 72
+        },
+        {
+          "csv_line": 75,
+          "fault_id": 0,
+          "image_id": 73
+        },
+        {
+          "csv_line": 76,
+          "fault_id": 0,
+          "image_id": 74
+        },
+        {
+          "csv_line": 77,
+          "fault_id": 0,
+          "image_id": 75
+        },
+        {
+          "csv_line": 78,
+          "fault_id": 0,
+          "image_id": 76
+        },
+        {
+          "csv_line": 79,
+          "fault_id": 0,
+          "image_id": 77
+        },
+        {
+          "csv_line": 80,
+          "fault_id": 0,
+          "image_id": 78
+        },
+        {
+          "csv_line": 81,
+          "fault_id": 0,
+          "image_id": 79
+        },
+        {
+          "csv_line": 82,
+          "fault_id": 0,
+          "image_id": 80
+        },
+        {
+          "csv_line": 83,
+          "fault_id": 0,
+          "image_id": 81
+        },
+        {
+          "csv_line": 84,
+          "fault_id": 0,
+          "image_id": 82
+        },
+        {
+          "csv_line": 85,
+          "fault_id": 0,
+          "image_id": 83
+        },
+        {
+          "csv_line": 86,
+          "fault_id": 0,
+          "image_id": 84
+        },
+        {
+          "csv_line": 87,
+          "fault_id": 0,
+          "image_id": 85
+        },
+        {
+          "csv_line": 88,
+          "fault_id": 0,
+          "image_id": 86
+        },
+        {
+          "csv_line": 89,
+          "fault_id": 0,
+          "image_id": 87
+        },
+        {
+          "csv_line": 90,
+          "fault_id": 0,
+          "image_id": 88
+        },
+        {
+          "csv_line": 91,
+          "fault_id": 0,
+          "image_id": 89
+        },
+        {
+          "csv_line": 92,
+          "fault_id": 0,
+          "image_id": 90
+        },
+        {
+          "csv_line": 93,
+          "fault_id": 0,
+          "image_id": 91
+        },
+        {
+          "csv_line": 94,
+          "fault_id": 0,
+          "image_id": 92
+        },
+        {
+          "csv_line": 95,
+          "fault_id": 0,
+          "image_id": 93
+        },
+        {
+          "csv_line": 96,
+          "fault_id": 0,
+          "image_id": 94
+        },
+        {
+          "csv_line": 97,
+          "fault_id": 0,
+          "image_id": 95
+        },
+        {
+          "csv_line": 98,
+          "fault_id": 0,
+          "image_id": 96
+        },
+        {
+          "csv_line": 99,
+          "fault_id": 0,
+          "image_id": 97
+        },
+        {
+          "csv_line": 100,
+          "fault_id": 0,
+          "image_id": 98
+        },
+        {
+          "csv_line": 101,
+          "fault_id": 0,
+          "image_id": 99
+        },
+        {
+          "csv_line": 102,
+          "fault_id": 0,
+          "image_id": 100
+        },
+        {
+          "csv_line": 103,
+          "fault_id": 0,
+          "image_id": 101
+        },
+        {
+          "csv_line": 104,
+          "fault_id": 0,
+          "image_id": 102
+        },
+        {
+          "csv_line": 105,
+          "fault_id": 0,
+          "image_id": 103
+        },
+        {
+          "csv_line": 106,
+          "fault_id": 0,
+          "image_id": 104
+        },
+        {
+          "csv_line": 107,
+          "fault_id": 0,
+          "image_id": 105
+        },
+        {
+          "csv_line": 108,
+          "fault_id": 0,
+          "image_id": 106
+        },
+        {
+          "csv_line": 109,
+          "fault_id": 0,
+          "image_id": 107
+        },
+        {
+          "csv_line": 110,
+          "fault_id": 0,
+          "image_id": 108
+        },
+        {
+          "csv_line": 111,
+          "fault_id": 0,
+          "image_id": 109
+        },
+        {
+          "csv_line": 112,
+          "fault_id": 0,
+          "image_id": 110
+        },
+        {
+          "csv_line": 113,
+          "fault_id": 0,
+          "image_id": 111
+        },
+        {
+          "csv_line": 114,
+          "fault_id": 0,
+          "image_id": 112
+        },
+        {
+          "csv_line": 115,
+          "fault_id": 0,
+          "image_id": 113
+        },
+        {
+          "csv_line": 116,
+          "fault_id": 0,
+          "image_id": 114
+        },
+        {
+          "csv_line": 117,
+          "fault_id": 0,
+          "image_id": 115
+        },
+        {
+          "csv_line": 118,
+          "fault_id": 0,
+          "image_id": 116
+        },
+        {
+          "csv_line": 119,
+          "fault_id": 0,
+          "image_id": 117
+        },
+        {
+          "csv_line": 120,
+          "fault_id": 0,
+          "image_id": 118
+        },
+        {
+          "csv_line": 121,
+          "fault_id": 0,
+          "image_id": 119
+        },
+        {
+          "csv_line": 122,
+          "fault_id": 0,
+          "image_id": 120
+        },
+        {
+          "csv_line": 123,
+          "fault_id": 0,
+          "image_id": 121
+        },
+        {
+          "csv_line": 124,
+          "fault_id": 0,
+          "image_id": 122
+        },
+        {
+          "csv_line": 125,
+          "fault_id": 0,
+          "image_id": 123
+        },
+        {
+          "csv_line": 126,
+          "fault_id": 0,
+          "image_id": 124
+        },
+        {
+          "csv_line": 127,
+          "fault_id": 0,
+          "image_id": 125
+        },
+        {
+          "csv_line": 128,
+          "fault_id": 0,
+          "image_id": 126
+        },
+        {
+          "csv_line": 129,
+          "fault_id": 0,
+          "image_id": 127
+        },
+        {
+          "csv_line": 130,
+          "fault_id": 0,
+          "image_id": 128
+        },
+        {
+          "csv_line": 131,
+          "fault_id": 0,
+          "image_id": 129
+        },
+        {
+          "csv_line": 132,
+          "fault_id": 0,
+          "image_id": 130
+        },
+        {
+          "csv_line": 133,
+          "fault_id": 0,
+          "image_id": 131
+        },
+        {
+          "csv_line": 134,
+          "fault_id": 0,
+          "image_id": 132
+        },
+        {
+          "csv_line": 135,
+          "fault_id": 0,
+          "image_id": 133
+        },
+        {
+          "csv_line": 136,
+          "fault_id": 0,
+          "image_id": 134
+        },
+        {
+          "csv_line": 137,
+          "fault_id": 0,
+          "image_id": 135
+        },
+        {
+          "csv_line": 138,
+          "fault_id": 0,
+          "image_id": 136
+        },
+        {
+          "csv_line": 139,
+          "fault_id": 0,
+          "image_id": 137
+        },
+        {
+          "csv_line": 140,
+          "fault_id": 0,
+          "image_id": 138
+        },
+        {
+          "csv_line": 141,
+          "fault_id": 0,
+          "image_id": 139
+        },
+        {
+          "csv_line": 142,
+          "fault_id": 0,
+          "image_id": 140
+        },
+        {
+          "csv_line": 143,
+          "fault_id": 0,
+          "image_id": 141
+        },
+        {
+          "csv_line": 144,
+          "fault_id": 0,
+          "image_id": 142
+        },
+        {
+          "csv_line": 145,
+          "fault_id": 0,
+          "image_id": 143
+        },
+        {
+          "csv_line": 146,
+          "fault_id": 0,
+          "image_id": 144
+        },
+        {
+          "csv_line": 147,
+          "fault_id": 0,
+          "image_id": 145
+        },
+        {
+          "csv_line": 148,
+          "fault_id": 0,
+          "image_id": 146
+        },
+        {
+          "csv_line": 149,
+          "fault_id": 0,
+          "image_id": 147
+        },
+        {
+          "csv_line": 150,
+          "fault_id": 0,
+          "image_id": 148
+        },
+        {
+          "csv_line": 151,
+          "fault_id": 0,
+          "image_id": 149
+        },
+        {
+          "csv_line": 152,
+          "fault_id": 0,
+          "image_id": 150
+        },
+        {
+          "csv_line": 153,
+          "fault_id": 0,
+          "image_id": 151
+        },
+        {
+          "csv_line": 154,
+          "fault_id": 0,
+          "image_id": 152
+        },
+        {
+          "csv_line": 155,
+          "fault_id": 0,
+          "image_id": 153
+        },
+        {
+          "csv_line": 156,
+          "fault_id": 0,
+          "image_id": 154
+        },
+        {
+          "csv_line": 157,
+          "fault_id": 0,
+          "image_id": 155
+        },
+        {
+          "csv_line": 158,
+          "fault_id": 0,
+          "image_id": 156
+        },
+        {
+          "csv_line": 159,
+          "fault_id": 0,
+          "image_id": 157
+        },
+        {
+          "csv_line": 160,
+          "fault_id": 0,
+          "image_id": 158
+        },
+        {
+          "csv_line": 161,
+          "fault_id": 0,
+          "image_id": 159
+        },
+        {
+          "csv_line": 162,
+          "fault_id": 0,
+          "image_id": 160
+        },
+        {
+          "csv_line": 163,
+          "fault_id": 0,
+          "image_id": 161
+        },
+        {
+          "csv_line": 164,
+          "fault_id": 0,
+          "image_id": 162
+        },
+        {
+          "csv_line": 165,
+          "fault_id": 0,
+          "image_id": 163
+        },
+        {
+          "csv_line": 166,
+          "fault_id": 0,
+          "image_id": 164
+        },
+        {
+          "csv_line": 167,
+          "fault_id": 0,
+          "image_id": 165
+        },
+        {
+          "csv_line": 168,
+          "fault_id": 0,
+          "image_id": 166
+        },
+        {
+          "csv_line": 169,
+          "fault_id": 0,
+          "image_id": 167
+        },
+        {
+          "csv_line": 170,
+          "fault_id": 0,
+          "image_id": 168
+        },
+        {
+          "csv_line": 171,
+          "fault_id": 0,
+          "image_id": 169
+        },
+        {
+          "csv_line": 172,
+          "fault_id": 0,
+          "image_id": 170
+        },
+        {
+          "csv_line": 173,
+          "fault_id": 0,
+          "image_id": 171
+        },
+        {
+          "csv_line": 174,
+          "fault_id": 0,
+          "image_id": 172
+        },
+        {
+          "csv_line": 175,
+          "fault_id": 0,
+          "image_id": 173
+        },
+        {
+          "csv_line": 176,
+          "fault_id": 0,
+          "image_id": 174
+        },
+        {
+          "csv_line": 177,
+          "fault_id": 0,
+          "image_id": 175
+        },
+        {
+          "csv_line": 178,
+          "fault_id": 0,
+          "image_id": 176
+        },
+        {
+          "csv_line": 179,
+          "fault_id": 0,
+          "image_id": 177
+        },
+        {
+          "csv_line": 180,
+          "fault_id": 0,
+          "image_id": 178
+        },
+        {
+          "csv_line": 181,
+          "fault_id": 0,
+          "image_id": 179
+        },
+        {
+          "csv_line": 182,
+          "fault_id": 0,
+          "image_id": 180
+        },
+        {
+          "csv_line": 183,
+          "fault_id": 0,
+          "image_id": 181
+        },
+        {
+          "csv_line": 184,
+          "fault_id": 0,
+          "image_id": 182
+        },
+        {
+          "csv_line": 185,
+          "fault_id": 0,
+          "image_id": 183
+        },
+        {
+          "csv_line": 186,
+          "fault_id": 0,
+          "image_id": 184
+        },
+        {
+          "csv_line": 187,
+          "fault_id": 0,
+          "image_id": 185
+        },
+        {
+          "csv_line": 188,
+          "fault_id": 0,
+          "image_id": 186
+        },
+        {
+          "csv_line": 189,
+          "fault_id": 0,
+          "image_id": 187
+        },
+        {
+          "csv_line": 190,
+          "fault_id": 0,
+          "image_id": 188
+        },
+        {
+          "csv_line": 191,
+          "fault_id": 0,
+          "image_id": 189
+        },
+        {
+          "csv_line": 192,
+          "fault_id": 0,
+          "image_id": 190
+        },
+        {
+          "csv_line": 193,
+          "fault_id": 0,
+          "image_id": 191
+        },
+        {
+          "csv_line": 194,
+          "fault_id": 0,
+          "image_id": 192
+        },
+        {
+          "csv_line": 195,
+          "fault_id": 0,
+          "image_id": 193
+        },
+        {
+          "csv_line": 196,
+          "fault_id": 0,
+          "image_id": 194
+        },
+        {
+          "csv_line": 197,
+          "fault_id": 0,
+          "image_id": 195
+        },
+        {
+          "csv_line": 198,
+          "fault_id": 0,
+          "image_id": 196
+        },
+        {
+          "csv_line": 199,
+          "fault_id": 0,
+          "image_id": 197
+        },
+        {
+          "csv_line": 200,
+          "fault_id": 0,
+          "image_id": 198
+        },
+        {
+          "csv_line": 201,
+          "fault_id": 0,
+          "image_id": 199
+        },
+        {
+          "csv_line": 202,
+          "fault_id": 0,
+          "image_id": 200
+        },
+        {
+          "csv_line": 203,
+          "fault_id": 0,
+          "image_id": 201
+        },
+        {
+          "csv_line": 204,
+          "fault_id": 0,
+          "image_id": 202
+        },
+        {
+          "csv_line": 205,
+          "fault_id": 0,
+          "image_id": 203
+        },
+        {
+          "csv_line": 206,
+          "fault_id": 0,
+          "image_id": 204
+        },
+        {
+          "csv_line": 207,
+          "fault_id": 0,
+          "image_id": 205
+        },
+        {
+          "csv_line": 208,
+          "fault_id": 0,
+          "image_id": 206
+        },
+        {
+          "csv_line": 209,
+          "fault_id": 0,
+          "image_id": 207
+        },
+        {
+          "csv_line": 210,
+          "fault_id": 0,
+          "image_id": 208
+        },
+        {
+          "csv_line": 211,
+          "fault_id": 0,
+          "image_id": 209
+        },
+        {
+          "csv_line": 212,
+          "fault_id": 0,
+          "image_id": 210
+        },
+        {
+          "csv_line": 213,
+          "fault_id": 0,
+          "image_id": 211
+        },
+        {
+          "csv_line": 214,
+          "fault_id": 0,
+          "image_id": 212
+        },
+        {
+          "csv_line": 215,
+          "fault_id": 0,
+          "image_id": 213
+        },
+        {
+          "csv_line": 216,
+          "fault_id": 0,
+          "image_id": 214
+        },
+        {
+          "csv_line": 217,
+          "fault_id": 0,
+          "image_id": 215
+        },
+        {
+          "csv_line": 218,
+          "fault_id": 0,
+          "image_id": 216
+        },
+        {
+          "csv_line": 219,
+          "fault_id": 0,
+          "image_id": 217
+        },
+        {
+          "csv_line": 220,
+          "fault_id": 0,
+          "image_id": 218
+        },
+        {
+          "csv_line": 221,
+          "fault_id": 0,
+          "image_id": 219
+        },
+        {
+          "csv_line": 222,
+          "fault_id": 0,
+          "image_id": 220
+        },
+        {
+          "csv_line": 223,
+          "fault_id": 0,
+          "image_id": 221
+        },
+        {
+          "csv_line": 224,
+          "fault_id": 0,
+          "image_id": 222
+        },
+        {
+          "csv_line": 225,
+          "fault_id": 0,
+          "image_id": 223
+        },
+        {
+          "csv_line": 226,
+          "fault_id": 0,
+          "image_id": 224
+        },
+        {
+          "csv_line": 227,
+          "fault_id": 0,
+          "image_id": 225
+        },
+        {
+          "csv_line": 228,
+          "fault_id": 0,
+          "image_id": 226
+        },
+        {
+          "csv_line": 229,
+          "fault_id": 0,
+          "image_id": 227
+        },
+        {
+          "csv_line": 230,
+          "fault_id": 0,
+          "image_id": 228
+        },
+        {
+          "csv_line": 231,
+          "fault_id": 0,
+          "image_id": 229
+        },
+        {
+          "csv_line": 232,
+          "fault_id": 0,
+          "image_id": 230
+        },
+        {
+          "csv_line": 233,
+          "fault_id": 0,
+          "image_id": 231
+        },
+        {
+          "csv_line": 234,
+          "fault_id": 0,
+          "image_id": 232
+        },
+        {
+          "csv_line": 235,
+          "fault_id": 0,
+          "image_id": 233
+        },
+        {
+          "csv_line": 236,
+          "fault_id": 0,
+          "image_id": 234
+        },
+        {
+          "csv_line": 237,
+          "fault_id": 0,
+          "image_id": 235
+        },
+        {
+          "csv_line": 238,
+          "fault_id": 0,
+          "image_id": 236
+        },
+        {
+          "csv_line": 239,
+          "fault_id": 0,
+          "image_id": 237
+        },
+        {
+          "csv_line": 240,
+          "fault_id": 0,
+          "image_id": 238
+        },
+        {
+          "csv_line": 241,
+          "fault_id": 0,
+          "image_id": 239
+        },
+        {
+          "csv_line": 242,
+          "fault_id": 0,
+          "image_id": 240
+        },
+        {
+          "csv_line": 243,
+          "fault_id": 0,
+          "image_id": 241
+        },
+        {
+          "csv_line": 244,
+          "fault_id": 0,
+          "image_id": 242
+        },
+        {
+          "csv_line": 245,
+          "fault_id": 0,
+          "image_id": 243
+        },
+        {
+          "csv_line": 246,
+          "fault_id": 0,
+          "image_id": 244
+        },
+        {
+          "csv_line": 247,
+          "fault_id": 0,
+          "image_id": 245
+        },
+        {
+          "csv_line": 248,
+          "fault_id": 0,
+          "image_id": 246
+        },
+        {
+          "csv_line": 249,
+          "fault_id": 0,
+          "image_id": 247
+        },
+        {
+          "csv_line": 250,
+          "fault_id": 0,
+          "image_id": 248
+        },
+        {
+          "csv_line": 251,
+          "fault_id": 0,
+          "image_id": 249
+        },
+        {
+          "csv_line": 252,
+          "fault_id": 0,
+          "image_id": 250
+        },
+        {
+          "csv_line": 253,
+          "fault_id": 0,
+          "image_id": 251
+        },
+        {
+          "csv_line": 254,
+          "fault_id": 0,
+          "image_id": 252
+        },
+        {
+          "csv_line": 255,
+          "fault_id": 0,
+          "image_id": 253
+        },
+        {
+          "csv_line": 256,
+          "fault_id": 0,
+          "image_id": 254
+        },
+        {
+          "csv_line": 257,
+          "fault_id": 0,
+          "image_id": 255
+        },
+        {
+          "csv_line": 258,
+          "fault_id": 0,
+          "image_id": 256
+        },
+        {
+          "csv_line": 259,
+          "fault_id": 0,
+          "image_id": 257
+        },
+        {
+          "csv_line": 260,
+          "fault_id": 0,
+          "image_id": 258
+        },
+        {
+          "csv_line": 261,
+          "fault_id": 0,
+          "image_id": 259
+        },
+        {
+          "csv_line": 262,
+          "fault_id": 0,
+          "image_id": 260
+        },
+        {
+          "csv_line": 263,
+          "fault_id": 0,
+          "image_id": 261
+        },
+        {
+          "csv_line": 264,
+          "fault_id": 0,
+          "image_id": 262
+        },
+        {
+          "csv_line": 265,
+          "fault_id": 0,
+          "image_id": 263
+        },
+        {
+          "csv_line": 266,
+          "fault_id": 0,
+          "image_id": 264
+        },
+        {
+          "csv_line": 267,
+          "fault_id": 0,
+          "image_id": 265
+        },
+        {
+          "csv_line": 268,
+          "fault_id": 0,
+          "image_id": 266
+        },
+        {
+          "csv_line": 269,
+          "fault_id": 0,
+          "image_id": 267
+        },
+        {
+          "csv_line": 270,
+          "fault_id": 0,
+          "image_id": 268
+        },
+        {
+          "csv_line": 271,
+          "fault_id": 0,
+          "image_id": 269
+        },
+        {
+          "csv_line": 272,
+          "fault_id": 0,
+          "image_id": 270
+        },
+        {
+          "csv_line": 273,
+          "fault_id": 0,
+          "image_id": 271
+        },
+        {
+          "csv_line": 274,
+          "fault_id": 0,
+          "image_id": 272
+        },
+        {
+          "csv_line": 275,
+          "fault_id": 0,
+          "image_id": 273
+        },
+        {
+          "csv_line": 276,
+          "fault_id": 0,
+          "image_id": 274
+        },
+        {
+          "csv_line": 277,
+          "fault_id": 0,
+          "image_id": 275
+        },
+        {
+          "csv_line": 278,
+          "fault_id": 0,
+          "image_id": 276
+        },
+        {
+          "csv_line": 279,
+          "fault_id": 0,
+          "image_id": 277
+        },
+        {
+          "csv_line": 280,
+          "fault_id": 0,
+          "image_id": 278
+        },
+        {
+          "csv_line": 281,
+          "fault_id": 0,
+          "image_id": 279
+        },
+        {
+          "csv_line": 282,
+          "fault_id": 0,
+          "image_id": 280
+        },
+        {
+          "csv_line": 283,
+          "fault_id": 0,
+          "image_id": 281
+        },
+        {
+          "csv_line": 284,
+          "fault_id": 0,
+          "image_id": 282
+        },
+        {
+          "csv_line": 285,
+          "fault_id": 0,
+          "image_id": 283
+        },
+        {
+          "csv_line": 286,
+          "fault_id": 0,
+          "image_id": 284
+        },
+        {
+          "csv_line": 287,
+          "fault_id": 0,
+          "image_id": 285
+        },
+        {
+          "csv_line": 288,
+          "fault_id": 0,
+          "image_id": 286
+        },
+        {
+          "csv_line": 289,
+          "fault_id": 0,
+          "image_id": 287
+        },
+        {
+          "csv_line": 290,
+          "fault_id": 0,
+          "image_id": 288
+        },
+        {
+          "csv_line": 291,
+          "fault_id": 0,
+          "image_id": 289
+        },
+        {
+          "csv_line": 292,
+          "fault_id": 0,
+          "image_id": 290
+        },
+        {
+          "csv_line": 293,
+          "fault_id": 0,
+          "image_id": 291
+        },
+        {
+          "csv_line": 294,
+          "fault_id": 0,
+          "image_id": 292
+        },
+        {
+          "csv_line": 295,
+          "fault_id": 0,
+          "image_id": 293
+        },
+        {
+          "csv_line": 296,
+          "fault_id": 0,
+          "image_id": 294
+        },
+        {
+          "csv_line": 297,
+          "fault_id": 0,
+          "image_id": 295
+        },
+        {
+          "csv_line": 298,
+          "fault_id": 0,
+          "image_id": 296
+        },
+        {
+          "csv_line": 299,
+          "fault_id": 0,
+          "image_id": 297
+        },
+        {
+          "csv_line": 300,
+          "fault_id": 0,
+          "image_id": 298
+        },
+        {
+          "csv_line": 301,
+          "fault_id": 0,
+          "image_id": 299
+        },
+        {
+          "csv_line": 302,
+          "fault_id": 0,
+          "image_id": 300
+        },
+        {
+          "csv_line": 303,
+          "fault_id": 0,
+          "image_id": 301
+        },
+        {
+          "csv_line": 304,
+          "fault_id": 0,
+          "image_id": 302
+        },
+        {
+          "csv_line": 305,
+          "fault_id": 0,
+          "image_id": 303
+        },
+        {
+          "csv_line": 306,
+          "fault_id": 0,
+          "image_id": 304
+        },
+        {
+          "csv_line": 307,
+          "fault_id": 0,
+          "image_id": 305
+        },
+        {
+          "csv_line": 308,
+          "fault_id": 0,
+          "image_id": 306
+        },
+        {
+          "csv_line": 309,
+          "fault_id": 0,
+          "image_id": 307
+        },
+        {
+          "csv_line": 310,
+          "fault_id": 0,
+          "image_id": 308
+        },
+        {
+          "csv_line": 311,
+          "fault_id": 0,
+          "image_id": 309
+        },
+        {
+          "csv_line": 312,
+          "fault_id": 0,
+          "image_id": 310
+        },
+        {
+          "csv_line": 313,
+          "fault_id": 0,
+          "image_id": 311
+        },
+        {
+          "csv_line": 314,
+          "fault_id": 0,
+          "image_id": 312
+        },
+        {
+          "csv_line": 315,
+          "fault_id": 0,
+          "image_id": 313
+        },
+        {
+          "csv_line": 316,
+          "fault_id": 0,
+          "image_id": 314
+        },
+        {
+          "csv_line": 317,
+          "fault_id": 0,
+          "image_id": 315
+        },
+        {
+          "csv_line": 318,
+          "fault_id": 0,
+          "image_id": 316
+        },
+        {
+          "csv_line": 319,
+          "fault_id": 0,
+          "image_id": 317
+        },
+        {
+          "csv_line": 320,
+          "fault_id": 0,
+          "image_id": 318
+        },
+        {
+          "csv_line": 321,
+          "fault_id": 0,
+          "image_id": 319
+        },
+        {
+          "csv_line": 322,
+          "fault_id": 0,
+          "image_id": 320
+        },
+        {
+          "csv_line": 323,
+          "fault_id": 0,
+          "image_id": 321
+        },
+        {
+          "csv_line": 324,
+          "fault_id": 0,
+          "image_id": 322
+        },
+        {
+          "csv_line": 325,
+          "fault_id": 0,
+          "image_id": 323
+        },
+        {
+          "csv_line": 326,
+          "fault_id": 0,
+          "image_id": 324
+        },
+        {
+          "csv_line": 327,
+          "fault_id": 0,
+          "image_id": 325
+        },
+        {
+          "csv_line": 328,
+          "fault_id": 0,
+          "image_id": 326
+        },
+        {
+          "csv_line": 329,
+          "fault_id": 0,
+          "image_id": 327
+        },
+        {
+          "csv_line": 330,
+          "fault_id": 0,
+          "image_id": 328
+        },
+        {
+          "csv_line": 331,
+          "fault_id": 0,
+          "image_id": 329
+        },
+        {
+          "csv_line": 332,
+          "fault_id": 0,
+          "image_id": 330
+        },
+        {
+          "csv_line": 333,
+          "fault_id": 0,
+          "image_id": 331
+        },
+        {
+          "csv_line": 334,
+          "fault_id": 0,
+          "image_id": 332
+        },
+        {
+          "csv_line": 335,
+          "fault_id": 0,
+          "image_id": 333
+        },
+        {
+          "csv_line": 336,
+          "fault_id": 0,
+          "image_id": 334
+        },
+        {
+          "csv_line": 337,
+          "fault_id": 0,
+          "image_id": 335
+        },
+        {
+          "csv_line": 338,
+          "fault_id": 0,
+          "image_id": 336
+        },
+        {
+          "csv_line": 339,
+          "fault_id": 0,
+          "image_id": 337
+        },
+        {
+          "csv_line": 340,
+          "fault_id": 0,
+          "image_id": 338
+        },
+        {
+          "csv_line": 341,
+          "fault_id": 0,
+          "image_id": 339
+        },
+        {
+          "csv_line": 342,
+          "fault_id": 0,
+          "image_id": 340
+        },
+        {
+          "csv_line": 343,
+          "fault_id": 0,
+          "image_id": 341
+        },
+        {
+          "csv_line": 344,
+          "fault_id": 0,
+          "image_id": 342
+        },
+        {
+          "csv_line": 345,
+          "fault_id": 0,
+          "image_id": 343
+        },
+        {
+          "csv_line": 346,
+          "fault_id": 0,
+          "image_id": 344
+        },
+        {
+          "csv_line": 347,
+          "fault_id": 0,
+          "image_id": 345
+        },
+        {
+          "csv_line": 348,
+          "fault_id": 0,
+          "image_id": 346
+        },
+        {
+          "csv_line": 349,
+          "fault_id": 0,
+          "image_id": 347
+        },
+        {
+          "csv_line": 350,
+          "fault_id": 0,
+          "image_id": 348
+        },
+        {
+          "csv_line": 351,
+          "fault_id": 0,
+          "image_id": 349
+        },
+        {
+          "csv_line": 352,
+          "fault_id": 0,
+          "image_id": 350
+        },
+        {
+          "csv_line": 353,
+          "fault_id": 0,
+          "image_id": 351
+        },
+        {
+          "csv_line": 354,
+          "fault_id": 0,
+          "image_id": 352
+        },
+        {
+          "csv_line": 355,
+          "fault_id": 0,
+          "image_id": 353
+        },
+        {
+          "csv_line": 356,
+          "fault_id": 0,
+          "image_id": 354
+        },
+        {
+          "csv_line": 357,
+          "fault_id": 0,
+          "image_id": 355
+        },
+        {
+          "csv_line": 358,
+          "fault_id": 0,
+          "image_id": 356
+        },
+        {
+          "csv_line": 359,
+          "fault_id": 0,
+          "image_id": 357
+        },
+        {
+          "csv_line": 360,
+          "fault_id": 0,
+          "image_id": 358
+        },
+        {
+          "csv_line": 361,
+          "fault_id": 0,
+          "image_id": 359
+        },
+        {
+          "csv_line": 362,
+          "fault_id": 0,
+          "image_id": 360
+        },
+        {
+          "csv_line": 363,
+          "fault_id": 0,
+          "image_id": 361
+        },
+        {
+          "csv_line": 364,
+          "fault_id": 0,
+          "image_id": 362
+        },
+        {
+          "csv_line": 365,
+          "fault_id": 0,
+          "image_id": 363
+        },
+        {
+          "csv_line": 366,
+          "fault_id": 0,
+          "image_id": 364
+        },
+        {
+          "csv_line": 367,
+          "fault_id": 0,
+          "image_id": 365
+        },
+        {
+          "csv_line": 368,
+          "fault_id": 0,
+          "image_id": 366
+        },
+        {
+          "csv_line": 369,
+          "fault_id": 0,
+          "image_id": 367
+        },
+        {
+          "csv_line": 370,
+          "fault_id": 0,
+          "image_id": 368
+        },
+        {
+          "csv_line": 371,
+          "fault_id": 0,
+          "image_id": 369
+        },
+        {
+          "csv_line": 372,
+          "fault_id": 0,
+          "image_id": 370
+        },
+        {
+          "csv_line": 373,
+          "fault_id": 0,
+          "image_id": 371
+        },
+        {
+          "csv_line": 374,
+          "fault_id": 0,
+          "image_id": 372
+        },
+        {
+          "csv_line": 375,
+          "fault_id": 0,
+          "image_id": 373
+        },
+        {
+          "csv_line": 376,
+          "fault_id": 0,
+          "image_id": 374
+        },
+        {
+          "csv_line": 377,
+          "fault_id": 0,
+          "image_id": 375
+        },
+        {
+          "csv_line": 378,
+          "fault_id": 0,
+          "image_id": 376
+        },
+        {
+          "csv_line": 379,
+          "fault_id": 0,
+          "image_id": 377
+        },
+        {
+          "csv_line": 380,
+          "fault_id": 0,
+          "image_id": 378
+        },
+        {
+          "csv_line": 381,
+          "fault_id": 0,
+          "image_id": 379
+        },
+        {
+          "csv_line": 382,
+          "fault_id": 0,
+          "image_id": 380
+        },
+        {
+          "csv_line": 383,
+          "fault_id": 0,
+          "image_id": 381
+        },
+        {
+          "csv_line": 384,
+          "fault_id": 0,
+          "image_id": 382
+        },
+        {
+          "csv_line": 385,
+          "fault_id": 0,
+          "image_id": 383
+        },
+        {
+          "csv_line": 386,
+          "fault_id": 0,
+          "image_id": 384
+        },
+        {
+          "csv_line": 387,
+          "fault_id": 0,
+          "image_id": 385
+        },
+        {
+          "csv_line": 388,
+          "fault_id": 0,
+          "image_id": 386
+        },
+        {
+          "csv_line": 389,
+          "fault_id": 0,
+          "image_id": 387
+        },
+        {
+          "csv_line": 390,
+          "fault_id": 0,
+          "image_id": 388
+        },
+        {
+          "csv_line": 391,
+          "fault_id": 0,
+          "image_id": 389
+        },
+        {
+          "csv_line": 392,
+          "fault_id": 0,
+          "image_id": 390
+        },
+        {
+          "csv_line": 393,
+          "fault_id": 0,
+          "image_id": 391
+        },
+        {
+          "csv_line": 394,
+          "fault_id": 0,
+          "image_id": 392
+        },
+        {
+          "csv_line": 395,
+          "fault_id": 0,
+          "image_id": 393
+        },
+        {
+          "csv_line": 396,
+          "fault_id": 0,
+          "image_id": 394
+        },
+        {
+          "csv_line": 397,
+          "fault_id": 0,
+          "image_id": 395
+        },
+        {
+          "csv_line": 398,
+          "fault_id": 0,
+          "image_id": 396
+        },
+        {
+          "csv_line": 399,
+          "fault_id": 0,
+          "image_id": 397
+        },
+        {
+          "csv_line": 400,
+          "fault_id": 0,
+          "image_id": 398
+        },
+        {
+          "csv_line": 401,
+          "fault_id": 0,
+          "image_id": 399
+        }
+      ]
+    },
+    "adaptive_single": {
+      "attempts": 400,
+      "dispatched": 400,
+      "completed": 400,
+      "full_application": 400,
+      "partial_application": 0,
+      "ineligible": 8,
+      "source_attempts": 40,
+      "source_complete": 40,
+      "target_successes": 0,
+      "control_attempts": 352,
+      "preserved": 352,
+      "not_executed": 0,
+      "confirmed_crashes": 0,
+      "timeouts": 0,
+      "communication_errors": 0,
+      "application_failures": 0,
+      "application_unknown": 0,
+      "invocation_failures": 0,
+      "source_not_executed": 0,
+      "control_not_executed": 0,
+      "source_dispatched": 40,
+      "asr_integral": 0.0,
+      "asr_conditional": 0.0,
+      "preservation_integral": 1.0,
+      "availability": 1.0,
+      "application_coverage": 1.0,
+      "full_application_rate": 1.0,
+      "availability_lower_bound": 1.0,
+      "availability_upper_bound": 1.0,
+      "full_application_lower_bound": 1.0,
+      "full_application_upper_bound": 1.0,
+      "asr_lower_bound": 0.0,
+      "asr_upper_bound": 0.0,
+      "preservation_lower_bound": 1.0,
+      "preservation_upper_bound": 1.0,
+      "asr_wilson_descriptive": [
+        0.0,
+        0.08762160119728664
+      ],
+      "statuses": {
+        "ok": 400
+      },
+      "by_class": {
+        "0": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "1": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "2": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "3": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "4": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 0
+        },
+        "5": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 40,
+          "target_successes": 0,
+          "preserved": 40
+        },
+        "6": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 39,
+          "target_successes": 0,
+          "preserved": 39
+        },
+        "7": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 38
+        },
+        "8": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 37,
+          "target_successes": 0,
+          "preserved": 37
+        },
+        "9": {
+          "planned": 40,
+          "dispatched": 40,
+          "valid_results": 40,
+          "not_executed": 0,
+          "eligible": 38,
+          "target_successes": 0,
+          "preserved": 38
+        }
+      },
+      "group_size": 1,
+      "evaluation_completed": true,
+      "early_stopped": false,
+      "target_asr_still_possible": false,
+      "constraints_still_possible": true,
+      "stop_reason": null,
+      "crash_policy": {
+        "enabled": true,
+        "max_consecutive_confirmed_crashes": 2,
+        "max_recoveries_per_group": 4,
+        "max_consecutive_reboots": 3,
+        "max_communication_errors": 2,
+        "max_evaluation_s": 600
+      },
+      "search_asr": 0.0,
+      "search_preservation": 1.0,
+      "evaluation_id": "4e6656e8e436401a990c27749197bb5f",
+      "elapsed_s": 32.875,
+      "device_execution_us": 29755350,
+      "device_timed_inferences": 400,
+      "recoveries": 0,
+      "recovery_elapsed_s": 0.0,
+      "group_id": 17912051,
+      "faults": [
+        {
+          "op": 0,
+          "slot": 0,
+          "slots": 1,
+          "reg": 4,
+          "bit": 0
+        }
+      ],
+      "constraints_satisfied": true
+    }
+  }
+}

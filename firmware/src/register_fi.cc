@@ -679,9 +679,19 @@ __attribute__((noinline)) static void register_fi_before_op_slow(
     for (uint8_t i = 0; i < ctx->group_fault_count; ++i) {
       const register_fault_t* f = ctx->group_faults[i];
       if (f->op_index == op_index) {
+        uint32_t delay = compute_delay_us(ctx, f);
+        // Match the single-fault fallback exactly. A missing profile must not
+        // silently move a later slot to the beginning of an operator.
+        if (delay == 0u) {
+          if (f->time_slot_index != 0u || ctx->min_timer_delay_us == 0u) {
+            ctx->last_injection_status = REGISTER_FI_TIMING_WINDOW_TOO_SHORT;
+            continue;
+          }
+          delay = ctx->min_timer_delay_us;
+        }
         uint8_t n = ctx->op_fault_count;
         ctx->op_faults[n] = f;
-        ctx->op_fault_delays[n] = compute_delay_us(ctx, f);
+        ctx->op_fault_delays[n] = delay;
         ctx->op_fault_count = n + 1;
         has_faults = true;
       }

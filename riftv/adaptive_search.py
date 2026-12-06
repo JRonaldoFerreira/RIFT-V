@@ -35,17 +35,28 @@ class RegisterFault:
             raise ValueError("Structural registers are excluded from directed discovery.")
 
 
-def canonical_group(faults: Iterable[RegisterFault]) -> tuple[RegisterFault, ...]:
+def canonical_group(faults: Iterable[RegisterFault], domain="intra_operator") -> tuple[RegisterFault, ...]:
     group = tuple(sorted(faults))
     if not 1 <= len(group) <= MAX_DYNAMIC_FAULTS or len(set(group)) != len(group):
         raise ValueError(f"A dynamic group needs 1..{MAX_DYNAMIC_FAULTS} distinct faults.")
-    if len({(f.op, f.slot, f.slots) for f in group}) != 1:
-        raise ValueError("Adaptive groups require the same operator and slot.")
+    if domain == "intra_operator":
+        if len({(f.op, f.slot, f.slots) for f in group}) != 1:
+            raise ValueError("Adaptive groups require the same operator and slot.")
+    elif domain == "inter_operator":
+        if len(group) > 2 or len({f.op for f in group}) != len(group):
+            raise ValueError("Experimental inter_operator groups require at most two distinct operators.")
+    else:
+        raise ValueError("Unknown combination domain.")
     return group
 
 
+def group_domain(faults):
+    return "inter_operator" if len({f.op for f in faults}) > 1 else "intra_operator"
+
+
 def signature(faults: Iterable[RegisterFault]) -> str:
-    return json.dumps([asdict(f) for f in canonical_group(faults)], sort_keys=True, separators=(",", ":"))
+    faults = tuple(faults)
+    return json.dumps([asdict(f) for f in canonical_group(faults, group_domain(faults))], sort_keys=True, separators=(",", ":"))
 
 
 def group_id(faults: Iterable[RegisterFault]) -> int:
@@ -69,10 +80,15 @@ def selection_key(score: dict, cfg: AdaptiveConfig) -> tuple:
 class GroupDomain:
     """Compatibility buckets permit exact counts and lazy enumeration/unranking."""
 
-    def __init__(self, pool, max_size):
+    def __init__(self, pool, max_size, combination_domain="intra_operator"):
         if type(max_size) is not int or not 1 <= max_size <= MAX_DYNAMIC_FAULTS:
             raise ValueError(f"max_group_size must be in 1..{MAX_DYNAMIC_FAULTS}.")
         self.pool = list(dict.fromkeys(pool))
+        self.combination_domain = combination_domain
+        if combination_domain not in ("intra_operator", "inter_operator"):
+            raise ValueError("Unknown combination domain.")
+        if combination_domain == "inter_operator" and max_size > 2:
+            raise ValueError("Interoperator domain is restricted to pairs.")
         buckets = defaultdict(list)
         for f in self.pool:
             canonical_group((f,))
@@ -82,6 +98,15 @@ class GroupDomain:
         self.blocks = [(k, bucket, math.comb(len(bucket), k))
                        for k in range(1, self.max_size + 1)
                        for bucket in self.buckets if len(bucket) >= k]
+        if combination_domain == "inter_operator":
+            ops = defaultdict(list)
+            for f in sorted(self.pool):
+                ops[f.op].append(f)
+            self.max_size = min(max_size, len(ops))
+            self.blocks = [(1, tuple(self.pool), len(self.pool))] if self.pool else []
+            if self.max_size == 2:
+                self.blocks += [(2, (tuple(left), tuple(right)), len(left)*len(right))
+                                for left, right in itertools.combinations(ops.values(), 2)]
         self.counts = {k: sum(n for size, _, n in self.blocks if size == k)
                        for k in range(1, self.max_size + 1)}
         self.total = sum(self.counts.values())
@@ -89,16 +114,24 @@ class GroupDomain:
     def groups(self, min_size=1):
         for k, bucket, _ in self.blocks:
             if k >= min_size:
-                yield from itertools.combinations(bucket, k)
+                if self.combination_domain == "inter_operator" and k == 2:
+                    yield from itertools.product(*bucket)
+                else:
+                    yield from itertools.combinations(bucket, k)
 
-    def at(self, rank, min_size=2):
+    def at(self, rank, min_size=2, max_size=None):
         """Lexicographic combination unranking without storing combinations."""
+        if type(rank) is not int or rank < 0:
+            raise IndexError("Group rank outside domain.")
         for k, bucket, count in self.blocks:
-            if k < min_size:
+            if k < min_size or (max_size is not None and k > max_size):
                 continue
             if rank >= count:
                 rank -= count
                 continue
+            if self.combination_domain == "inter_operator" and k == 2:
+                left, right = bucket
+                return left[rank // len(right)], right[rank % len(right)]
             chosen, start = [], 0
             for remaining in range(k, 0, -1):
                 for i in range(start, len(bucket) - remaining + 1):
@@ -111,11 +144,12 @@ class GroupDomain:
             return tuple(chosen)
         raise IndexError("Group rank outside domain.")
 
-    def random_groups(self, seed):
+    def random_groups(self, seed, min_size=2, max_size=None):
         # Lazy Fisher-Yates: uniform without replacement over ALL nonsingle groups.
         # Memory is O(evaluations), independent of the combinatorial domain.
         rng = random.Random(seed)
-        remaining = self.total - self.counts.get(1, 0)
+        remaining = sum(n for k, n in self.counts.items()
+                        if k >= min_size and (max_size is None or k <= max_size))
         swaps = {}
         while remaining:
             pos = rng.randrange(remaining)
@@ -124,7 +158,42 @@ class GroupDomain:
             replacement = swaps.pop(remaining, remaining)
             if pos != remaining:
                 swaps[pos] = replacement
-            yield self.at(rank)
+            yield self.at(rank, min_size, max_size)
+
+
+def stratified_order(items, seed):
+    """Seeded round-robin across operator/slot/register contexts, ignoring bits."""
+    rng = random.Random(seed)
+    buckets = defaultdict(list)
+    for key in sorted(items):
+        group = items[key][0]
+        context = tuple(sorted({(f.op, f.slot, f.slots, f.reg) for f in group}))
+        buckets[context].append(key)
+    contexts = sorted(buckets)
+    rng.shuffle(contexts)
+    for keys in buckets.values():
+        rng.shuffle(keys)
+    while contexts:
+        next_contexts = []
+        for context in contexts:
+            yield buckets[context].pop()
+            if buckets[context]:
+                next_contexts.append(context)
+        contexts = next_contexts
+
+
+def diverse_seed_rows(ranking, size, seed):
+    if not ranking:
+        return []
+    candidates = {str(i): ((RegisterFault(**r["fault"]),), None) for i, r in enumerate(ranking)}
+    selected = [ranking[0]]  # Keep the strongest individual as an independent baseline.
+    for key in stratified_order(candidates, seed):
+        if len(selected) >= size:
+            break
+        row = ranking[int(key)]
+        if row not in selected:
+            selected.append(row)
+    return selected
 
 
 def comparison_pool(cfg, pool):
@@ -160,7 +229,7 @@ class AdaptiveSearch:
         self._reported_best = {}
         self.original_pool = list(dict.fromkeys(pool))
         self.pool = comparison_pool(cfg, pool)
-        self.domain = GroupDomain(self.pool, cfg.max_group_size)
+        self.domain = GroupDomain(self.pool, cfg.max_group_size, cfg.combination_domain)
         self.out = Path(output_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         self.context = context
@@ -208,7 +277,7 @@ class AdaptiveSearch:
             self.progress({"event": event, **fields})
 
     def progress_plan(self):
-        names = ["beam", *(f"random:{seed}" for seed in self.cfg.random_seeds)]
+        names = [*self.cfg.search_methods, *(f"random:{seed}" for seed in self.cfg.random_seeds)]
         if self.cfg.exhaustive.enabled:
             names.append("exhaustive")
         return {name: self.budget(name) for name in names}
@@ -223,7 +292,8 @@ class AdaptiveSearch:
                          best=self.cache[best] if best else None)
 
     def _write_domain(self):
-        data = {"domain": self.cfg.exhaustive.domain, "selection": "SFI-ranked prefix before search",
+        data = {"domain": self.cfg.exhaustive.domain, "combination_domain": self.cfg.combination_domain,
+                "selection": "SFI-ranked prefix before search",
                 "original_pool_size": len(self.original_pool), "effective_pool_size": len(self.pool),
                 "pool": [asdict(f) for f in self.pool], "valid_groups": self.domain.total,
                 "groups_by_cardinality": self.domain.counts,
@@ -266,12 +336,13 @@ class AdaptiveSearch:
             "physical_group_attempts": sum(not r["cached"] for r in attempts),
             "request_attempts": len(attempts),
             "cache_reuses": len(keys) - physical,
+            "physical_inferences_dispatched": sum(e.get("physical_inferences_dispatched", 0) for e in completed),
             "budget": self.budget(method),
             "summary": self.summaries.get(method, {}),
         }
 
     def _one(self, group, method, predecessor=None):
-        group = canonical_group(group)
+        group = canonical_group(group, self.cfg.combination_domain)
         if len(group) > self.cfg.max_group_size or any(f not in self.pool for f in group):
             raise ValueError("Group outside the configured search domain.")
         key = signature(group)
@@ -291,6 +362,7 @@ class AdaptiveSearch:
             if not cached:
                 score = self.evaluate(group)
                 self.cache[key] = {**score, "group_size": len(group), "group_id": group_id(group),
+                                   "combination_domain": self.cfg.combination_domain,
                                    "faults": [asdict(f) for f in group]}
                 self.cache[key]["constraints_satisfied"] = selection_key(self.cache[key], self.cfg)[0] > 0
             order.append(key)
@@ -298,6 +370,7 @@ class AdaptiveSearch:
                                 "cardinality": len(group), "predecessor": predecessor,
                                 "logical_evaluations": len(order), "cached": cached,
                                 "physical_evaluations": int(not cached),
+                                "physical_inferences_dispatched": 0 if cached else self.cache[key].get("dispatched", 0),
                                 "physical_elapsed_s": 0. if cached else time.monotonic() - start,
                                 "score": self.cache[key]})
             self._save()
@@ -344,19 +417,30 @@ class AdaptiveSearch:
         for k in range(1, self.cfg.max_group_size + 1):
             valid = self.domain.counts.get(k, 0)
             evaluated = sum(e["cardinality"] == k for e in events)
-            candidates = next((e for e in self.events if e["event"] == "level_candidates"
-                               and e["method"] == method and e["cardinality"] == k), None)
-            generated = candidates["generated"] if candidates else (valid if method != "beam" or k == 1 else 0)
+            candidate_events = [e for e in self.events if e["event"] == "level_candidates"
+                                and e["method"] == method and e["cardinality"] == k]
+            candidates = candidate_events[0] if candidate_events else None
+            generated = (sum(e["generated"] for e in candidate_events) if candidate_events
+                         else (evaluated if k == 1 or method not in ("beam", "diverse") else 0))
+            if method == "diverse":
+                generated_keys = {key for e in candidate_events for key in e.get("signatures", [])}
+                generated_keys.update(e["signature"] for e in events if e["cardinality"] == k)
+                generated = len(generated_keys)
             quota = candidates["quota"] if candidates else None
             levels[k] = {"valid_groups": valid, "evaluated": evaluated,
+                         "valid_not_evaluated": valid - evaluated,
                          "incompatible_groups": math.comb(len(self.pool), k) - valid if k <= len(self.pool) else 0,
-                         "not_generated_by_beam": valid - generated if method == "beam" else 0,
+                         "not_generated_by_beam": valid - generated if method in ("beam", "diverse") else 0,
                          "generated_not_evaluated": generated - evaluated,
                          "planned_quota": quota,
                          "candidate_shortfall_below_quota": max(0, quota - generated) if quota is not None else None}
         self.summaries[method] = {
             "stop_reason": reason, "best_signature": best, "logical_evaluations": len(keys),
             "physical_evaluations": sum(e["physical_evaluations"] for e in events),
+            "physical_inferences_dispatched": sum(e.get("physical_inferences_dispatched", 0) for e in events),
+            "cache_results": sum(e["cached"] for e in events),
+            "candidates_generated": sum(v["evaluated"] + v["generated_not_evaluated"] for v in levels.values()),
+            "candidates_discarded": sum(v["generated_not_evaluated"] for v in levels.values()),
             "physical_elapsed_s": sum(e["physical_elapsed_s"] for e in events),
             "budget": self.budget(method), "domain_size": self.domain.total,
             "domain_complete": len(keys) == self.domain.total,
@@ -365,6 +449,9 @@ class AdaptiveSearch:
             "incomplete_evaluations": sum(not self.cache[k].get("evaluation_completed", True) for k in keys),
             "budget_after_individuals": max(0, self.budget(method) - len(self.pool)),
             "unused_budget": max(0, self.budget(method) - len(keys)),
+            "candidate_selection_policy": ("seeded_context_round_robin_with_domain_exploration" if method == "diverse"
+                                           else "historical_lexicographic" if method == "beam" else method),
+            "budget_policy": "forward_quota_then_seeded_domain_fill" if method == "diverse" else "historical",
             "levels": levels,
             "unevaluated_reason": reason,
             "diagnostic_semantics": "incompatible groups are outside the effective domain; not_generated_by_beam is pruning; "
@@ -376,11 +463,13 @@ class AdaptiveSearch:
         return self.cache[best]
 
     def run(self, method="beam", seed=None):
-        if method not in ("beam", "random", "exhaustive"):
+        if method not in ("beam", "diverse", "random", "exhaustive"):
             raise ValueError(f"Unknown adaptive search method: {method}")
         method_id = method if seed is None else f"{method}:{seed}"
         if method == "exhaustive" and seed is not None:
             raise ValueError("Exhaustive reference does not take a seed.")
+        if method in ("beam", "diverse") and seed is not None:
+            raise ValueError("Beam methods use adaptive.seed; do not pass a separate seed.")
         self._progress_start(method_id)
         if method_id in self.summaries:
             self._save()
@@ -392,9 +481,7 @@ class AdaptiveSearch:
         budget = self.budget(method_id)
         if method == "exhaustive":
             # A truncated reference remains explicitly incomplete; it is never an optimum.
-            for group in self.domain.groups():
-                if len(self.methods.get(method_id, [])) >= budget:
-                    break
+            for group in itertools.islice(self.domain.groups(), budget):
                 self._one(group, method_id)
             return self._finish(method_id, "domain_exhausted" if
                                 len(self.methods[method_id]) == self.domain.total else "budget_exhausted")
@@ -402,12 +489,15 @@ class AdaptiveSearch:
         for fault in self.pool:
             self._one((fault,), method_id)
         singles = [signature((f,)) for f in self.pool]
+        if method == "diverse":
+            return self._run_diverse(method_id, singles, budget)
         if method == "beam":
             beam = self._select(method_id, 1, singles)
         if self._target(singles):
             return self._finish(method_id, "target_asr")
         if method == "random":
-            for group in self.domain.random_groups(self.cfg.seed if seed is None else seed):
+            proposals = self.domain.random_groups(self.cfg.seed if seed is None else seed)
+            for group in itertools.islice(proposals, max(0, budget - len(self.pool))):
                 key = signature(group)
                 if key not in self.methods[method_id] and len(self.methods[method_id]) >= budget:
                     break
@@ -421,10 +511,12 @@ class AdaptiveSearch:
                 for parent in beam:
                     members = tuple(RegisterFault(**f) for f in self.cache[parent]["faults"])
                     for f in self.pool:
-                        if f in members or (f.op, f.slot, f.slots) != (
-                                members[0].op, members[0].slot, members[0].slots):
+                        if f in members:
                             continue
-                        group = canonical_group((*members, f))
+                        try:
+                            group = canonical_group((*members, f), self.cfg.combination_domain)
+                        except ValueError:
+                            continue
                         expansions.setdefault(signature(group), (group, parent))
                 if not expansions:
                     return self._finish(method_id, "beam_exhausted")
@@ -433,6 +525,8 @@ class AdaptiveSearch:
                 depth = min(self.cfg.max_group_size, max(
                     sum((f.op, f.slot, f.slots) == (g[0].op, g[0].slot, g[0].slots) for f in self.pool)
                     for g, _ in expansions.values()))
+                if self.cfg.combination_domain == "inter_operator":
+                    depth = self.domain.max_size
                 levels_left = depth - k + 1
                 quota = max(1, (budget - lower_used) // levels_left)
                 if not any(e["event"] == "level_candidates" and e["method"] == method_id
@@ -454,3 +548,82 @@ class AdaptiveSearch:
         reason = ("domain_exhausted" if used == self.domain.total else
                   "budget_exhausted" if used == budget else "max_group_size")
         return self._finish(method_id, reason)
+
+    def _diverse_select(self, method, k, keys):
+        ranked = self._best(keys)
+        elite_count = max(1, self.cfg.diverse_beam_width // 2)
+        selected = ranked[:elite_count]
+        items = {key: (tuple(RegisterFault(**f) for f in self.cache[key]["faults"]), None)
+                 for key in keys if key not in selected}
+        for key in stratified_order(items, self.cfg.seed + 7919*k):
+            if len(selected) >= self.cfg.diverse_beam_width:
+                break
+            selected.append(key)
+        self.levels.setdefault(method, {})[str(k)] = selected
+        self.beam = selected
+        self._save()
+        return selected
+
+    def _run_diverse(self, method, singles, budget):
+        """Modest beam + independent domain proposals; bounded O(budget + beam*pool).
+
+        A weak singleton can enter a pair through domain exploration. Unspent
+        quotas move forward; after the last level fill from the same valid domain.
+        Every proposal order is reconstructed on resume from the frozen seed.
+        """
+        if self._target(singles):
+            return self._finish(method, "target_asr")
+        beam = self._diverse_select(method, 1, singles)
+        for k in range(2, self.domain.max_size + 1):
+            lower_used = sum(self.cache[key]["group_size"] < k for key in self.methods[method])
+            quota = max(1, (budget - lower_used) // (self.domain.max_size - k + 1))
+            previous = next((e for e in self.events if e["event"] == "level_candidates"
+                             and e["method"] == method and e["cardinality"] == k), None)
+            if previous is not None:
+                quota = previous["quota"]
+            proposals = {}
+            for parent in beam:
+                members = tuple(RegisterFault(**f) for f in self.cache[parent]["faults"])
+                for f in self.pool:
+                    if f in members:
+                        continue
+                    try:
+                        group = canonical_group((*members, f), self.cfg.combination_domain)
+                    except ValueError:
+                        continue
+                    proposals.setdefault(signature(group), (group, parent))
+            # Independent proposals break the monotonic-singleton assumption.
+            samples = itertools.islice(self.domain.random_groups(self.cfg.seed + 104729*k, k, k), 2*quota)
+            for group in samples:
+                proposals.setdefault(signature(group), (group, None))
+            if previous is None:
+                self.events.append({"event": "level_candidates", "method": method, "cardinality": k,
+                    "generated": len(proposals), "signatures": sorted(proposals),
+                    "quota": quota, "policy": "seeded_context_round_robin",
+                    "discarded_by_quota": max(0, len(proposals) - quota),
+                    "quota_shortfall": max(0, quota - len(proposals))})
+            keys = []
+            for key in itertools.islice(stratified_order(proposals, self.cfg.seed + 15485863*k), quota):
+                group, parent = proposals[key]
+                self._one(group, method, parent)
+                keys.append(key)
+                if self._target([key]):
+                    return self._finish(method, "target_asr")
+            if keys:
+                beam = self._diverse_select(method, k, keys)
+            if len(self.methods[method]) >= budget:
+                return self._finish(method, "budget_exhausted")
+        # Fill capacity left by small/pruned levels; only unseen valid groups.
+        for group in self.domain.random_groups(self.cfg.seed + 32452843):
+            if len(self.methods[method]) >= budget:
+                break
+            key = signature(group)
+            if key in self.methods[method]:
+                continue
+            self.events.append({"event": "budget_reallocated", "method": method,
+                                "cardinality": len(group), "remaining_before": budget - len(self.methods[method])})
+            self._one(group, method)
+            if self._target([key]):
+                return self._finish(method, "target_asr")
+        reason = "domain_exhausted" if len(self.methods[method]) == self.domain.total else "budget_exhausted"
+        return self._finish(method, reason)

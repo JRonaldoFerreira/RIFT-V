@@ -1,0 +1,48 @@
+{
+  "scope": "deterministic serialization size calculation; no device timing measurement",
+  "quantization": {
+    "output_scale": 0.00390625,
+    "output_zero_point": -128
+  },
+  "cases": [
+    {
+      "value": 0,
+      "capture_us_format_bound": 0,
+      "additional_bytes": 109,
+      "uart_8n1_us_460800_estimate": 2365.4513888888887
+    },
+    {
+      "value": 0,
+      "capture_us_format_bound": 4294967295,
+      "additional_bytes": 118,
+      "uart_8n1_us_460800_estimate": 2560.7638888888887
+    },
+    {
+      "value": -128,
+      "capture_us_format_bound": 0,
+      "additional_bytes": 139,
+      "uart_8n1_us_460800_estimate": 3016.4930555555557
+    },
+    {
+      "value": -128,
+      "capture_us_format_bound": 4294967295,
+      "additional_bytes": 148,
+      "uart_8n1_us_460800_estimate": 3211.805555555555
+    },
+    {
+      "value": 127,
+      "capture_us_format_bound": 0,
+      "additional_bytes": 129,
+      "uart_8n1_us_460800_estimate": 2799.4791666666665
+    },
+    {
+      "value": 127,
+      "capture_us_format_bound": 4294967295,
+      "additional_bytes": 138,
+      "uart_8n1_us_460800_estimate": 2994.791666666667
+    }
+  ],
+  "snapshot_symbol_bytes": 24,
+  "invoke_timing_symbol_bytes": 8,
+  "hil_executed": false
+}

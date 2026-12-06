@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from riftv.adaptive_search import selection_key
+from riftv.adaptive_search import selection_key, GroupDomain, RegisterFault
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images, EXPERIMENT_PROTOCOL
 from riftv.adaptive_storage import atomic_write_json
 from riftv.targeted_metrics import targeted_metrics, truth
@@ -89,12 +89,19 @@ def profiles_from_observations(grouped, golden, labels, search_ids, settings, ad
             best = valid[0] if valid else None
             buckets = Counter((r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) for r in valid)
             combinable = sum(n for n in buckets.values() if n >= 2)
+            domain = GroupDomain([RegisterFault(**r["fault"]) for r in valid],
+                                 min(2, adaptive.max_group_size), adaptive.combination_domain)
+            compatible_pairs = domain.counts.get(2, 0)
+            if adaptive.combination_domain == "inter_operator":
+                combinable = len(valid) if compatible_pairs else 0
+            elif not compatible_pairs:
+                combinable = 0
             supported = audit_ready and bool(best) and eligible[source] >= settings.min_source_images
             category = difficulty(best["asr_integral"] if best else None, supported, settings)
             recommend = category in ("intermediate", "intermediate_high", "difficult") and combinable >= 2
             reason = ("Supported transition with compatible seeds; prioritize intermediate ASR" if recommend
                       else "Insufficient audited support or incomplete evidence" if category == "indeterminate"
-                      else "No compatible pair in the viable operator/slot population" if combinable < 2
+                      else "No compatible pair in the chosen combination domain" if combinable < 2
                       else "Single-fault ASR already high; limited headroom")
             values = [r["asr_integral"] for r in candidates]
             profiles.append({"source": source, "target": target, "difficulty": category,
@@ -111,7 +118,8 @@ def profiles_from_observations(grouped, golden, labels, search_ids, settings, ad
                 "control_denominator": best["control_attempts"] if best else None,
                 "golden_correct_source": eligible[source], "viable_candidates": len(valid),
                 "combinable_candidates": combinable,
-                "compatible_pairs": sum(n * (n - 1) // 2 for n in buckets.values()),
+                "compatible_pairs": compatible_pairs,
+                "combination_domain": adaptive.combination_domain,
                 "candidates_by_operator_slot": {f"{op}:{slot}:{slots}": n for (op, slot, slots), n in sorted(buckets.items())},
                 "individual_count": len(candidates), "nonzero_count": sum(v > 0 for v in values),
                 "intermediate_count": sum(settings.difficult_below <= v <= settings.intermediate_high_above for v in values),

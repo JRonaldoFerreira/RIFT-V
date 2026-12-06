@@ -325,6 +325,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             break
         if stratum not in represented:
             selected.append(row)
+            represented.add(stratum)
     if cfg.balanced_dataset.enabled and a.candidate_pool_size >= 2:
         # Reserve exploration for compatible pairs, including weak individual
         # seeds. A collection of isolated operator/slot seeds cannot form groups.
@@ -352,7 +353,6 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
         compatible = next((rows for rows in buckets.values() if len(rows) >= 2), None)
         if compatible and max(pairs.values(), default=0) < 2:
             selected = selected[:max(0, a.candidate_pool_size - 2)] + [compatible[0], compatible[-1]]
-            represented.add(stratum)
     for row in ranking[len(exploit):]:
         if len(selected) >= a.candidate_pool_size:
             break
@@ -360,6 +360,9 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             selected.append(row)
     if not ranking:
         blockers.append("No eligible source-class individual with proven injection and audited golden")
+    if a.pool_policy == "stratified":
+        from riftv.adaptive_search import diverse_seed_rows
+        selected = diverse_seed_rows(ranking, a.candidate_pool_size, a.seed)
     report = {"source_csv": str(path), "source_csv_sha256": csv_hash,
               "source_manifest": manifest, "source_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None,
               "golden_policy": "golden prediction equals NPZ label; search IDs only; full measured injection",
@@ -371,7 +374,8 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                   "included": cfg.campaign.register.registers,
                   "excluded": DISCOVERY_REGISTER_EXCLUSIONS,
                   "experiment_scope": "directed discovery; general reliability campaigns may use all registers"},
-              "selection": {"policy": a.selection_policy, "min_source_attempts": a.min_source_attempts,
+              "selection": {"policy": a.selection_policy, "pool_policy": a.pool_policy,
+                            "min_source_attempts": a.min_source_attempts,
                             "min_control_attempts": a.min_control_attempts,
                             "exploration_fraction": a.exploration_fraction,
                             "exploitation_seeds": len(exploit),

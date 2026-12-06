@@ -73,16 +73,34 @@ DynamicRequest parse_dynamic_request(const char* line, uint32_t allowed_op_mask)
   }
   if (!get_int(root, "seq", &r.seq) || r.seq < 1) { cJSON_Delete(root); return r; }
   if (!strcmp(name, "capabilities")) r.command = DynamicCommand::Capabilities;
+  else if (!strcmp(name, "set_diagnostics")) {
+    const cJSON* enabled = cJSON_GetObjectItemCaseSensitive(root, "output_vector");
+    if (cJSON_IsBool(enabled)) {
+      r.output_vector = cJSON_IsTrue(enabled);
+      r.command = DynamicCommand::Diagnostics;
+    }
+  }
   else if (!strcmp(name, "clear_group")) r.command = DynamicCommand::Clear;
   else if (!strcmp(name, "set_group") || !strcmp(name, "run_dynamic")) {
     if (!get_int(root, "group_id", &r.group_id)) { cJSON_Delete(root); return r; }
     if (!strcmp(name, "run_dynamic")) {
-      if (get_int(root, "img", &r.image_id)) r.command = DynamicCommand::Run;
+      const cJSON* path = cJSON_GetObjectItemCaseSensitive(root, "injection_path");
+      bool valid_path = !path || (cJSON_IsString(path) &&
+          (!strcmp(path->valuestring, "static_single") || !strcmp(path->valuestring, "dynamic")));
+      r.static_single = path && cJSON_IsString(path) && !strcmp(path->valuestring, "static_single");
+      if (valid_path && get_int(root, "img", &r.image_id)) r.command = DynamicCommand::Run;
     } else {
       const cJSON* faults = cJSON_GetObjectItemCaseSensitive(root, "faults");
       int count = cJSON_IsArray(faults) ? cJSON_GetArraySize(faults) : 0;
+      const cJSON* domain = cJSON_GetObjectItemCaseSensitive(root, "domain");
+      const bool inter = cJSON_IsString(domain) && !strcmp(domain->valuestring, "inter_operator");
+      const bool valid_domain = !domain || (cJSON_IsString(domain) &&
+          (inter || !strcmp(domain->valuestring, "intra_operator")));
+#if defined(FI_CAMPAIGN_REGISTER) && !defined(FI_FAULT_TRANSIENT)
+      if (inter) { cJSON_Delete(root); return r; }
+#endif
       r.error = "invalid_group";
-      if (count >= 1 && count <= kDynamicMaxFaults) {
+      if (valid_domain && count >= 1 && count <= kDynamicMaxFaults && (!inter || count <= 2)) {
         bool valid = true;
         for (int i = 0; i < count && valid; ++i) {
           const cJSON* f = cJSON_GetArrayItem(faults, i);
@@ -95,9 +113,11 @@ DynamicRequest parse_dynamic_request(const char* line, uint32_t allowed_op_mask)
               out.reg >= 3 && out.reg <= 30 && out.bit <= 31;
           if (i) {
             const DynamicFault& first = r.faults[0];
-            valid = valid && out.op == first.op && out.slot == first.slot && out.slots == first.slots;
+            valid = valid && (inter ? out.op != first.op :
+                out.op == first.op && out.slot == first.slot && out.slots == first.slots);
             for (int j = 0; j < i; ++j)
-              valid = valid && !(out.reg == r.faults[j].reg && out.bit == r.faults[j].bit);
+              valid = valid && !(out.op == r.faults[j].op && out.slot == r.faults[j].slot &&
+                  out.slots == r.faults[j].slots && out.reg == r.faults[j].reg && out.bit == r.faults[j].bit);
           }
         }
         if (valid) { r.count = static_cast<uint8_t>(count); r.command = DynamicCommand::SetGroup; }

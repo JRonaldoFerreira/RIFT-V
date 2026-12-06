@@ -10,6 +10,7 @@ from typing import Callable
 from riftv.adaptive_search import canonical_group, group_id
 from riftv.config import SerialConfig, MAX_DYNAMIC_FAULTS
 from riftv.golden_cache import GoldenSnapshot
+from riftv.output_metrics import validate_output, output_delta
 
 PROTOCOL_VERSION = 1
 MAX_LINE_BYTES = 4096
@@ -56,6 +57,9 @@ class DynamicClient:
         self.required_max_faults = 1
         self.golden_image_range = None  # [start, stop); retained across recovery
         self.golden_snapshot = None
+        self.operator_profiles = {}
+        self.output_vector_enabled = False
+        self.combination_domain = "intra_operator"
 
     def _notify(self, event, **fields):
         if event.startswith(("recovery_", "golden_")) and event != "golden_image_completed":
@@ -112,6 +116,8 @@ class DynamicClient:
             if not isinstance(event, dict):
                 continue
             self.log({"direction": "rx", **event})
+            if "output_int8" in event:
+                event["output_wire_bytes"] = len(raw) + 1
             if event.get("event") == "boot" and event.get("boot_id") is not None:
                 boot = event["boot_id"]
                 old = self.boot_id
@@ -161,7 +167,18 @@ class DynamicClient:
         self.capabilities = event
         self._notify("hardware_status", detail="Connected successfully; handshake identity verified")
         self.active_group = None
+        if self.output_vector_enabled:
+            self.configure_diagnostics(True)
         return event
+
+    def configure_diagnostics(self, output_vector=False):
+        if type(output_vector) is not bool or self.capabilities.get("output_vector") != 1:
+            raise ProtocolError("Optional output diagnostics require compatible firmware.")
+        seq = self._send("set_diagnostics", output_vector=output_vector)
+        ack = self._wait("diagnostics_ack", seq)
+        if ack.get("output_vector") is not output_vector:
+            raise ProtocolError("Output diagnostics were not acknowledged.")
+        self.output_vector_enabled = output_vector
 
     def run_golden(self):
         # Retry only at an observed golden_done boundary. Never combine
@@ -211,6 +228,10 @@ class DynamicClient:
             if event.get("event") == "result" and event.get("phase") == "golden":
                 if event.get("status") != "ok":
                     raise ProtocolError("Golden inference failed.")
+                try:
+                    validate_output(event, required=self.output_vector_enabled)
+                except ValueError as exc:
+                    raise ProtocolError(str(exc)) from exc
                 image = event.get("image_id")
                 if type(image) is not int or image not in expected_ids:
                     raise ProtocolError("Invalid golden image ID.")
@@ -237,6 +258,7 @@ class DynamicClient:
             raise ProtocolError("Golden prediction/label changed after recovery; stop this experiment.")
         self.golden_reference = {**(self.golden_reference or {}), **reference}
         self.golden = result
+        self.operator_profiles = profiles
         if self.capabilities.get("golden_restore") == 1:
             try:
                 self.golden_snapshot = GoldenSnapshot(result, profiles, self.firmware_hash, start, stop)
@@ -246,12 +268,15 @@ class DynamicClient:
         return result
 
     def set_group(self, faults):
-        group = canonical_group(faults)
+        group = canonical_group(faults, self.combination_domain)
+        if self.combination_domain == "inter_operator" and not self.capabilities.get("inter_operator_pairs"):
+            raise ProtocolError("Firmware has no experimental interoperator pair support.")
         if len(group) > self.capabilities.get("max_faults", 0):
             raise ProtocolError("Group exceeds the negotiated firmware capacity.")
         self.active_group = None
         gid = group_id(group)
-        seq = self._send("set_group", group_id=gid, faults=[asdict(f) for f in group])
+        domain = {} if self.combination_domain == "intra_operator" else {"domain": self.combination_domain}
+        seq = self._send("set_group", group_id=gid, faults=[asdict(f) for f in group], **domain)
         ack = self._wait("group_ack", seq, group_id=gid)
         if ack.get("accepted") is not True:
             raise ProtocolError("Dynamic group rejected.")
@@ -307,8 +332,13 @@ class DynamicClient:
             self.run_golden()
         return method
 
-    def run_image(self, faults, image: int):
-        group = canonical_group(faults)
+    def run_image(self, faults, image: int, injection_path="dynamic"):
+        if injection_path not in ("dynamic", "static_single"):
+            raise ProtocolError("Unknown injection path.")
+        if injection_path == "static_single" and (
+                self.capabilities.get("injection_equivalence") != 1 or len(faults) != 1):
+            raise ProtocolError("Single-path diagnostic requires a singleton and compatible firmware.")
+        group = canonical_group(faults, self.combination_domain)
         gid = group_id(group)
         golden = dict(self.golden.get(image, {}))
         if not golden:
@@ -321,9 +351,12 @@ class DynamicClient:
         try:
             if self.active_group != (gid, group):
                 self.set_group(group)
-            seq = self._send("run_dynamic", group_id=gid, img=image)
+            fields = {} if injection_path == "dynamic" else {"injection_path": injection_path}
+            seq = self._send("run_dynamic", group_id=gid, img=image, **fields)
             result = self._wait("result", seq, group_id=gid, image_id=image)
             ack = self._wait("job_ack", seq, group_id=gid, image_id=image)
+            if injection_path != "dynamic" and result.get("injection_path") != injection_path:
+                raise ProtocolError("Firmware did not confirm the diagnostic injection path.")
             mask = result.get("applied_mask")
             if type(mask) is not int or not 0 <= mask < (1 << len(group)):
                 raise ProtocolError("Invalid per-member application evidence.")
@@ -336,6 +369,14 @@ class DynamicClient:
                 raise ProtocolError("Unknown dynamic inference status.")
             if result["status"] == "ok" and (type(result.get("pred_class")) is not int or result["pred_class"] < 0):
                 raise ProtocolError("Invalid dynamic prediction.")
+            try:
+                validate_output(result, required=self.output_vector_enabled and result["status"] == "ok")
+                result.update(output_delta(golden, result))
+                if "output_int8" in golden and "output_int8" in result:
+                    for key in ("output_int8", "output_scale", "output_zero_point"):
+                        result["golden_" + key] = golden[key]
+            except ValueError as exc:
+                raise ProtocolError(str(exc)) from exc
             return {**result, "dispatched": True, "result_seen": True, "job_ack_seen": bool(ack),
                     "boot_seen": False, "confirmed_crash": False,
                     "inferred": False, "recovery_method": "none", "elapsed_ms": (time.monotonic() - start) * 1000,

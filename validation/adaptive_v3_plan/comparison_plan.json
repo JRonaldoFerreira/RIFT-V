@@ -1,0 +1,24 @@
+{
+  "combination_domain": "intra_operator",
+  "pool_policy": "legacy",
+  "pool_size": 25,
+  "groups_by_cardinality": {
+    "1": 25,
+    "2": 140,
+    "3": 680,
+    "4": 2380
+  },
+  "domain_groups": 3225,
+  "logical_groups_upper_bound_by_method": {
+    "beam": 90,
+    "diverse": 90,
+    "random:1337": 90
+  },
+  "logical_group_image_evaluations_upper_bound": 108000,
+  "unique_physical_groups_upper_bound": 220,
+  "physical_faulted_inferences_upper_bound_without_retries": 88000,
+  "golden_inferences_per_pass": 400,
+  "development_images": 400,
+  "cost_limits": "Actual unique groups depend on overlap; censoring can reduce dispatched images, interruptions/recovery add attempts and golden/warmup work. Exhaustive is an optimum only if complete. Validation and diagnostics are additional.",
+  "hil_executed": false
+}

@@ -397,6 +397,8 @@ def build_csv(
     for col in columns:
         if col not in df.columns:
             df[col] = pd.NA
+    optional = ["output_int8", "output_scale", "output_zero_point", "output_capture_us"]
+    columns = columns + [c for c in optional if c in df.columns and c not in columns]
     df[columns].to_csv(csv_path, index=False)
 
     results = df[df["event"] == "result"]

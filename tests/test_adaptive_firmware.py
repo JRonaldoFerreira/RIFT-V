@@ -23,7 +23,15 @@ def test_native_firmware_parser(tmp_path, capacity):
 #include <cassert>
 #include <string>
 int main() {
-  auto parse = [](const std::string& s) { return parse_dynamic_request(s.c_str(), 1u << 3); };
+  auto parse = [](const std::string& s) { return parse_dynamic_request(s.c_str(), (1u << 3) | (1u << 6)); };
+  assert(parse(R"({"cmd":"set_diagnostics","seq":1,"output_vector":true})").command == DynamicCommand::Diagnostics);
+  assert(parse(R"({"cmd":"set_diagnostics","seq":1,"output_vector":1})").command == DynamicCommand::Invalid);
+  assert(parse(R"({"cmd":"run_dynamic","seq":1,"group_id":2,"img":0,"injection_path":"bad"})").command == DynamicCommand::Invalid);
+  assert(parse(R"({"cmd":"run_dynamic","seq":1,"group_id":2,"img":0,"injection_path":"static_single"})").static_single);
+  auto inter = parse(R"({"cmd":"set_group","seq":1,"group_id":2,"domain":"inter_operator","faults":[{"op":3,"slot":0,"slots":1,"reg":16,"bit":6},{"op":6,"slot":1,"slots":2,"reg":16,"bit":6}]})");
+  assert((inter.command == DynamicCommand::SetGroup) == (kDynamicMaxFaults >= 2));
+  assert(parse(R"({"cmd":"set_group","seq":1,"group_id":2,"faults":[{"op":3,"slot":0,"slots":1,"reg":16,"bit":6},{"op":6,"slot":0,"slots":1,"reg":16,"bit":6}]})").command == DynamicCommand::Invalid);
+  assert(parse(R"({"cmd":"set_group","seq":1,"group_id":2,"domain":"inter_operator","faults":[{"op":3,"slot":0,"slots":1,"reg":16,"bit":6},{"op":3,"slot":0,"slots":1,"reg":16,"bit":7}]})").command == DynamicCommand::Invalid);
   auto golden = parse(R"({"cmd":"run_golden","seq":1,"image_start":400,"image_count":200})");
   assert(golden.command == DynamicCommand::Legacy && golden.golden_start == 400 && golden.golden_count == 200);
   assert(parse(R"({"cmd":"run_golden"})").golden_count == -1);

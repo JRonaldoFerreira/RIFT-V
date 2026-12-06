@@ -17,6 +17,7 @@ from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images, EXPERIMENT_PROTOCOL
 from riftv.targeted_metrics import targeted_metrics, truth
 from riftv.adaptive_storage import atomic_write_json, storage_compatible_context
+from riftv.output_metrics import summarize_outputs
 
 
 def _write(path: Path, obj):
@@ -118,7 +119,10 @@ class AdaptiveCampaign:
             self.client.log = self._log
         self.client.progress = self.progress.callback
         self.client.required_max_faults = self.cfg.adaptive.max_group_size
+        self.client.combination_domain = self.cfg.adaptive.combination_domain
         self.client.handshake()
+        if self.cfg.adaptive.output_vector:
+            self.client.configure_diagnostics(True)
         self.client.clear_group()
         labels = labels_from_subset(self.cfg.subset_npz_path)
         self.discovery_count = len(labels)
@@ -165,7 +169,7 @@ class AdaptiveCampaign:
                             "adaptive_sfi.py", "targeted_metrics.py", "config.py",
                             "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py",
                               "balanced_dataset.py", "transition_discovery.py", "combinatorial_metrics.py",
-                              "golden_cache.py")},
+                              "golden_cache.py", "output_metrics.py", "adaptive_comparison.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
         manifest_path = self.out / "manifest.json"
         previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
@@ -185,6 +189,8 @@ class AdaptiveCampaign:
                 "patch": "adaptive-observability-v1", "context_preserved": True,
                 "runtime_host_code_sha256": runtime_host}
         _write(self.out / "golden.json", list(golden.values()))
+        if self.cfg.adaptive.output_vector:
+            pd.DataFrame(golden.values()).to_csv(self.out / "golden_outputs.csv", index=False)
         if self.cfg._config_path:
             manifest["yaml_sha256"] = sha256(self.cfg._config_path)
             (self.out / "config.yaml").write_bytes(self.cfg._config_path.read_bytes())
@@ -197,9 +203,10 @@ class AdaptiveCampaign:
     def _progress_header(self, phase, pool=None):
         fields = {}
         if pool is not None:
-            domain = GroupDomain(comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size)
+            domain = GroupDomain(comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size,
+                                 self.cfg.adaptive.combination_domain)
             plan = {"pilot": 2} if phase == "pilot" else {
-                "beam": self.cfg.adaptive.max_group_evaluations,
+                **{method: self.cfg.adaptive.max_group_evaluations for method in self.cfg.adaptive.search_methods},
                 **{f"random:{seed}": self.cfg.adaptive.max_group_evaluations
                    for seed in self.cfg.adaptive.random_seeds}}
             if phase != "pilot" and self.cfg.adaptive.exhaustive.enabled:
@@ -327,7 +334,7 @@ class AdaptiveCampaign:
         metrics = targeted_metrics(rows, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class, len(group))
         complete = stop_reason is None
         prefix = {"search": "search", "validation": "validation"}[phase]
-        return {**metrics, "group_size": len(group), "evaluation_completed": complete, "early_stopped": not complete,
+        return {**metrics, **summarize_outputs(rows), "group_size": len(group), "evaluation_completed": complete, "early_stopped": not complete,
                 "target_asr_still_possible": (metrics["asr_upper_bound"] is not None
                                                and metrics["asr_upper_bound"] >= self.cfg.adaptive.target_asr),
                 "constraints_still_possible": (
@@ -348,6 +355,8 @@ class AdaptiveCampaign:
     def _exports(self, search):
         self._notify("phase_started", phase="Exporting search scores and observations")
         scores, curve = [], []
+        from riftv.adaptive_comparison import cardinality_report
+        pd.DataFrame(cardinality_report(search)).to_csv(self.out / "cardinality_comparison.csv", index=False)
         reference = search.summaries.get("exhaustive", {})
         optimum = (search.cache[reference["best_signature"]]
                    if reference.get("exhaustive_complete") else None)
@@ -429,6 +438,9 @@ class AdaptiveCampaign:
         rows = [json.loads(line) for line in observations.read_text(encoding="utf-8").splitlines()
                 ] if observations.exists() else []
         pd.DataFrame(rows).to_csv(self.out / "observations.csv", index=False)
+        from riftv.output_metrics import output_overhead
+        golden_rows = list(self.client.golden.values()) if self.client is not None else []
+        _write(self.out / "output_overhead.json", output_overhead(rows + golden_rows, self.cfg.serial.baud))
 
     @_observed
     def search(self, pilot=False):
@@ -458,7 +470,8 @@ class AdaptiveCampaign:
             pool = pool[:self.cfg.adaptive.candidate_pool_size]
         if not pilot:
             validate_search_budget(self.cfg.adaptive, GroupDomain(
-                comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size))
+                comparison_pool(self.cfg.adaptive, pool), self.cfg.adaptive.max_group_size,
+                self.cfg.adaptive.combination_domain))
         self._progress_header("pilot" if pilot else "search", pool)
         self._notify("phase_started", phase="Preparing discovery images")
         self._connect()
@@ -468,7 +481,7 @@ class AdaptiveCampaign:
             groups = [(pool[0],)]
             for f in (pool[1:] if self.cfg.adaptive.max_group_size >= 2 else []):
                 try:
-                    groups.append(canonical_group((pool[0], f)))
+                    groups.append(canonical_group((pool[0], f), self.cfg.adaptive.combination_domain))
                     break
                 except ValueError:
                     continue
@@ -483,7 +496,7 @@ class AdaptiveCampaign:
             self._notify("method_completed", method="pilot", reason="pilot_completed")
             self._notify("campaign_completed")
             return self.out / "scores.csv"
-        winners = {"beam": search.run("beam")}
+        winners = {method: search.run(method) for method in self.cfg.adaptive.search_methods}
         for seed in self.cfg.adaptive.random_seeds:
             winners[f"random:{seed}"] = search.run("random", seed)
         if self.cfg.adaptive.exhaustive.enabled:
@@ -497,12 +510,20 @@ class AdaptiveCampaign:
                    and v.get("evaluation_completed", True)]
         if singles:
             winners["best_single"] = search.cache[search._best(singles)[0]]
-        if self.cfg.balanced_dataset.enabled:
+        if self.cfg.balanced_dataset.enabled or "diverse" in self.cfg.adaptive.search_methods:
             for size in range(2, self.cfg.adaptive.max_group_size + 1):
                 keys = [k for k, v in search.cache.items() if v["group_size"] == size
                         and v.get("evaluation_completed", True)]
                 if keys:
                     winners[f"best_size_{size}"] = search.cache[search._best(keys)[0]]
+            # Freeze per-method exact-k winners without consulting validation.
+            if "diverse" in self.cfg.adaptive.search_methods:
+                for method, method_keys in search.methods.items():
+                    for size in range(2, self.cfg.adaptive.max_group_size + 1):
+                        keys = [key for key in method_keys if search.cache[key]["group_size"] == size
+                                and search.cache[key].get("evaluation_completed", True)]
+                        if keys:
+                            winners[f"{method}_size_{size}"] = search.cache[search._best(keys)[0]]
             # Freeze the measured components as well, so validation can compare
             # a group with its OWN singles without making new selection decisions.
             frozen_keys = {signature(RegisterFault(**f) for f in v["faults"]) for v in winners.values()}
@@ -579,6 +600,12 @@ class AdaptiveCampaign:
         observations = [json.loads(line) for line in observations_path.read_text(encoding="utf-8").splitlines()]
         pd.DataFrame(observations).to_csv(self.out / "observations.csv", index=False)
         self._scientific_report(phases)
+        from riftv.adaptive_comparison import component_image_effects
+        effects = [{"evaluation_phase": phase, **row} for phase, data in phases.items()
+                   for row in component_image_effects(data["methods"],
+                       [r for r in observations if r.get("evaluation_phase") == phase],
+                       self.cfg.adaptive.source_class, self.cfg.adaptive.target_class)]
+        pd.DataFrame(effects).to_csv(self.out / "component_image_interactions.csv", index=False)
         if "best_single" not in selected:
             return None  # No complete baseline: no invented comparison/validation.
         return export_paired(self.out, {"frozen": True}, phases,
@@ -718,7 +745,8 @@ class AdaptiveCampaign:
             self._notify("method_started", method=phase, budget=len(frozen["selected"]),
                          limit=len(frozen["selected"]))
             for index, (method, winner) in enumerate(frozen["selected"].items()):
-                group = canonical_group(RegisterFault(**f) for f in winner["faults"])
+                group = canonical_group((RegisterFault(**f) for f in winner["faults"]),
+                                        self.cfg.adaptive.combination_domain)
                 key = signature(group)
                 cached = key in measured
                 if index >= prefix:
