@@ -71,7 +71,11 @@ def test_historical_run_rejected_before_any_mutation(adaptive_fixture, tmp_path,
     before = {p.name: p.read_bytes() for p in out.iterdir()}
     with pytest.raises(ValueError, match="Legacy|Frozen discovery"):
         AdaptiveCampaign(cfg, out, DynamicClient(CampaignMock(cfg), cfg.serial))
-    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+    # Presentation may append its requested diagnostic log even on a rejected
+    # resume. Every scientific/historical artifact must remain byte-identical.
+    after = {p.name: p.read_bytes() for p in out.iterdir() if p.name != "adaptive_progress.log"}
+    assert after == before
+    assert "[INTERRUPTED]" in (out / "adaptive_progress.log").read_text(encoding="utf-8")
 
 
 def test_no_independent_data_means_evaluate_fails_without_inference(adaptive_fixture, tmp_path):

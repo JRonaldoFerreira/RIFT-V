@@ -74,6 +74,10 @@ def storage_compatible_context(current: dict, previous: dict | None) -> dict:
     """
     if previous is None or context_digest(current) == previous.get("context"):
         return current
+    from riftv.adaptive_compatibility import observability_compatible_context
+    compatible = observability_compatible_context(current, previous)
+    if compatible is not current:
+        return compatible
     old = previous.get("host_code_sha256", {})
     new = current["host_code_sha256"]
     recorded_runtime = previous.get("storage_compatibility", {}).get("runtime_host_code_sha256")

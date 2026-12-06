@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import time
 from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
@@ -19,11 +20,15 @@ from riftv.targeted_metrics import full_application, targeted_metrics, truth
 EXPERIMENT_PROTOCOL = "search-validation-v2"
 
 
-def sha256(path: Path) -> str:
+def sha256(path: Path, progress=None) -> str:
     digest = hashlib.sha256()
+    done = 0
     with Path(path).open("rb") as fh:
         for block in iter(lambda: fh.read(1024 * 1024), b""):
             digest.update(block)
+            done += len(block)
+            if progress is not None:
+                progress(done)
     return digest.hexdigest()
 
 
@@ -69,7 +74,24 @@ def split_images(cfg: ExperimentConfig) -> dict:
             "dataset_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None}
 
 
-def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True, capture=None) -> list[RegisterFault]:
+def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True, capture=None, progress=None) -> list[RegisterFault]:
+    started = time.monotonic()
+
+    def emit(kind, stage, completed=0, total=None, detail=""):
+        if progress is not None:
+            progress({"event": kind, "category": "SFI", "phase": stage,
+                      "completed": completed, "total": total, "detail": detail,
+                      "elapsed_s": time.monotonic() - started})
+
+    def checked_hash(artifact):
+        size = artifact.stat().st_size
+        stage = "Verifying SHA256: " + str(artifact)
+        emit("work_started", stage, total=size, detail=f"bytes={size}")
+        digest = sha256(artifact, lambda done: emit("work_progress", stage, done, size))
+        emit("work_completed", stage, size, size, "hash computed; comparing manifest")
+        return digest
+
+    emit("work_started", "Checking existing SFI artifacts")
     a = cfg.adaptive
     if not a.initial_sfi_csv:
         raise ValueError("Set adaptive.initial_sfi_csv to an audited conventional RegisterFI run first.")
@@ -82,7 +104,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     if manifest.get("adaptive_enabled") or manifest.get("multi_injection_enabled"):
         raise ValueError("Initial SFI must come from a conventional single-fault campaign.")
     blockers = []
-    expected = {"model_sha256": sha256(cfg.tflite_path), "subset_sha256": sha256(cfg.subset_npz_path),
+    expected = {"model_sha256": checked_hash(cfg.tflite_path), "subset_sha256": checked_hash(cfg.subset_npz_path),
                 "fault_duration": cfg.campaign.fault_duration, "campaign_type": "register"}
     for key, value in expected.items():
         if key not in manifest:
@@ -97,7 +119,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
         artifact = next((path.parent / name for name in names if (path.parent / name).is_file()), None)
         if artifact is None:
             blockers.append(f"Source artifact absent: {' or '.join(names)}")
-        elif manifest.get(key) and sha256(artifact) != manifest[key]:
+        elif manifest.get(key) and checked_hash(artifact) != manifest[key]:
             raise ValueError(f"Source artifact hash mismatch: {artifact.name}")
     if "seed" not in manifest.get("sampling", {}):
         blockers.append("Missing source sampling.seed")
@@ -116,15 +138,18 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             blockers.append(f"Source artifact absent: {artifact_name}")
         elif not manifest.get(hash_field):
             blockers.append(f"Missing source {hash_field}")
-        elif sha256(artifact) != manifest[hash_field]:
+        elif checked_hash(artifact) != manifest[hash_field]:
             raise ValueError(f"Source artifact hash mismatch: {artifact_name}")
-    csv_hash = sha256(path)
+    csv_hash = checked_hash(path)
     hash_key = "classified_results_sha256" if path.name == "classified_results.csv" else "results_sha256"
     if manifest.get(hash_key) is None:
         blockers.append(f"Missing source {hash_key}")
     elif manifest[hash_key] != csv_hash:
         raise ValueError("SFI CSV hash disagrees with its manifest.")
+    emit("work_started", "Reading existing SFI CSV", detail=f"path={path} bytes={path.stat().st_size}")
     df = pd.read_csv(path, low_memory=False)
+    emit("work_completed", "Reading existing SFI CSV", len(df), len(df), f"observations loaded={len(df)}")
+    emit("work_started", "Checking golden references and grouping SFI records", total=len(df))
     required = {"image_id", "fault_id", "pred_class", "status", "injection_status", "fault_model"}
     if not required <= set(df):
         raise ValueError(f"SFI CSV is missing columns: {sorted(required - set(df))}")
@@ -146,7 +171,11 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
         raise ValueError("Initial SFI must contain individual faults, not precomputed groups.")
     # Resolve golden references before processing crashes with missing echoes,
     # independently of CSV order. Never silently select one conflicting value.
-    for row in faults.to_dict("records"):
+    records = faults.to_dict("records")
+    emit("work_started", "Resolving SFI golden references", total=len(records))
+    for processed, row in enumerate(records, 1):
+        if processed == 1 or processed % 256 == 0 or processed == len(records):
+            emit("work_progress", "Resolving SFI golden references", processed - 1, len(records))
         if pd.isna(row["image_id"]):
             continue
         image = int(row["image_id"])
@@ -176,6 +205,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                             - observed_pairs)
         if missing_pairs:
             blockers.append(f"Incomplete conventional SFI: {missing_pairs} selected fault/image pairs absent")
+    emit("work_started", "Checking SFI coverage and model operator domain", detail=f"records={len(records)}")
     op_domain = {op.op_index for op in ModelIntrospector(cfg.tflite_path).collect_operators()
                  if op.op_name in cfg.campaign.register.target_ops}
     allowed_regs = {r[0] for r in RISCV_REGISTERS if cfg.campaign.register.registers == "all"
@@ -186,8 +216,11 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
               "unused_discovery_rows": 0, "invalid_rows": 0, "inferred_rows": 0,
               "golden_ineligible_rows": 0}
     counts["missing_expected_fault_image_pairs"] = missing_pairs if selected else None
-    counts["source_dispatched_rows"] = sum(not truth(r.get("inferred", False)) for r in faults.to_dict("records"))
-    for index, row in zip(faults.index, faults.to_dict("records")):
+    counts["source_dispatched_rows"] = sum(not truth(r.get("inferred", False)) for r in records)
+    emit("work_started", "Processing SFI observations", total=len(records))
+    for processed, (index, row) in enumerate(zip(faults.index, records), 1):
+        if processed == 1 or processed % 256 == 0 or processed == len(records):
+            emit("work_progress", "Processing SFI observations", processed - 1, len(records), f"groups={len(grouped)}")
         try:
             image = int(row["image_id"])
             if not 0 <= image < len(labels):
@@ -248,6 +281,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             reason = str(exc)
             counts["invalid_rows"] += 1
             exclusions[reason] = exclusions.get(reason, 0) + 1
+    emit("work_completed", "Processing SFI observations", len(records), len(records), f"groups={len(grouped)}")
     ranking = []
     if not any(int(labels[i]) == a.source_class and golden.get(i) == a.source_class for i in split["search"]):
         blockers.append("No golden-correct source images in discovery")
@@ -261,7 +295,10 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
         capture.update(grouped=grouped, golden=golden, selected=selected, blockers=blockers,
                        csv_sha256=csv_hash, manifest_sha256=sha256(manifest_path) if manifest_path.exists() else None)
     candidate_exclusions = Counter()
-    for fault, rows in grouped.items():
+    emit("work_started", "Ranking audited SFI groups", total=len(grouped))
+    for processed, (fault, rows) in enumerate(grouped.items(), 1):
+        if processed == 1 or processed % 16 == 0 or processed == len(grouped):
+            emit("work_progress", "Ranking audited SFI groups", processed - 1, len(grouped))
         metrics = targeted_metrics(rows, a.source_class, a.target_class, 1)
         # Controls can prove that a fault was applied even when its individual
         # directed ASR is zero. Retain such seeds for combinatorial exploration.
@@ -343,11 +380,16 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
               "search_ready": not blockers,
               "blockers": blockers, "ranking_is_exploratory": True,
               "retained_seeds": len(selected)}
+    emit("work_started", "Writing SFI audit reports", detail=f"records={len(records)} groups={len(grouped)}")
+    if capture is not None:
+        capture["audit"] = report
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "sfi_source_manifest.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (output_dir / "sfi_ranking.json").write_text(json.dumps(ranking, indent=2, allow_nan=False), encoding="utf-8")
     pd.DataFrame([{**r["fault"], **{k: v for k, v in r.items() if k not in ("fault", "source_rows")}}
                   for r in ranking]).to_csv(output_dir / "sfi_ranking.csv", index=False)
+    emit("work_completed", "SFI audit complete", len(records), len(records),
+         f"result={'BLOCKED' if blockers else 'PASSED'} groups={len(grouped)} seeds={len(selected)} blockers={blockers}")
     if strict and blockers:
         raise ValueError("Initial SFI audit blocks adaptive search: " + "; ".join(blockers)
                          + ". See sfi_source_manifest.json; run/audit a conventional SFI campaign first.")

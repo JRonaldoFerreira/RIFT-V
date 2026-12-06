@@ -81,7 +81,11 @@ class DynamicClient:
                 # Drain queued serial bytes in bounded chunks, avoiding a
                 # Windows driver call for every byte of a 300-image golden.
                 size = max(1, min(getattr(self.stream, "in_waiting", 0), MAX_LINE_BYTES))
-                part = self.stream.read(size)
+                try:
+                    part = self.stream.read(size)
+                except TimeoutError as exc:
+                    self._notify("serial_timeout", detail=str(exc))
+                    raise
                 if not part:
                     self._notify("heartbeat")
                     continue
@@ -119,9 +123,11 @@ class DynamicClient:
                     error.boot_event = event
                     raise error
             return event
+        self._notify("serial_timeout", detail="Timed out waiting for a firmware event")
         raise TimeoutError("Timed out waiting for a firmware event.")
 
     def _wait(self, name, seq, timeout=None, **identity):
+        self._notify("serial_wait", detail=f"Waiting for firmware response: {name} seq={seq}")
         deadline = time.monotonic() + (timeout if timeout is not None else self.cfg.job_timeout_max_s)
         while True:
             event = self._read(deadline)
@@ -137,8 +143,10 @@ class DynamicClient:
             return event
 
     def handshake(self):
+        self._notify("hardware_status", detail="Initializing handshake; waiting for capabilities response")
         seq = self._send("capabilities")
         event = self._wait("capabilities", seq, self.cfg.boot_timeout_s)
+        self._notify("hardware_status", detail="Handshake response received; checking firmware identity")
         firmware_hash = event.get("firmware_hash", "")
         if (event.get("protocol_version") != PROTOCOL_VERSION or not event.get("dynamic_group")
                 or type(event.get("max_faults")) is not int
@@ -151,6 +159,7 @@ class DynamicClient:
             raise ProtocolError("Firmware hash changed during the adaptive session.")
         self.firmware_hash, self.boot_id = firmware_hash, event["boot_id"]
         self.capabilities = event
+        self._notify("hardware_status", detail="Connected successfully; handshake identity verified")
         self.active_group = None
         return event
 

@@ -1,4 +1,4 @@
-"""Terminal-only adaptive telemetry. No experimental files or search decisions.
+"""Adaptive terminal/file telemetry. No experimental writes or search decisions.
 
 ETA uses the last 20 committed physical group durations (at least two samples).
 It estimates work to the effective domain/budget limit, excluding known cache
@@ -12,6 +12,10 @@ import shutil
 import sys
 import time
 import statistics
+import math
+import threading
+from datetime import datetime
+from pathlib import Path
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -56,9 +60,12 @@ class AdaptiveProgress:
     def __init__(self, mode="auto", interval_s=2., *, stream=None, clock=None):
         if mode not in ("auto", "plain", "off"):
             raise ValueError("adaptive progress mode must be auto, plain or off")
+        if isinstance(interval_s, bool) or not isinstance(interval_s, (int, float)) or not math.isfinite(interval_s) or interval_s <= 0:
+            raise ValueError("adaptive progress interval must be finite and positive")
         self.stream = sys.stderr if stream is None else stream
         self.clock = clock or time.monotonic
         self.enabled = mode != "off"
+        self.terminal_enabled = self.enabled
         self.interactive = (mode == "auto" and bool(getattr(self.stream, "isatty", lambda: False)())
                             and os.environ.get("TERM") != "dumb")
         self.interval = interval_s
@@ -83,12 +90,110 @@ class AdaptiveProgress:
         self.clean_groups = 0
         self.physical_signatures = set()
         self.global_best = None
+        self.session_started = self.started
+        self.phase_started = self.started
+        self.last_progress = self.started
+        self.last_event = self.started
+        self.activity = None
+        self.validated_checkpoint = False
+        self.resume_command = None
+        self._lock = threading.RLock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._log = None
+        self._log_path = None
+        self._pending = []
+
+    def start(self, run_dir=None):
+        """Explicit lifecycle: one read-only monitor, also covering initialization."""
+        if not self.enabled:
+            return self
+        with self._lock:
+            if run_dir is not None and self._log is None:
+                self.attach_log(run_dir)
+            if self._thread is None or not self._thread.is_alive():
+                self._stop.clear()
+                self._thread = threading.Thread(target=self._monitor, name="riftv-progress", daemon=True)
+                self._thread.start()
+        return self
+
+    def attach_log(self, run_dir):
+        with self._lock:
+            if not self.enabled or self._log is not None:
+                return
+            path = Path(run_dir) / "adaptive_progress.log"
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                self._log = path.open("a", encoding="utf-8", newline="\n", buffering=1)
+                self._log_path = path
+                for line in self._pending:
+                    self._log.write(line)
+                self._log.flush()
+                self._pending.clear()
+            except OSError as exc:
+                self._write(f"[WARNING] Cannot open progress log {path}: {exc}")
+
+    def _monitor(self):
+        while not self._stop.wait(self.interval):
+            # This thread only reads presentation state under the consumer lock.
+            with self._lock:
+                if self.enabled and not self._stop.is_set():
+                    self._heartbeat()
+
+    def _heartbeat(self):
+        now = self.clock()
+        age = now - self.last_progress
+        status = "prolonged wait" if age >= max(10., 3 * self.interval) else "waiting"
+        self._write(f"[WAITING] Phase: {self.phase} | elapsed={duration(now - self.session_started)} "
+                    f"| last observed progress={duration(age)} ago | process active; {status}; advancement unconfirmed")
+        self._render(force=True)
+
+    @staticmethod
+    def _bar(done, total):
+        if not total:
+            return "[working; total unknown]"
+        filled = min(20, max(0, int(20 * done / total)))
+        return "[" + "#" * filled + "-" * (20 - filled) + "]"
+
+    def interrupted(self, reason, run_dir=None):
+        """Report only observed/validated persistence, never infer it from a file."""
+        with self._lock:
+            checkpoint = "validated committed checkpoint" if self.validated_checkpoint else "no checkpoint validated in this session"
+            self._write(f"[INTERRUPTED] Phase: {self.phase} | elapsed={duration(self.clock() - self.session_started)} "
+                        f"| {reason} | {checkpoint}")
+            self._write(f"[STATE] committed={sum(m.completed for m in self.methods.values())} "
+                        f"physical={sum(m.physical for m in self.methods.values())} "
+                        f"cached={sum(m.reused for m in self.methods.values())} | results={run_dir or 'not resolved'}")
+            self._write("[RESUME] Existing files alone do not prove checkpoint validity; identity checks run on resume. "
+                        "Incomplete work may be repeated.")
+            if self.resume_command:
+                self._write("[RESUME] " + self.resume_command)
 
     @property
     def callback(self):
         return self if self.enabled else None
 
     def _write(self, line, *, live=False):
+        if not self.enabled:
+            return
+        stamped = "".join(f"{datetime.now().astimezone().isoformat(timespec='seconds')} {part}\n"
+                          for part in line.splitlines())
+        if self._log is not None:
+            try:
+                self._log.write(stamped)
+                self._log.flush()
+            except (OSError, ValueError) as exc:
+                failed_log = self._log
+                self._log = None
+                try:
+                    failed_log.close()
+                except OSError:
+                    pass
+                line += f"\n[WARNING] Progress log unavailable: {exc}"
+        elif self._log_path is None:
+            self._pending.append(stamped)
+        if not self.terminal_enabled:
+            return
         try:
             if self.interactive and live:
                 width = max(20, shutil.get_terminal_size((120, 20)).columns - 1)
@@ -102,7 +207,8 @@ class AdaptiveProgress:
                 self.stream.write(line + "\n")
             self.stream.flush()
         except (OSError, ValueError, UnicodeError):
-            self.enabled = False
+            self.terminal_enabled = False
+            self.enabled = self._log is not None
 
     def _method(self, name, budget=0, limit=None):
         if name not in self.methods:
@@ -206,15 +312,30 @@ class AdaptiveProgress:
         if not force and now - self.last_update < self.interval:
             return
         self.last_update = now
-        self._campaign()
+        if self.methods or self.campaign_phase:
+            self._campaign()
+        if self.activity is not None:
+            event = self.activity
+            done, total = event.get("completed", 0), event.get("total")
+            elapsed = now - self.phase_started
+            count = f" {done}/{total} ({done/total:.1%})" if total else ""
+            eta = elapsed / done * (total - done) if done and total else None
+            self._write(f"[{event.get('category', 'INIT')}] {self._bar(done, total)}{count} "
+                        f"| {self.phase} | {event.get('detail', '')} | elapsed={duration(elapsed)} "
+                        f"ETA~{duration(eta)}", live=True)
+            return
         if self.golden is not None:
             done, total = self.golden
             prefix = "RECOVERY/GOLDEN" if self.recovering else "GOLDEN"
-            self._write(f"[{prefix}] images={done}/{total} | elapsed={duration(now - self.started)}",
+            elapsed = now - self.golden_started_at
+            eta = elapsed / done * (total - done) if done and total else None
+            percent = f" ({done/total:.1%})" if total else ""
+            self._write(f"[{prefix}] {self._bar(done, total)} images={done}/{total}{percent} "
+                        f"| elapsed={duration(elapsed)} ETA~{duration(eta)}",
                         live=True)
             return
         if self.current is None:
-            self._write(f"[PHASE] {self.phase} | elapsed={duration(now - self.started)}", live=True)
+            self._write(f"[PHASE] [working; total unknown] {self.phase} | elapsed={duration(now - self.started)}", live=True)
             return
         method = self.methods[self.current]
         done, limit = method.completed, method.limit
@@ -225,11 +346,10 @@ class AdaptiveProgress:
         if group:
             count, total = group["images"], group["total"]
             pct = 100 * count / total if total else 0.
-            image = (f" | Group {done + 1}/{limit} k={group['size']} images={count}/{total} ({pct:.1f}%)"
+            image = (f" | Group {done + 1}/{limit} k={group['size']} {self._bar(count, total)} images={count}/{total} ({pct:.1f}%)"
                      if not group["cached"] else " | cache hit")
         pct = 100 * done / method.budget if method.budget else 0.
-        bar = (" [" + "=" * int(pct / 10) + "." * (10 - int(pct / 10)) + "]"
-               if self.interactive else "")
+        bar = " " + self._bar(done, method.budget)
         text = (f"[{self.current.upper()}]{bar} {done}/{limit} ({pct:.1f}% of budget cap={method.budget}); remaining<={remaining}"
                 f"{image} | elapsed={duration(elapsed)} ETA~{self._eta_text(self._eta(method))}"
                 f" | Physical={method.physical} Reused={method.reused}"
@@ -277,9 +397,41 @@ class AdaptiveProgress:
         self._write(text)
 
     def __call__(self, event):
+        with self._lock:
+            self._consume(event)
+
+    def _consume(self, event):
         if not self.enabled:
             return
         kind = event["event"]
+        self.last_event = self.clock()
+        if kind in ("image_completed", "golden_image_completed", "group_completed", "transition_completed",
+                    "recovery_completed", "search_ready", "work_progress", "work_completed"):
+            self.last_progress = self.last_event
+        if kind in ("work_started", "work_progress", "work_completed"):
+            self.phase = event.get("phase", self.phase)
+            if kind == "work_started":
+                self.phase = event["phase"]
+                self.phase_started = event.get("started_at", self.clock())
+            self.activity = dict(event) if kind == "work_started" else {**(self.activity or {}), **event}
+            self._render(force=kind != "work_progress")
+            if kind == "work_completed":
+                self.activity = None
+            return
+        if kind == "hardware_status":
+            self._write(f"[HARDWARE] {event['detail']}")
+            self.phase = event['detail']
+            return
+        if kind == "serial_wait":
+            self.phase = event['detail']
+            self.activity = None
+            return
+        if kind == "serial_timeout":
+            self._write(f"[TIMEOUT] {event['detail']}")
+            return
+        if kind == "transition_completed":
+            self._render(force=True)
+            return
         if kind == "campaign_started":
             self.started = self.clock()
             self.methods.clear()
@@ -323,6 +475,7 @@ class AdaptiveProgress:
             self._write("=" * 56)
         elif kind == "search_ready":
             self._restore(event)
+            self.validated_checkpoint = event["resumed"]
         elif kind == "telemetry_restored":
             events = event["events"]
             self.physical_signatures.update(event.get("physical_group_ids", []))
@@ -342,6 +495,7 @@ class AdaptiveProgress:
             self.recovery_s = sum(e.get("elapsed_s", 0.) for e in events
                                   if e["event"] in ("recovery_completed", "recovery_failed"))
         elif kind == "evaluation_phase_ready":
+            self.validated_checkpoint |= event["completed"] > 0
             # The durable phase cache confirms a prefix of frozen winners. Restore
             # that prefix before displaying the method; partial groups are replayed.
             method = self._method(event["method"], event["budget"])
@@ -359,8 +513,12 @@ class AdaptiveProgress:
                             "frozen winners restored from validated evaluation cache/report")
         elif kind == "phase_started":
             self.phase = event["phase"]
+            self.phase_started = self.clock()
+            self.activity = None
             self._write(f"[PHASE] {self.phase}")
         elif kind == "method_started":
+            self.phase = event["method"]
+            self.activity = None
             self.current = event["method"]
             method = self._method(self.current, event["budget"], event["limit"])
             if method.started is not None and method.finished_s is not None:
@@ -398,6 +556,7 @@ class AdaptiveProgress:
                             f"partial_or_unapplied={event['partial']}")
             self._render()
         elif kind == "group_completed":
+            self.validated_checkpoint = True
             method = self._method(event["method"])
             method.completed += 1
             method.physical += int(not event["cached"])
@@ -434,9 +593,12 @@ class AdaptiveProgress:
                         f"| reason={event['reason']} | {self._best_text(method)}")
             self._campaign()
         elif kind == "golden_started":
+            self.phase = "Recovery: verifying golden reference" if self.recovering else "Golden inference"
+            self.activity = None
             if self.recovering:
                 self.golden_rechecks += 1
             self.golden = (0, event["total"])
+            self.golden_started_at = self.clock()
             self._render(force=True)
         elif kind == "golden_image_completed":
             self.golden = (event["completed"], event["total"])
@@ -456,6 +618,8 @@ class AdaptiveProgress:
             self._write(f"[GOLDEN] Retrying COMPLETE pass {event['attempt']}/{event['max_attempts']} | "
                         "no fault inference will be dispatched until verification succeeds")
         elif kind == "recovery_started":
+            self.phase = "Crash/timeout recovery: restoring communication"
+            self.activity = None
             self.recovering = True
             if event.get("group_id") is not None:
                 self.physical_signatures.add(event["group_id"])
@@ -470,6 +634,7 @@ class AdaptiveProgress:
             self._write(f"[RECOVERY] Starting | image={event['image']} | {event['reason']}")
             self._render(force=True)
         elif kind in ("recovery_completed", "recovery_failed"):
+            self.phase = "Communication restored" if kind == "recovery_completed" else "Recovery failed"
             self.recovering = False
             self.golden = None
             self.recovery_s += event.get("elapsed_s", 0.)
@@ -481,10 +646,22 @@ class AdaptiveProgress:
         elif kind == "campaign_completed":
             self._campaign(completed=True)
         elif kind == "campaign_interrupted":
-            self._write(f"[CAMPAIGN] Interrupted | {event['reason']} | committed checkpoints retained")
+            self._write(f"[CAMPAIGN] Interrupted | {event['reason']}")
         elif kind == "heartbeat":
             self._render()
 
     def close(self):
-        if self.enabled and self.line_width:
-            self._write("")
+        self._stop.set()
+        thread = self._thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join()
+        with self._lock:
+            if self.enabled and self.line_width:
+                self._write("")
+            if self._log is not None:
+                try:
+                    self._log.close()
+                except OSError as exc:
+                    self._log = None
+                    self._write(f"[WARNING] Could not close progress log cleanly: {exc}")
+                self._log = None

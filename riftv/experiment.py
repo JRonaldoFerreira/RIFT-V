@@ -533,19 +533,23 @@ class Experiment:
 
     def adaptive_audit(self) -> Path:
         from riftv.adaptive_campaign import AdaptiveCampaign
-        return AdaptiveCampaign(self.cfg, self.out_dir).audit()
+        return AdaptiveCampaign(self.cfg, self.out_dir,
+                                progress=getattr(self, "adaptive_progress", None)).audit()
 
     def adaptive_pilot(self) -> Path:
         from riftv.adaptive_campaign import AdaptiveCampaign
-        return AdaptiveCampaign(self.cfg, self.out_dir).search(pilot=True)
+        return AdaptiveCampaign(self.cfg, self.out_dir,
+                                progress=getattr(self, "adaptive_progress", None)).search(pilot=True)
 
     def adaptive_search(self) -> Path:
         from riftv.adaptive_campaign import AdaptiveCampaign
-        return AdaptiveCampaign(self.cfg, self.out_dir).search()
+        return AdaptiveCampaign(self.cfg, self.out_dir,
+                                progress=getattr(self, "adaptive_progress", None)).search()
 
     def adaptive_evaluate(self) -> Path:
         from riftv.adaptive_campaign import AdaptiveCampaign
-        return AdaptiveCampaign(self.cfg, self.out_dir).evaluate()
+        return AdaptiveCampaign(self.cfg, self.out_dir,
+                                progress=getattr(self, "adaptive_progress", None)).evaluate()
 
     # ------------------------------------------------------------------ #
     # Step 4b: REBUILD-CSV — regenerate results.csv from JSONL

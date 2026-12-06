@@ -1,0 +1,13 @@
+{
+  "checked_files": 2994,
+  "changed_or_missing": [],
+  "scope": [
+    "runs",
+    "models",
+    "configs",
+    "firmware/src"
+  ],
+  "build_caches_excluded": true,
+  "conventional_sfi_executed": false,
+  "hardware_accessed": false
+}

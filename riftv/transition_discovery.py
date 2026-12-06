@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import time
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from pathlib import Path
@@ -29,22 +30,40 @@ def difficulty(best_asr, supported, settings):
     return "difficult"
 
 
-def profiles_from_observations(grouped, golden, labels, search_ids, settings, adaptive, audit_ready=True):
+def profiles_from_observations(grouped, golden, labels, search_ids, settings, adaptive, audit_ready=True, progress=None):
     """Pure calculation; missing/inferred pairs remain failures in the fixed denominator."""
     eligible = Counter(int(labels[i]) for i in search_ids if golden.get(i) == labels[i])
     profiles, individuals = [], []
+    scan_started = time.monotonic()
+    # Index and fill fixed-denominator observations once; metrics only read rows.
+    prepared = []
+    if progress:
+        progress({"event": "work_started", "category": "TRANSITION SCAN",
+                  "phase": "Indexing audited transition observations", "total": len(grouped)})
+    for index, (fault, observed) in enumerate(sorted(grouped.items()), 1):
+        indexed = {int(r["image_id"]): r for r in observed}
+        if len(indexed) != len(observed):
+            raise ValueError("Duplicate physical fault/image observations")
+        rows = [indexed.get(i, {"image_id": i, "label": int(labels[i]),
+            "golden_pred_class_ref": golden.get(i, -1), "pred_class": -1,
+            "status": "not_executed", "inferred": True, "dispatched": False}) for i in search_ids]
+        prepared.append((fault, indexed, rows))
+        if progress and (index == 1 or index % 16 == 0 or index == len(grouped)):
+            progress({"event": "work_progress", "completed": index, "total": len(grouped)})
     for source in range(10):
         for target in range(10):
             if source == target:
                 continue
+            stage = f"Current transition: {source} -> {target}"
+            if progress:
+                progress({"event": "work_started", "category": "TRANSITION SCAN",
+                          "phase": stage, "completed": len(profiles), "total": 90, "started_at": scan_started})
             candidates = []
-            for fault, observed in sorted(grouped.items()):
-                indexed = {int(r["image_id"]): r for r in observed}
-                if len(indexed) != len(observed):
-                    raise ValueError("Duplicate physical fault/image observations")
-                rows = [indexed.get(i, {"image_id": i, "label": int(labels[i]),
-                    "golden_pred_class_ref": golden.get(i, -1), "pred_class": -1,
-                    "status": "not_executed", "inferred": True, "dispatched": False}) for i in search_ids]
+            for index, (fault, indexed, rows) in enumerate(prepared, 1):
+                if progress and (index == 1 or index % 16 == 0 or index == len(prepared)):
+                    progress({"event": "work_progress", "category": "TRANSITION SCAN",
+                              "completed": len(profiles), "total": 90,
+                              "detail": f"groups={index - 1}/{len(prepared)} observations/group={len(rows)}"})
                 metrics = targeted_metrics(rows, source, target, 1)
                 source_rows = [r for r in rows if r.get("label") == source and golden.get(r["image_id"]) == source]
                 source_available = sum(not truth(r.get("inferred", False)) and r.get("status") == "ok" and r.get("pred_class", -1) >= 0 for r in source_rows)
@@ -102,23 +121,38 @@ def profiles_from_observations(grouped, golden, labels, search_ids, settings, ad
                 "recommended": recommend, "reason": reason,
                 "support_warning": None if eligible[source] >= settings.min_source_images else
                     "Expand ALL class quotas in a new dataset/config; rerun SFI. Do not lower support silently."})
+            if progress:
+                progress({"event": "work_progress", "category": "TRANSITION SCAN",
+                          "completed": len(profiles), "total": 90, "detail": stage})
+                progress({"event": "transition_completed", "source": source, "target": target,
+                          "completed": len(profiles), "total": 90})
+    if progress:
+        progress({"event": "work_completed", "category": "TRANSITION SCAN", "phase": "Transition scan complete",
+                  "completed": len(profiles), "total": 90})
     priority = {"intermediate": 0, "intermediate_high": 1, "difficult": 2}
     recommendations = sorted([p for p in profiles if p["recommended"]],
         key=lambda p: (priority[p["difficulty"]], -p["compatible_pairs"], -p["golden_correct_source"], p["source"], p["target"]))
     return profiles, individuals, recommendations, dict(eligible)
 
 
-def scan_transitions(cfg, output_dir):
+def scan_transitions(cfg, output_dir, progress=None, *, split=None, audited=None):
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    split = split_images(cfg)
-    captured = {}
-    import_sfi(cfg, out / "sfi_audit", split, strict=False, capture=captured)
-    audit = json.loads((out / "sfi_audit/sfi_source_manifest.json").read_text(encoding="utf-8"))
+    if progress:
+        progress({"event": "phase_started", "phase": "Preparing transition scan from existing SFI"})
+    split = split if split is not None else split_images(cfg)
+    # Only in-memory observations from this invocation may be reused. Every new
+    # invocation/resume still audits all source hashes; no disk audit cache.
+    captured = audited if audited is not None else {}
+    if audited is None:
+        import_sfi(cfg, out / "sfi_audit", split, strict=False, capture=captured, progress=progress)
+    audit = captured["audit"]
     labels = labels_from_subset(cfg.subset_npz_path)
     profiles, individuals, recommendations, eligible = profiles_from_observations(
         captured["grouped"], captured["golden"], labels, split["search"],
-        cfg.transition_discovery, cfg.adaptive, audit["search_ready"])
+        cfg.transition_discovery, cfg.adaptive, audit["search_ready"], progress=progress)
+    if progress:
+        progress({"event": "phase_started", "phase": "Writing transition scan reports and hashes"})
     atomic_write_json(out / "transition_profiles.json", profiles)
     pd.DataFrame(profiles).to_csv(out / "transition_profiles.csv", index=False)
     pd.DataFrame(recommendations, columns=list(profiles[0])).to_csv(out / "transition_recommendations.csv", index=False)

@@ -35,8 +35,6 @@ import argparse
 import sys
 from pathlib import Path
 
-from riftv.config import load_config
-from riftv.experiment import Experiment
 
 
 def main() -> None:
@@ -63,7 +61,7 @@ def main() -> None:
     parser.add_argument("--adaptive-progress", choices=("auto", "plain", "off"), default=None,
                         help="Adaptive terminal progress (default: YAML setting or auto)")
     parser.add_argument("--adaptive-progress-interval", type=float, default=None, metavar="SECONDS",
-                        help="Minimum interval between adaptive progress updates (default: 2)")
+                        help="Periodic heartbeat and progress interval in seconds (default: 2)")
     parser.add_argument("--stop-after", type=int, default=None, help="Stop UART capture after N messages")
     parser.add_argument("--results", type=Path, default=None, help="Existing results CSV for analyze step")
     parser.add_argument("--run-dir", type=Path, default=None, help="Run directory for rebuild-csv, analyze or adaptive resume/evaluate")
@@ -87,6 +85,45 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    adaptive = any(step.startswith("adaptive-") for step in (args.step or []))
+    progress = None
+    try:
+        if adaptive:
+            from riftv.adaptive_progress import AdaptiveProgress
+            # Lightweight YAML preflight honors YAML off before any presentation.
+            # Experiment/config validation still runs below, under the monitor.
+            import yaml
+            settings = (yaml.safe_load(args.config.read_text(encoding="utf-8")) or {}).get("adaptive_progress", {})
+            mode = args.adaptive_progress if args.adaptive_progress is not None else settings.get("mode", "auto")
+            interval = (args.adaptive_progress_interval if args.adaptive_progress_interval is not None
+                        else settings.get("interval_s", 2.))
+            try:
+                progress = AdaptiveProgress(mode, interval)
+            except ValueError as exc:
+                parser.error(str(exc))
+            progress.resume_command = "python -m riftv.cli " + " ".join(
+                "'" + arg.replace("'", "''") + "'" for arg in sys.argv[1:])
+            progress.start()
+            progress({"event": "phase_started", "phase": "[RIFT-V] Starting adaptive campaign"})
+            if args.run_dir:
+                progress({"event": "phase_started", "phase": "[INIT] Checking run directory: " + str(args.run_dir)})
+                progress.attach_log(args.run_dir)
+        _execute(args, parser, progress)
+    except BaseException as exc:
+        if progress and not getattr(progress, "failure_reported", False):
+            progress.interrupted(f"{type(exc).__name__}: {exc}", getattr(progress, "run_dir", args.run_dir))
+        if isinstance(exc, KeyboardInterrupt):
+            raise SystemExit(130) from None
+        raise
+    finally:
+        if progress:
+            progress.close()
+
+
+def _execute(args, parser, progress):
+    if progress:
+        progress({"event": "phase_started", "phase": "[INIT] Loading experiment configuration..."})
+    from riftv.config import load_config
     cfg = load_config(args.config)
     if args.adaptive_progress is not None or args.adaptive_progress_interval is not None:
         from riftv.config import AdaptiveProgressConfig
@@ -97,10 +134,20 @@ def main() -> None:
                             else cfg.adaptive_progress.interval_s))
         except ValueError as exc:
             parser.error(str(exc))
+    if progress:
+        progress({"event": "phase_started", "phase": "[INIT] Loading Python experiment modules..."})
+    from riftv.experiment import Experiment
     exp = Experiment(cfg)
+    exp.adaptive_progress = progress
     if args.run_dir:
         exp.out_dir = args.run_dir.resolve()
 
+    if progress:
+        progress.run_dir = exp.out_dir
+        if args.run_dir is None and progress.resume_command:
+            progress.resume_command += " --run-dir '" + str(exp.out_dir).replace("'", "''") + "'"
+        progress.attach_log(exp.out_dir)
+        progress({"event": "phase_started", "phase": "[INIT] Checking run directory: " + str(exp.out_dir)})
     steps = set(args.step) if args.step else {"all"}
 
     if "balanced-dataset" in steps:
@@ -115,7 +162,7 @@ def main() -> None:
         print(path.read_text(encoding="utf-8") if path.exists() else "SFI not started; no checkpoint")
     if "adaptive-transition-scan" in steps:
         from riftv.transition_discovery import scan_transitions, format_profiles
-        profiles, _ = scan_transitions(cfg, exp.out_dir)
+        profiles, _ = scan_transitions(cfg, exp.out_dir, progress=progress.callback if progress else None)
         print(format_profiles(profiles))
     if "adaptive-transition-generate" in steps:
         from riftv.transition_discovery import generate_transition_configs

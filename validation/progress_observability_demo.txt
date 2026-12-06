@@ -1,0 +1,1013 @@
+[PHASE] [INIT] Loading synthetic demo modules (NO HARDWARE)
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:00
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:01 | last observed progress=00:01 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:01
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:01 | last observed progress=00:01 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:01
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:01 | last observed progress=00:01 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:01
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02 | last observed progress=00:02 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02 | last observed progress=00:02 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02 | last observed progress=00:02 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02 | last observed progress=00:02 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:02
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03 | last observed progress=00:03 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03 | last observed progress=00:03 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03 | last observed progress=00:03 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03 | last observed progress=00:03 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:03
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04 | last observed progress=00:04 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04 | last observed progress=00:04 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04 | last observed progress=00:04 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04 | last observed progress=00:04 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:04
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05 | last observed progress=00:05 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05 | last observed progress=00:05 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05 | last observed progress=00:05 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05 | last observed progress=00:05 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:05
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06 | last observed progress=00:06 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06 | last observed progress=00:06 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06 | last observed progress=00:06 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06 | last observed progress=00:06 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:06
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07 | last observed progress=00:07 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07 | last observed progress=00:07 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07 | last observed progress=00:07 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07
+[WAITING] Phase: [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07 | last observed progress=00:07 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] [INIT] Loading synthetic demo modules (NO HARDWARE) | elapsed=00:07
+[INIT] [working; total unknown] | Preparing SYNTHETIC discovery split |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: Preparing SYNTHETIC discovery split | elapsed=00:07 | last observed progress=00:07 ago | process active; waiting; advancement unconfirmed
+[INIT] [working; total unknown] | Preparing SYNTHETIC discovery split |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: Preparing SYNTHETIC discovery split | elapsed=00:08 | last observed progress=00:08 ago | process active; waiting; advancement unconfirmed
+[INIT] [working; total unknown] | Preparing SYNTHETIC discovery split |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: Preparing SYNTHETIC discovery split | elapsed=00:08 | last observed progress=00:08 ago | process active; waiting; advancement unconfirmed
+[INIT] [working; total unknown] | Preparing SYNTHETIC discovery split |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: Preparing SYNTHETIC discovery split | elapsed=00:08 | last observed progress=00:08 ago | process active; waiting; advancement unconfirmed
+[INIT] [working; total unknown] | Preparing SYNTHETIC discovery split |  | elapsed=00:00 ETA~unavailable
+[INIT] [working; total unknown] | Synthetic split prepared |  | elapsed=00:00 ETA~unavailable
+[SFI] [working; total unknown] | SIMULATED SFI import; real campaigns are not read or run |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: SIMULATED SFI import; real campaigns are not read or run | elapsed=00:08 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[SFI] [working; total unknown] | SIMULATED SFI import; real campaigns are not read or run |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: SIMULATED SFI import; real campaigns are not read or run | elapsed=00:09 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[SFI] [working; total unknown] | SIMULATED SFI import; real campaigns are not read or run |  | elapsed=00:00 ETA~unavailable
+[WAITING] Phase: SIMULATED SFI import; real campaigns are not read or run | elapsed=00:09 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[SFI] [working; total unknown] | SIMULATED SFI import; real campaigns are not read or run |  | elapsed=00:00 ETA~unavailable
+[SFI] [working; total unknown] | Synthetic SFI stage complete |  | elapsed=00:00 ETA~unavailable
+[TRANSITION SCAN] [--------------------] 0/4 (0.0%) | Indexing audited transition observations |  | elapsed=00:00 ETA~unavailable
+[TRANSITION SCAN] [--------------------] 0/90 (0.0%) | Current transition: 0 -> 1 |  | elapsed=00:00 ETA~unavailable
+[TRANSITION SCAN] [--------------------] 1/90 (1.1%) | Current transition: 0 -> 1 | Current transition: 0 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [--------------------] 1/90 (1.1%) | Current transition: 0 -> 2 |  | elapsed=00:00 ETA~00:01
+[TRANSITION SCAN] [--------------------] 2/90 (2.2%) | Current transition: 0 -> 2 | Current transition: 0 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [--------------------] 2/90 (2.2%) | Current transition: 0 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [--------------------] 3/90 (3.3%) | Current transition: 0 -> 3 | Current transition: 0 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [--------------------] 3/90 (3.3%) | Current transition: 0 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [--------------------] 4/90 (4.4%) | Current transition: 0 -> 4 | Current transition: 0 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [--------------------] 4/90 (4.4%) | Current transition: 0 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 5/90 (5.6%) | Current transition: 0 -> 5 | Current transition: 0 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 5/90 (5.6%) | Current transition: 0 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 6/90 (6.7%) | Current transition: 0 -> 6 | Current transition: 0 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 6/90 (6.7%) | Current transition: 0 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 7/90 (7.8%) | Current transition: 0 -> 7 | Current transition: 0 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 7/90 (7.8%) | Current transition: 0 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 8/90 (8.9%) | Current transition: 0 -> 8 | Current transition: 0 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#-------------------] 8/90 (8.9%) | Current transition: 0 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 9/90 (10.0%) | Current transition: 0 -> 9 | Current transition: 0 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 9/90 (10.0%) | Current transition: 1 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 10/90 (11.1%) | Current transition: 1 -> 0 | Current transition: 1 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 10/90 (11.1%) | Current transition: 1 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 11/90 (12.2%) | Current transition: 1 -> 2 | Current transition: 1 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 11/90 (12.2%) | Current transition: 1 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 12/90 (13.3%) | Current transition: 1 -> 3 | Current transition: 1 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 12/90 (13.3%) | Current transition: 1 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 13/90 (14.4%) | Current transition: 1 -> 4 | Current transition: 1 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##------------------] 13/90 (14.4%) | Current transition: 1 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 14/90 (15.6%) | Current transition: 1 -> 5 | Current transition: 1 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 14/90 (15.6%) | Current transition: 1 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 15/90 (16.7%) | Current transition: 1 -> 6 | Current transition: 1 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 15/90 (16.7%) | Current transition: 1 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 16/90 (17.8%) | Current transition: 1 -> 7 | Current transition: 1 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 16/90 (17.8%) | Current transition: 1 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 17/90 (18.9%) | Current transition: 1 -> 8 | Current transition: 1 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###-----------------] 17/90 (18.9%) | Current transition: 1 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 18/90 (20.0%) | Current transition: 1 -> 9 | Current transition: 1 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 18/90 (20.0%) | Current transition: 2 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 19/90 (21.1%) | Current transition: 2 -> 0 | Current transition: 2 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 19/90 (21.1%) | Current transition: 2 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 20/90 (22.2%) | Current transition: 2 -> 1 | Current transition: 2 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 20/90 (22.2%) | Current transition: 2 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 21/90 (23.3%) | Current transition: 2 -> 3 | Current transition: 2 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 21/90 (23.3%) | Current transition: 2 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 22/90 (24.4%) | Current transition: 2 -> 4 | Current transition: 2 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####----------------] 22/90 (24.4%) | Current transition: 2 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 23/90 (25.6%) | Current transition: 2 -> 5 | Current transition: 2 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 23/90 (25.6%) | Current transition: 2 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 24/90 (26.7%) | Current transition: 2 -> 6 | Current transition: 2 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 24/90 (26.7%) | Current transition: 2 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 25/90 (27.8%) | Current transition: 2 -> 7 | Current transition: 2 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 25/90 (27.8%) | Current transition: 2 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 26/90 (28.9%) | Current transition: 2 -> 8 | Current transition: 2 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#####---------------] 26/90 (28.9%) | Current transition: 2 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 27/90 (30.0%) | Current transition: 2 -> 9 | Current transition: 2 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 27/90 (30.0%) | Current transition: 3 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 28/90 (31.1%) | Current transition: 3 -> 0 | Current transition: 3 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 28/90 (31.1%) | Current transition: 3 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 29/90 (32.2%) | Current transition: 3 -> 1 | Current transition: 3 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 29/90 (32.2%) | Current transition: 3 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 30/90 (33.3%) | Current transition: 3 -> 2 | Current transition: 3 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 30/90 (33.3%) | Current transition: 3 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 31/90 (34.4%) | Current transition: 3 -> 4 | Current transition: 3 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [######--------------] 31/90 (34.4%) | Current transition: 3 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 32/90 (35.6%) | Current transition: 3 -> 5 | Current transition: 3 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 32/90 (35.6%) | Current transition: 3 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 33/90 (36.7%) | Current transition: 3 -> 6 | Current transition: 3 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 33/90 (36.7%) | Current transition: 3 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 34/90 (37.8%) | Current transition: 3 -> 7 | Current transition: 3 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 34/90 (37.8%) | Current transition: 3 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 35/90 (38.9%) | Current transition: 3 -> 8 | Current transition: 3 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#######-------------] 35/90 (38.9%) | Current transition: 3 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 36/90 (40.0%) | Current transition: 3 -> 9 | Current transition: 3 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 36/90 (40.0%) | Current transition: 4 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 37/90 (41.1%) | Current transition: 4 -> 0 | Current transition: 4 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 37/90 (41.1%) | Current transition: 4 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 38/90 (42.2%) | Current transition: 4 -> 1 | Current transition: 4 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 38/90 (42.2%) | Current transition: 4 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 39/90 (43.3%) | Current transition: 4 -> 2 | Current transition: 4 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 39/90 (43.3%) | Current transition: 4 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 40/90 (44.4%) | Current transition: 4 -> 3 | Current transition: 4 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [########------------] 40/90 (44.4%) | Current transition: 4 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 41/90 (45.6%) | Current transition: 4 -> 5 | Current transition: 4 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 41/90 (45.6%) | Current transition: 4 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 42/90 (46.7%) | Current transition: 4 -> 6 | Current transition: 4 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 42/90 (46.7%) | Current transition: 4 -> 7 |  | elapsed=00:00 ETA~00:00
+[WAITING] Phase: Current transition: 4 -> 7 | elapsed=00:09 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[TRANSITION SCAN] [#########-----------] 42/90 (46.7%) | Current transition: 4 -> 7 | groups=0/4 observations/group=10 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 43/90 (47.8%) | Current transition: 4 -> 7 | Current transition: 4 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 43/90 (47.8%) | Current transition: 4 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 44/90 (48.9%) | Current transition: 4 -> 8 | Current transition: 4 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#########-----------] 44/90 (48.9%) | Current transition: 4 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 45/90 (50.0%) | Current transition: 4 -> 9 | Current transition: 4 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 45/90 (50.0%) | Current transition: 5 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 46/90 (51.1%) | Current transition: 5 -> 0 | Current transition: 5 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 46/90 (51.1%) | Current transition: 5 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 47/90 (52.2%) | Current transition: 5 -> 1 | Current transition: 5 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 47/90 (52.2%) | Current transition: 5 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 48/90 (53.3%) | Current transition: 5 -> 2 | Current transition: 5 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 48/90 (53.3%) | Current transition: 5 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 49/90 (54.4%) | Current transition: 5 -> 3 | Current transition: 5 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##########----------] 49/90 (54.4%) | Current transition: 5 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 50/90 (55.6%) | Current transition: 5 -> 4 | Current transition: 5 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 50/90 (55.6%) | Current transition: 5 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 51/90 (56.7%) | Current transition: 5 -> 6 | Current transition: 5 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 51/90 (56.7%) | Current transition: 5 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 52/90 (57.8%) | Current transition: 5 -> 7 | Current transition: 5 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 52/90 (57.8%) | Current transition: 5 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 53/90 (58.9%) | Current transition: 5 -> 8 | Current transition: 5 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###########---------] 53/90 (58.9%) | Current transition: 5 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 54/90 (60.0%) | Current transition: 5 -> 9 | Current transition: 5 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 54/90 (60.0%) | Current transition: 6 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 55/90 (61.1%) | Current transition: 6 -> 0 | Current transition: 6 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 55/90 (61.1%) | Current transition: 6 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 56/90 (62.2%) | Current transition: 6 -> 1 | Current transition: 6 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 56/90 (62.2%) | Current transition: 6 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 57/90 (63.3%) | Current transition: 6 -> 2 | Current transition: 6 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 57/90 (63.3%) | Current transition: 6 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 58/90 (64.4%) | Current transition: 6 -> 3 | Current transition: 6 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [############--------] 58/90 (64.4%) | Current transition: 6 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 59/90 (65.6%) | Current transition: 6 -> 4 | Current transition: 6 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 59/90 (65.6%) | Current transition: 6 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 60/90 (66.7%) | Current transition: 6 -> 5 | Current transition: 6 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 60/90 (66.7%) | Current transition: 6 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 61/90 (67.8%) | Current transition: 6 -> 7 | Current transition: 6 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 61/90 (67.8%) | Current transition: 6 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 62/90 (68.9%) | Current transition: 6 -> 8 | Current transition: 6 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#############-------] 62/90 (68.9%) | Current transition: 6 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 63/90 (70.0%) | Current transition: 6 -> 9 | Current transition: 6 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 63/90 (70.0%) | Current transition: 7 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 64/90 (71.1%) | Current transition: 7 -> 0 | Current transition: 7 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 64/90 (71.1%) | Current transition: 7 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 65/90 (72.2%) | Current transition: 7 -> 1 | Current transition: 7 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 65/90 (72.2%) | Current transition: 7 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 66/90 (73.3%) | Current transition: 7 -> 2 | Current transition: 7 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 66/90 (73.3%) | Current transition: 7 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 67/90 (74.4%) | Current transition: 7 -> 3 | Current transition: 7 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##############------] 67/90 (74.4%) | Current transition: 7 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 68/90 (75.6%) | Current transition: 7 -> 4 | Current transition: 7 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 68/90 (75.6%) | Current transition: 7 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 69/90 (76.7%) | Current transition: 7 -> 5 | Current transition: 7 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 69/90 (76.7%) | Current transition: 7 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 70/90 (77.8%) | Current transition: 7 -> 6 | Current transition: 7 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 70/90 (77.8%) | Current transition: 7 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 71/90 (78.9%) | Current transition: 7 -> 8 | Current transition: 7 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###############-----] 71/90 (78.9%) | Current transition: 7 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 72/90 (80.0%) | Current transition: 7 -> 9 | Current transition: 7 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 72/90 (80.0%) | Current transition: 8 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 73/90 (81.1%) | Current transition: 8 -> 0 | Current transition: 8 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 73/90 (81.1%) | Current transition: 8 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 74/90 (82.2%) | Current transition: 8 -> 1 | Current transition: 8 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 74/90 (82.2%) | Current transition: 8 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 75/90 (83.3%) | Current transition: 8 -> 2 | Current transition: 8 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 75/90 (83.3%) | Current transition: 8 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 76/90 (84.4%) | Current transition: 8 -> 3 | Current transition: 8 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [################----] 76/90 (84.4%) | Current transition: 8 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 77/90 (85.6%) | Current transition: 8 -> 4 | Current transition: 8 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 77/90 (85.6%) | Current transition: 8 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 78/90 (86.7%) | Current transition: 8 -> 5 | Current transition: 8 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 78/90 (86.7%) | Current transition: 8 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 79/90 (87.8%) | Current transition: 8 -> 6 | Current transition: 8 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 79/90 (87.8%) | Current transition: 8 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 80/90 (88.9%) | Current transition: 8 -> 7 | Current transition: 8 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [#################---] 80/90 (88.9%) | Current transition: 8 -> 9 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 81/90 (90.0%) | Current transition: 8 -> 9 | Current transition: 8 -> 9 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 81/90 (90.0%) | Current transition: 9 -> 0 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 82/90 (91.1%) | Current transition: 9 -> 0 | Current transition: 9 -> 0 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 82/90 (91.1%) | Current transition: 9 -> 1 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 83/90 (92.2%) | Current transition: 9 -> 1 | Current transition: 9 -> 1 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 83/90 (92.2%) | Current transition: 9 -> 2 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 84/90 (93.3%) | Current transition: 9 -> 2 | Current transition: 9 -> 2 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 84/90 (93.3%) | Current transition: 9 -> 3 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 85/90 (94.4%) | Current transition: 9 -> 3 | Current transition: 9 -> 3 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [##################--] 85/90 (94.4%) | Current transition: 9 -> 4 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 86/90 (95.6%) | Current transition: 9 -> 4 | Current transition: 9 -> 4 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 86/90 (95.6%) | Current transition: 9 -> 5 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 87/90 (96.7%) | Current transition: 9 -> 5 | Current transition: 9 -> 5 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 87/90 (96.7%) | Current transition: 9 -> 6 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 88/90 (97.8%) | Current transition: 9 -> 6 | Current transition: 9 -> 6 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 88/90 (97.8%) | Current transition: 9 -> 7 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 89/90 (98.9%) | Current transition: 9 -> 7 | Current transition: 9 -> 7 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [###################-] 89/90 (98.9%) | Current transition: 9 -> 8 |  | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####################] 90/90 (100.0%) | Current transition: 9 -> 8 | Current transition: 9 -> 8 | elapsed=00:00 ETA~00:00
+[TRANSITION SCAN] [####################] 90/90 (100.0%) | Transition scan complete | Current transition: 9 -> 8 | elapsed=00:00 ETA~00:00
+[PHASE] SIMULATED serial handshake wait; no serial port opened
+[WAITING] Phase: SIMULATED serial handshake wait; no serial port opened | elapsed=00:09 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] SIMULATED serial handshake wait; no serial port opened | elapsed=00:09
+[WAITING] Phase: SIMULATED serial handshake wait; no serial port opened | elapsed=00:09 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] SIMULATED serial handshake wait; no serial port opened | elapsed=00:09
+[WAITING] Phase: SIMULATED serial handshake wait; no serial port opened | elapsed=00:10 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] SIMULATED serial handshake wait; no serial port opened | elapsed=00:10
+[WAITING] Phase: SIMULATED serial handshake wait; no serial port opened | elapsed=00:10 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[PHASE] [working; total unknown] SIMULATED serial handshake wait; no serial port opened | elapsed=00:10
+[GOLDEN] [--------------------] images=0/74 (0.0%) | elapsed=00:00 ETA~unavailable
+[GOLDEN] Verified 74 images
+========================================================
+RIFT-V | ADAPTIVE REGISTERFI SEARCH (SYNTHETIC DEMO)
+Target: SIMULATED; no ESP32 connected | none | none
+Transition: 1 -> 8 | Candidate pool: 4 | Max group size: 3 | Search images: 74
+Valid domain: 14 groups; budgets are upper limits
+  BEAM: up to 9 groups (configured budget=9)
+  RANDOM:42: up to 9 groups (configured budget=9)
+  RANDOM:2026: up to 9 groups (configured budget=9)
+  EXHAUSTIVE: up to 14 groups (configured budget=14)
+========================================================
+[BEAM] Starting
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 0/41 (remaining limit) | 0/41 of budget cap (0.0%) remaining<=41 Global ETA~unavailable - insufficient samples
+  Physical=0 Reused=0 | Distinct hardware groups=0
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+[BEAM] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[WAITING] Phase: beam | elapsed=00:10 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 0/41 (remaining limit) | 0/41 of budget cap (0.0%) remaining<=41 Global ETA~unavailable - insufficient samples
+  Physical=0 Reused=0 | Distinct hardware groups=0
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+[BEAM] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | Group 1/9 k=1 [####----------------] images=17/74 (23.0%) | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=0 Reused=0 Requests=1 Attempts=1 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 0/41 (remaining limit) | 0/41 of budget cap (0.0%) remaining<=41 Global ETA~unavailable - insufficient samples
+  Physical=0 Reused=0 | Distinct hardware groups=0
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+[BEAM] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | Group 1/9 k=1 [#########-----------] images=35/74 (47.3%) | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=0 Reused=0 Requests=1 Attempts=1 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[WAITING] Phase: beam | elapsed=00:10 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 0/41 (remaining limit) | 0/41 of budget cap (0.0%) remaining<=41 Global ETA~unavailable - insufficient samples
+  Physical=0 Reused=0 | Distinct hardware groups=0
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+[BEAM] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | Group 1/9 k=1 [##########----------] images=39/74 (52.7%) | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=0 Reused=0 Requests=1 Attempts=1 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 0/41 (remaining limit) | 0/41 of budget cap (0.0%) remaining<=41 Global ETA~unavailable - insufficient samples
+  Physical=0 Reused=0 | Distinct hardware groups=0
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+[BEAM] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | Group 1/9 k=1 [###############-----] images=57/74 (77.0%) | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=0 Reused=0 Requests=1 Attempts=1 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[WAITING] Phase: beam | elapsed=00:11 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 0/41 (remaining limit) | 0/41 of budget cap (0.0%) remaining<=41 Global ETA~unavailable - insufficient samples
+  Physical=0 Reused=0 | Distinct hardware groups=0
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+[BEAM] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | Group 1/9 k=1 [################----] images=60/74 (81.1%) | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=0 Reused=0 Requests=1 Attempts=1 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=1 Attempts=1 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:11 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:00
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | Group 2/9 k=1 [--------------------] images=2/74 (2.7%) | elapsed=00:00 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:01
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | Group 2/9 k=1 [#####---------------] images=21/74 (28.4%) | elapsed=00:01 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:11 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:01
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | Group 2/9 k=1 [########------------] images=30/74 (40.5%) | elapsed=00:01 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:01
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | Group 2/9 k=1 [############--------] images=48/74 (64.9%) | elapsed=00:01 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:11 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:01
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | Group 2/9 k=1 [##############------] images=53/74 (71.6%) | elapsed=00:01 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:01
+  Logical evaluations: 1/41 (remaining limit) | 1/41 of budget cap (2.4%) remaining<=40 Global ETA~unavailable - insufficient samples
+  Physical=1 Reused=0 | Distinct hardware groups=1
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [##------------------] 1/9 (11.1% of budget cap=9); remaining<=8 | Group 2/9 k=1 [###################-] images=73/74 (98.6%) | elapsed=00:01 ETA~unavailable - insufficient samples | Physical=1 Reused=0 Requests=2 Attempts=2 Interrupted=0 Complete=1 Incomplete=0 | Best Search ASR=1/12 (8.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:12 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:01
+  Logical evaluations: 2/41 (remaining limit) | 2/41 of budget cap (4.9%) remaining<=39 Global ETA~00:09
+  Physical=2 Reused=0 | Distinct hardware groups=2
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | Group 3/9 k=1 [#-------------------] images=7/74 (9.5%) | elapsed=00:01 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 2/41 (remaining limit) | 2/41 of budget cap (4.9%) remaining<=39 Global ETA~00:09
+  Physical=2 Reused=0 | Distinct hardware groups=2
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | Group 3/9 k=1 [#######-------------] images=26/74 (35.1%) | elapsed=00:02 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:12 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 2/41 (remaining limit) | 2/41 of budget cap (4.9%) remaining<=39 Global ETA~00:09
+  Physical=2 Reused=0 | Distinct hardware groups=2
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | Group 3/9 k=1 [#######-------------] images=28/74 (37.8%) | elapsed=00:02 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 2/41 (remaining limit) | 2/41 of budget cap (4.9%) remaining<=39 Global ETA~00:09
+  Physical=2 Reused=0 | Distinct hardware groups=2
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | Group 3/9 k=1 [#############-------] images=49/74 (66.2%) | elapsed=00:02 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:12 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 2/41 (remaining limit) | 2/41 of budget cap (4.9%) remaining<=39 Global ETA~00:09
+  Physical=2 Reused=0 | Distinct hardware groups=2
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | Group 3/9 k=1 [##############------] images=52/74 (70.3%) | elapsed=00:02 ETA~00:05 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 2/41 (remaining limit) | 2/41 of budget cap (4.9%) remaining<=39 Global ETA~00:09
+  Physical=2 Reused=0 | Distinct hardware groups=2
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | Group 3/9 k=1 [###################-] images=71/74 (95.9%) | elapsed=00:02 ETA~00:04 | Physical=2 Reused=0 Requests=3 Attempts=3 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:13 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [--------------------] images=0/74 (0.0%) | elapsed=00:02 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [#####---------------] images=19/74 (25.7%) | elapsed=00:02 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:13 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:02
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [######--------------] images=23/74 (31.1%) | elapsed=00:02 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:03
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [###########---------] images=42/74 (56.8%) | elapsed=00:03 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:03
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [################----] images=60/74 (81.1%) | elapsed=00:03 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:13 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:03
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [#################---] images=66/74 (89.2%) | elapsed=00:03 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:03
+  Logical evaluations: 3/41 (remaining limit) | 3/41 of budget cap (7.3%) remaining<=38 Global ETA~00:08
+  Physical=3 Reused=0 | Distinct hardware groups=3
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [######--------------] 3/9 (33.3% of budget cap=9); remaining<=6 | Group 4/9 k=1 [##################--] images=67/74 (90.5%) | elapsed=00:03 ETA~00:04 | Physical=3 Reused=0 Requests=4 Attempts=4 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:14 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:03
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [#-------------------] images=6/74 (8.1%) | elapsed=00:03 ETA~00:04 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [######--------------] images=25/74 (33.8%) | elapsed=00:04 ETA~00:04 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:14 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [######--------------] images=25/74 (33.8%) | elapsed=00:04 ETA~00:04 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [###########---------] images=43/74 (58.1%) | elapsed=00:04 ETA~00:04 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:14 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [###########---------] images=43/74 (58.1%) | elapsed=00:04 ETA~00:04 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [################----] images=61/74 (82.4%) | elapsed=00:04 ETA~00:03 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:15 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 4/41 (remaining limit) | 4/41 of budget cap (9.8%) remaining<=37 Global ETA~00:09
+  Physical=4 Reused=0 | Distinct hardware groups=4
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [########------------] 4/9 (44.4% of budget cap=9); remaining<=5 | Group 5/9 k=2 [################----] images=61/74 (82.4%) | elapsed=00:04 ETA~00:03 | Physical=4 Reused=0 Requests=5 Attempts=5 Interrupted=0 Complete=4 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#-------------------] images=6/74 (8.1%) | elapsed=00:04 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:15 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#-------------------] images=6/74 (8.1%) | elapsed=00:04 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:04
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [######--------------] images=24/74 (32.4%) | elapsed=00:04 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:15 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [######--------------] images=25/74 (33.8%) | elapsed=00:04 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [###########---------] images=44/74 (59.5%) | elapsed=00:05 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:15 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [############--------] images=45/74 (60.8%) | elapsed=00:05 ETA~00:03 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#################---] images=64/74 (86.5%) | elapsed=00:05 ETA~00:02 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: beam | elapsed=00:15 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 5/41 (remaining limit) | 5/41 of budget cap (12.2%) remaining<=36 Global ETA~00:08
+  Physical=5 Reused=0 | Distinct hardware groups=5
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[BEAM] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#################---] images=64/74 (86.5%) | elapsed=00:05 ETA~00:02 | Physical=5 Reused=0 Requests=6 Attempts=6 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [##------------------] images=8/74 (10.8%) | elapsed=00:05 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: beam | elapsed=00:16 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [##------------------] images=8/74 (10.8%) | elapsed=00:05 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [#######-------------] images=28/74 (37.8%) | elapsed=00:05 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: beam | elapsed=00:16 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:05
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [#######-------------] images=28/74 (37.8%) | elapsed=00:05 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [############--------] images=47/74 (63.5%) | elapsed=00:06 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: beam | elapsed=00:16 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [############--------] images=47/74 (63.5%) | elapsed=00:06 ETA~00:02 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [##################--] images=67/74 (90.5%) | elapsed=00:06 ETA~00:01 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: beam | elapsed=00:16 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 6/41 (remaining limit) | 6/41 of budget cap (14.6%) remaining<=35 Global ETA~00:07
+  Physical=6 Reused=0 | Distinct hardware groups=6
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[BEAM] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=3 [##################--] images=67/74 (90.5%) | elapsed=00:06 ETA~00:01 | Physical=6 Reused=0 Requests=7 Attempts=7 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [##------------------] images=10/74 (13.5%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:16 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [##------------------] images=11/74 (14.9%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [########------------] images=30/74 (40.5%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:17 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [########------------] images=30/74 (40.5%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [#############-------] images=49/74 (66.2%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:17 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:06
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [#############-------] images=49/74 (66.2%) | elapsed=00:06 ETA~00:01 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [##################--] images=68/74 (91.9%) | elapsed=00:07 ETA~00:00 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:17 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 7/41 (remaining limit) | 7/41 of budget cap (17.1%) remaining<=34 Global ETA~00:06
+  Physical=7 Reused=0 | Distinct hardware groups=7
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [##################--] images=68/74 (91.9%) | elapsed=00:07 ETA~00:00 | Physical=7 Reused=0 Requests=8 Attempts=8 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [###-----------------] images=12/74 (16.2%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:17 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [###-----------------] images=12/74 (16.2%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [########------------] images=32/74 (43.2%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:17 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [########------------] images=32/74 (43.2%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [############--------] images=48/74 (64.9%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:18 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [############--------] images=48/74 (64.9%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [##################--] images=67/74 (90.5%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[WAITING] Phase: beam | elapsed=00:18 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 0/4 current=1/4 (beam) | finished=none | elapsed=00:07
+  Logical evaluations: 8/41 (remaining limit) | 8/41 of budget cap (19.5%) remaining<=33 Global ETA~00:05
+  Physical=8 Reused=0 | Distinct hardware groups=8
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [#################---] 8/9 (88.9% of budget cap=9); remaining<=1 | Group 9/9 k=3 [##################--] images=68/74 (91.9%) | elapsed=00:07 ETA~00:00 | Physical=8 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=1/4 (beam) | finished=beam | elapsed=00:08
+  Logical evaluations: 9/41 (remaining limit) | 9/41 of budget cap (22.0%) remaining<=32 Global ETA~00:04
+  Physical=9 Reused=0 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] [####################] 9/9 (100.0% of budget cap=9); remaining<=0 | elapsed=00:07 ETA~00:00 | Physical=9 Reused=0 Requests=9 Attempts=9 Interrupted=0 Complete=9 Incomplete=0 | Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[BEAM] Completed | 9/9 | reason=budget_exhausted | Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=1/4 (beam) | finished=beam | elapsed=00:08
+  Logical evaluations: 9/41 (remaining limit) | 9/41 of budget cap (22.0%) remaining<=32 Global ETA~00:04
+  Physical=9 Reused=0 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] Starting
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 9/41 (remaining limit) | 9/41 of budget cap (22.0%) remaining<=32 Global ETA~00:04
+  Physical=9 Reused=0 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | elapsed=00:00 ETA~00:04 | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[WAITING] Phase: random:42 | elapsed=00:18 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 14/41 (remaining limit) | 14/41 of budget cap (34.1%) remaining<=27 Global ETA~00:04
+  Physical=9 Reused=5 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#-------------------] images=5/74 (6.8%) | elapsed=00:00 ETA~00:03 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:18 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 14/41 (remaining limit) | 14/41 of budget cap (34.1%) remaining<=27 Global ETA~00:04
+  Physical=9 Reused=5 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [######--------------] images=24/74 (32.4%) | elapsed=00:00 ETA~00:03 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 14/41 (remaining limit) | 14/41 of budget cap (34.1%) remaining<=27 Global ETA~00:04
+  Physical=9 Reused=5 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [###########---------] images=44/74 (59.5%) | elapsed=00:00 ETA~00:02 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:18 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 14/41 (remaining limit) | 14/41 of budget cap (34.1%) remaining<=27 Global ETA~00:04
+  Physical=9 Reused=5 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [###########---------] images=44/74 (59.5%) | elapsed=00:00 ETA~00:02 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 14/41 (remaining limit) | 14/41 of budget cap (34.1%) remaining<=27 Global ETA~00:04
+  Physical=9 Reused=5 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#################---] images=63/74 (85.1%) | elapsed=00:00 ETA~00:02 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:19 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 14/41 (remaining limit) | 14/41 of budget cap (34.1%) remaining<=27 Global ETA~00:04
+  Physical=9 Reused=5 | Distinct hardware groups=9
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#################---] images=63/74 (85.1%) | elapsed=00:00 ETA~00:02 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [#-------------------] images=7/74 (9.5%) | elapsed=00:00 ETA~00:02 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:19 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:08
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [#-------------------] images=7/74 (9.5%) | elapsed=00:00 ETA~00:02 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [#######-------------] images=26/74 (35.1%) | elapsed=00:01 ETA~00:02 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:19 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [#######-------------] images=27/74 (36.5%) | elapsed=00:01 ETA~00:02 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [############--------] images=47/74 (63.5%) | elapsed=00:01 ETA~00:02 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:19 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [############--------] images=48/74 (64.9%) | elapsed=00:01 ETA~00:01 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [##################--] images=68/74 (91.9%) | elapsed=00:01 ETA~00:01 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:20 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 15/41 (remaining limit) | 15/41 of budget cap (36.6%) remaining<=26 Global ETA~00:03
+  Physical=10 Reused=5 | Distinct hardware groups=10
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [#############-------] 6/9 (66.7% of budget cap=9); remaining<=3 | Group 7/9 k=2 [##################--] images=70/74 (94.6%) | elapsed=00:01 ETA~00:01 | Physical=1 Reused=5 Requests=7 Attempts=2 Interrupted=0 Complete=6 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 16/41 (remaining limit) | 16/41 of budget cap (39.0%) remaining<=25 Global ETA~00:02
+  Physical=11 Reused=5 | Distinct hardware groups=11
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [####----------------] images=15/74 (20.3%) | elapsed=00:01 ETA~00:01 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:20 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:09
+  Logical evaluations: 16/41 (remaining limit) | 16/41 of budget cap (39.0%) remaining<=25 Global ETA~00:02
+  Physical=11 Reused=5 | Distinct hardware groups=11
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [####----------------] images=15/74 (20.3%) | elapsed=00:01 ETA~00:01 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:10
+  Logical evaluations: 16/41 (remaining limit) | 16/41 of budget cap (39.0%) remaining<=25 Global ETA~00:02
+  Physical=11 Reused=5 | Distinct hardware groups=11
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [#########-----------] images=34/74 (45.9%) | elapsed=00:02 ETA~00:01 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:20 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:10
+  Logical evaluations: 16/41 (remaining limit) | 16/41 of budget cap (39.0%) remaining<=25 Global ETA~00:02
+  Physical=11 Reused=5 | Distinct hardware groups=11
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [##########----------] images=37/74 (50.0%) | elapsed=00:02 ETA~00:01 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:10
+  Logical evaluations: 16/41 (remaining limit) | 16/41 of budget cap (39.0%) remaining<=25 Global ETA~00:02
+  Physical=11 Reused=5 | Distinct hardware groups=11
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [###############-----] images=57/74 (77.0%) | elapsed=00:02 ETA~00:00 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: random:42 | elapsed=00:20 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 1/4 current=2/4 (random:42) | finished=beam | elapsed=00:10
+  Logical evaluations: 16/41 (remaining limit) | 16/41 of budget cap (39.0%) remaining<=25 Global ETA~00:02
+  Physical=11 Reused=5 | Distinct hardware groups=11
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=8/12 (66.7%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [###############-----] 7/9 (77.8% of budget cap=9); remaining<=2 | Group 8/9 k=3 [###############-----] images=59/74 (79.7%) | elapsed=00:02 ETA~00:00 | Physical=2 Reused=5 Requests=8 Attempts=3 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=6/12 (50.0%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 2/4 current=2/4 (random:42) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 18/41 (remaining limit) | 18/41 of budget cap (43.9%) remaining<=23 Global ETA~00:01
+  Physical=12 Reused=6 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] [####################] 9/9 (100.0% of budget cap=9); remaining<=0 | elapsed=00:02 ETA~00:00 | Physical=3 Reused=6 Requests=9 Attempts=3 Interrupted=0 Complete=9 Incomplete=0 | Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:42] Completed | 9/9 | reason=budget_exhausted | Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 2/4 current=2/4 (random:42) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 18/41 (remaining limit) | 18/41 of budget cap (43.9%) remaining<=23 Global ETA~00:01
+  Physical=12 Reused=6 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] Starting
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 18/41 (remaining limit) | 18/41 of budget cap (43.9%) remaining<=23 Global ETA~00:01
+  Physical=12 Reused=6 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [--------------------] 0/9 (0.0% of budget cap=9); remaining<=9 | elapsed=00:00 ETA~00:01 | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[WAITING] Phase: random:2026 | elapsed=00:20 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 20/41 (remaining limit) | 20/41 of budget cap (48.8%) remaining<=21 Global ETA~00:01
+  Physical=12 Reused=8 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [####----------------] 2/9 (22.2% of budget cap=9); remaining<=7 | cache hit | elapsed=00:00 ETA~00:01 | Physical=0 Reused=2 Requests=3 Attempts=0 Interrupted=0 Complete=2 Incomplete=0 | Best Search ASR=2/12 (16.7%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 23/41 (remaining limit) | 23/41 of budget cap (56.1%) remaining<=18 Global ETA~00:01
+  Physical=12 Reused=11 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [####----------------] images=15/74 (20.3%) | elapsed=00:00 ETA~00:01 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:2026 | elapsed=00:21 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 23/41 (remaining limit) | 23/41 of budget cap (56.1%) remaining<=18 Global ETA~00:01
+  Physical=12 Reused=11 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#####---------------] images=20/74 (27.0%) | elapsed=00:00 ETA~00:01 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:10
+  Logical evaluations: 23/41 (remaining limit) | 23/41 of budget cap (56.1%) remaining<=18 Global ETA~00:01
+  Physical=12 Reused=11 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [##########----------] images=39/74 (52.7%) | elapsed=00:00 ETA~00:01 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:2026 | elapsed=00:21 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:11
+  Logical evaluations: 23/41 (remaining limit) | 23/41 of budget cap (56.1%) remaining<=18 Global ETA~00:01
+  Physical=12 Reused=11 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [###########---------] images=42/74 (56.8%) | elapsed=00:00 ETA~00:01 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:11
+  Logical evaluations: 23/41 (remaining limit) | 23/41 of budget cap (56.1%) remaining<=18 Global ETA~00:01
+  Physical=12 Reused=11 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [################----] images=61/74 (82.4%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[WAITING] Phase: random:2026 | elapsed=00:21 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 2/4 current=3/4 (random:2026) | finished=beam,random:42 | elapsed=00:11
+  Logical evaluations: 23/41 (remaining limit) | 23/41 of budget cap (56.1%) remaining<=18 Global ETA~00:01
+  Physical=12 Reused=11 | Distinct hardware groups=12
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [###########---------] 5/9 (55.6% of budget cap=9); remaining<=4 | Group 6/9 k=2 [#################---] images=63/74 (85.1%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=5 Requests=6 Attempts=1 Interrupted=0 Complete=5 Incomplete=0 | Best Search ASR=4/12 (33.3%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 3/4 current=3/4 (random:2026) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 27/41 (remaining limit) | 27/41 of budget cap (65.9%) remaining<=14 Global ETA~00:00
+  Physical=13 Reused=14 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] [####################] 9/9 (100.0% of budget cap=9); remaining<=0 | elapsed=00:00 ETA~00:00 | Physical=1 Reused=8 Requests=9 Attempts=1 Interrupted=0 Complete=9 Incomplete=0 | Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[RANDOM:2026] Completed | 9/9 | reason=budget_exhausted | Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 3/4 current=3/4 (random:2026) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 27/41 (remaining limit) | 27/41 of budget cap (65.9%) remaining<=14 Global ETA~00:00
+  Physical=13 Reused=14 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] Starting
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 27/41 (remaining limit) | 27/41 of budget cap (65.9%) remaining<=14 Global ETA~00:00
+  Physical=13 Reused=14 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [--------------------] 0/14 (0.0% of budget cap=14); remaining<=14 | elapsed=00:00 ETA~00:00 | Physical=0 Reused=0 Requests=0 Attempts=0 Interrupted=0 Complete=0 Incomplete=0 | Best=unavailable
+[WAITING] Phase: exhaustive | elapsed=00:21 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 30/41 (remaining limit) | 30/41 of budget cap (73.2%) remaining<=11 Global ETA~00:00
+  Physical=13 Reused=17 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [####----------------] 3/14 (21.4% of budget cap=14); remaining<=11 | cache hit | elapsed=00:00 ETA~00:00 | Physical=0 Reused=3 Requests=4 Attempts=0 Interrupted=0 Complete=3 Incomplete=0 | Best Search ASR=3/12 (25.0%) Preservation=9/10 (90.0%) faults=1 feasible=True
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 34/41 (remaining limit) | 34/41 of budget cap (82.9%) remaining<=7 Global ETA~00:00
+  Physical=13 Reused=21 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##########----------] 7/14 (50.0% of budget cap=14); remaining<=7 | Group 8/14 k=2 [###-----------------] images=13/74 (17.6%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: exhaustive | elapsed=00:22 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 34/41 (remaining limit) | 34/41 of budget cap (82.9%) remaining<=7 Global ETA~00:00
+  Physical=13 Reused=21 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##########----------] 7/14 (50.0% of budget cap=14); remaining<=7 | Group 8/14 k=2 [####----------------] images=15/74 (20.3%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 34/41 (remaining limit) | 34/41 of budget cap (82.9%) remaining<=7 Global ETA~00:00
+  Physical=13 Reused=21 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##########----------] 7/14 (50.0% of budget cap=14); remaining<=7 | Group 8/14 k=2 [#########-----------] images=34/74 (45.9%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: exhaustive | elapsed=00:22 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:11
+  Logical evaluations: 34/41 (remaining limit) | 34/41 of budget cap (82.9%) remaining<=7 Global ETA~00:00
+  Physical=13 Reused=21 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##########----------] 7/14 (50.0% of budget cap=14); remaining<=7 | Group 8/14 k=2 [#########-----------] images=35/74 (47.3%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:12
+  Logical evaluations: 34/41 (remaining limit) | 34/41 of budget cap (82.9%) remaining<=7 Global ETA~00:00
+  Physical=13 Reused=21 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##########----------] 7/14 (50.0% of budget cap=14); remaining<=7 | Group 8/14 k=2 [##############------] images=54/74 (73.0%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: exhaustive | elapsed=00:22 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:12
+  Logical evaluations: 34/41 (remaining limit) | 34/41 of budget cap (82.9%) remaining<=7 Global ETA~00:00
+  Physical=13 Reused=21 | Distinct hardware groups=13
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##########----------] 7/14 (50.0% of budget cap=14); remaining<=7 | Group 8/14 k=2 [##############------] images=55/74 (74.3%) | elapsed=00:00 ETA~00:00 | Physical=0 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=7 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:12
+  Logical evaluations: 35/41 (remaining limit) | 35/41 of budget cap (85.4%) remaining<=6 Global ETA~00:00
+  Physical=14 Reused=21 | Distinct hardware groups=14
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [###########---------] 8/14 (57.1% of budget cap=14); remaining<=6 | elapsed=00:00 ETA~00:00 | Physical=1 Reused=7 Requests=8 Attempts=1 Interrupted=0 Complete=8 Incomplete=0 | Best Search ASR=5/12 (41.7%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[WAITING] Phase: exhaustive | elapsed=00:22 | last observed progress=00:00 ago | process active; waiting; advancement unconfirmed
+[CAMPAIGN] Methods completed: 3/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026 | elapsed=00:12
+  Logical evaluations: 37/41 (remaining limit) | 37/41 of budget cap (90.2%) remaining<=4 Global ETA~00:00
+  Physical=14 Reused=23 | Distinct hardware groups=14
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [##############------] 10/14 (71.4% of budget cap=14); remaining<=4 | elapsed=00:00 ETA~00:00 | Physical=1 Reused=9 Requests=10 Attempts=1 Interrupted=0 Complete=10 Incomplete=0 | Best Search ASR=7/12 (58.3%) Preservation=8/10 (80.0%) faults=2 feasible=True
+[CAMPAIGN] Methods completed: 4/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026,exhaustive | elapsed=00:12
+  Logical evaluations: 41/41 (remaining limit) | 41/41 of budget cap (100.0%) remaining<=0 Global ETA~00:00
+  Physical=14 Reused=27 | Distinct hardware groups=14
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] [####################] 14/14 (100.0% of budget cap=14); remaining<=0 | elapsed=00:01 ETA~00:00 | Physical=1 Reused=13 Requests=14 Attempts=1 Interrupted=0 Complete=14 Incomplete=0 | Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[EXHAUSTIVE] Completed | 14/14 | reason=domain_exhausted | Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 4/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026,exhaustive | elapsed=00:12
+  Logical evaluations: 41/41 (remaining limit) | 41/41 of budget cap (100.0%) remaining<=0 Global ETA~00:00
+  Physical=14 Reused=27 | Distinct hardware groups=14
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True
+[CAMPAIGN] Methods completed: 4/4 current=4/4 (exhaustive) | finished=beam,random:42,random:2026,exhaustive | elapsed=00:12
+  Logical evaluations: 41/41 (remaining limit) | 41/41 of budget cap (100.0%) remaining<=0 Global ETA~00:00
+  Physical=14 Reused=27 | Distinct hardware groups=14
+  Crashes=0 Recoveries=0 Golden rechecks=0 | Group recoveries=0 Timeouts=0 Recovery time=00:00
+  Global Best Search ASR=9/12 (75.0%) Preservation=7/10 (70.0%) faults=3 feasible=True

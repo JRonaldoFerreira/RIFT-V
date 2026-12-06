@@ -1,0 +1,21 @@
+{
+  "baseline_sources": {
+    "adaptive_campaign.py": "2b9dc6fde1c9b36bdaa6f3ec71eedfa6013c7e3278ad530b8c12d195d6339efb",
+    "adaptive_progress.py": "433a5d245a9cf4981ec8b60de2bd930d35a3f408ce6ce67f1c9408d499dfe919",
+    "adaptive_protocol.py": "689d757f29f822736124935411b0bf7773e7b7882f6c1345e44dae8394e191f4",
+    "adaptive_sfi.py": "a64c619cb76b78b1d59147f63a8d9ddf446bdb7a80103c1aa33b933db95d5935",
+    "adaptive_storage.py": "ad80524a22adaed3d13d764e84f5ae6d3e69fc11be856257c4b72aad7a3639db",
+    "cli.py": "e5cf42aa4679b91fdbe6b9cfd920ac666dc371d69c6db74a4dfb7108c78bccfb",
+    "experiment.py": "d69c2ee0072680ef5a8b2cdebdddfd1d2687c6f1912c6d614fbe7e4262ed84f3",
+    "transition_discovery.py": "7e062a7b10fc99ec03279f82cb12ac6dd2376a048b3dd3ae35260f63e1ac9639",
+    "__init__.py": "0346e613c91e98e4802e5f846f08a32d6d78dc1e64edd2869927352e0dba73cf"
+  },
+  "audit_artifacts_byte_identical": true,
+  "selected_seeds_identical": true,
+  "transition_profiles_identical": 90,
+  "individual_transition_metrics_identical": 180,
+  "recommendations_identical": true,
+  "serial_commands_identical": true,
+  "conventional_sfi_executed": false,
+  "physical_hardware_accessed": false
+}

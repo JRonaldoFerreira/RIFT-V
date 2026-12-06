@@ -1,160 +1,204 @@
-# Progresso das campanhas adaptativas
+# Progresso e diagnóstico das campanhas adaptativas
 
-As regras atuais de ETA instável, progresso global, censura operacional e métricas
-por fase estão em [Execução adaptativa e validade experimental](adaptive_resilience.md).
-As contagens de testes abaixo registram a entrega anterior do acompanhamento.
+Atualização de 05/12/2026. Esta implementação é exclusiva do host: nenhuma SFI
+convencional, recompilação/gravação do firmware de dispositivo ou campanha física foi iniciada
+para validar a correção.
 
-O acompanhamento é exclusivo do host Python. Beam, buscas aleatórias por semente,
-referência exaustiva, golden limitado e validação independente mostram a fase atual.
-Não há novos comandos UART, dependências, compilação ou flash necessários para
-essa melhoria. O acompanhamento convencional em `uart.py` permanece intacto.
+## Diagnóstico confirmado
 
-No PowerShell, a partir de `C:\Downloads\tinymlfi\framework_jose`:
+O silêncio tinha várias causas combinadas:
 
-```powershell
-riftv configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-search --run-dir runs/adaptive_register_progress_20261203
-```
+1. `riftv/__init__.py` importava antecipadamente Experiment, pandas, NumPy e
+   módulos de análise, antes mesmo da execução de `cli.main()`.
+2. A CLI carregava configuração e Experiment antes de criar o acompanhamento.
+3. O construtor de AdaptiveCampaign verificava o diretório e executava
+   `split_images()` sem anunciar a operação nem proteger sua interrupção.
+4. `search()` executava `scan_transitions()` antes de anunciar a auditoria SFI.
+   A análise importava a SFI e a busca a importava novamente.
+5. A leitura, hashes, referências golden, agrupamento e ranking da SFI não tinham
+   eventos granulares. O processamento das 90 transições também não tinha eventos.
+   Cada transição reconstruía índices e linhas de observações já conhecidos.
+6. `--adaptive-progress-interval` era apenas um throttle. O renderer dependia
+   de eventos da execução, inclusive de polls da serial; não havia monitor
+   independente capaz de aparecer durante uma leitura bloqueante ou cálculo.
+7. Os blocos de tratamento e encerramento começavam depois da auditoria e da
+   análise. Uma interrupção nessas fases não tinha diagnóstico nem finalização.
 
-Esse comando executa somente a busca com o firmware adaptativo compatível já
-gravado. O YAML atual usa COM3, `usb_serial_jtag`, 100 imagens de descoberta e validação
-independente habilitada. A exaustiva está **desativada** nesse arquivo: seu limite
-configurado de 793 não entra na lista de métodos nem no orçamento do painel.
-O orçamento lógico configurado para beam e três sementes é de até 360 consultas;
-o painel reduz cada limite ao domínio compatível efetivamente importado da SFI.
-Nenhuma dessas opções experimentais é alterada pela apresentação.
+## Implementação e limites do acompanhamento
 
-## Modos e intervalo
+As exportações pesadas do pacote são lazy e preservam `from riftv import
+Experiment`. A CLI faz uma leitura leve das opções de apresentação no YAML
+para respeitar `off`; anuncia a inicialização antes de importar os módulos
+experimentais pesados e antes da validação completa da configuração.
 
-O padrão `auto` usa uma linha compacta com retorno de carro em terminal interativo,
-sem sequências ANSI. Alterações do melhor resultado e eventos excepcionais deixam
-linhas visíveis. Saída redirecionada e terminais `dumb` usam linhas periódicas.
-`plain` sempre usa linhas, sem caracteres de controle; `off` desliga a apresentação
-e preserva todos os registros experimentais. A saída de progresso vai para stderr.
+Um único AdaptiveProgress acompanha configuração, imports pesados, diretório,
+split, hashes, importação, transições, hardware, golden, busca e relatórios.
+O construtor e as operações públicas também funcionam fora da CLI. Seus blocos
+`finally` encerram a thread e fecham a serial quando a campanha é sua proprietária.
+Clientes injetados continuam sob responsabilidade de quem os forneceu.
 
-```powershell
-# Linhas periódicas, inclusive para arquivo de log:
-riftv configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-search --run-dir runs/adaptive_register_progress_20261203 --adaptive-progress plain --adaptive-progress-interval 3 2> adaptive_progress.log
+O monitor usa `threading.Event`, `RLock` e relógio monotônico. Ele só lê o estado
+de apresentação e escreve terminal/log: não chama inferências, não acessa serial,
+não escreve checkpoint e não modifica observações. O intervalo agora produz
+heartbeat mesmo sem novos eventos. O runtime Python, o escalonador do sistema,
+extensões que retêm o GIL ou um destino de saída bloqueado podem atrasar a emissão.
 
-# Sem apresentação; checkpoint, trajetória e observações continuam ativos:
-riftv configs/registerfi_adaptive_com3_20261202.yaml --step adaptive-search --run-dir runs/adaptive_register_progress_20261203 --adaptive-progress off
-```
+`process active` significa que o monitor conseguiu executar; **não comprova
+avanço da operação principal**. `last observed progress` mede o tempo desde uma
+contagem ou conclusão observada. Polls vazios e heartbeats não reiniciam esse
+relógio. Após `max(10 s, 3 intervalos)` sem avanço aparece `prolonged wait`.
+Não há percentuais nem ETAs para operações sem total conhecido.
 
-Também é possível definir uma seção **no nível principal** do YAML:
+Os eventos SFI mostram caminho/tamanho do CSV, hashes, leitura, observações,
+grupos, ranking, duração e resultado PASSED/BLOCKED. Nenhuma importação executa
+injeções convencionais. A análise mostra as 90 transições, a transição corrente,
+os grupos internos, observações por grupo e ETA proporcional ao trabalho observado.
+O total de transições não é apresentado como orçamento da busca.
 
-```yaml
-adaptive_progress:
-  mode: auto         # auto | plain | off
-  interval_s: 2.0    # número finito e positivo
-```
+A busca audita a SFI uma vez e entrega é análise os objetos dessa mesma chamada.
+A análise isolada continua fazendo sua própria auditoria. Não há cache de auditoria
+em disco ou entre execuções: cada retomada verifica os hashes novamente.
+índices/linhas fixas das observações são preparados uma vez em memória; seleção,
+denominadores, métricas e ordenação permanecem iguais.
 
-Os argumentos da CLI prevalecem sobre o YAML. Essa seção fica fora de
-`adaptive`: overrides de modo e intervalo pela CLI nao alteram a identidade.
-O hash do YAML integra o contexto: editar o arquivo exige um novo experimento.
-`--verbose` continua controlando apenas a saída do PlatformIO.
-Atualizações normais respeitam o intervalo; início/fim de métodos, falhas e
-recuperações aparecem imediatamente, com flush. Heartbeats durante a espera
-UART mantêm a indicação de tempo mesmo quando nenhuma imagem termina.
+Abertura de porta, inicialização, handshake, identidade, espera de resposta,
+timeout, reinicialização, recuperação e reconexão têm indicação explícita.
+As mensagens não enviam novos comandos UART nem mudam prazos ou recuperação.
 
-## Contadores e ETA
+## Modos, arquivo e PowerShell
 
-- `n/limite`: grupos lógicos **confirmados** por método, incluindo cache.
-  Durante a avaliação, `Group n+1/limite` identifica a consulta em andamento.
-- `remaining<=`: máximo de consultas restantes segundo domínio e orçamento.
-  O beam pode gerar menos grupos e `target_asr` pode encerrar antes. Ao terminar
-  um método, seu restante passa a zero e o total da campanha usa o custo real.
-- `k`: cardinalidade do grupo. `images=a/b` conta os resultados já validados e
-  registrados, inclusive observações de crash/timeout após recuperação. Imagens
-  de golden executadas na recuperação têm um contador separado.
-- `Physical`: grupos físicos concluídos; `Reused`: consultas lógicas ao cache.
-  `Requests` conta solicitações lógicas iniciadas, inclusive repetições após
-  interrupção; `Attempts` conta tentativas físicas, inclusive interrompidas. `Interrupted`
-  conta solicitações iniciadas sem confirmação; retomar não apaga esse custo.
-  Esses valores são contagens de grupos, não de transmissões por imagem.
-- `Best`: melhor resultado do método pela mesma ordenação científica, incluindo
-  desempate canônico. Mostra ASR integral, preservação, cardinalidade e se as
-  restrições foram satisfeitas; um resultado inviável é identificado como tal.
-- `elapsed`: relógio monotônico da sessão. Na retomada, soma o tempo físico
-  confirmado nos eventos anteriores; não inclui o intervalo entre sessões nem
-  o tempo perdido em tentativas interrompidas, que não é persistido por grupo.
-- `ETA~`: média móvel das últimas 20 durações físicas confirmadas, com pelo
-  menos duas amostras. Usa inicialmente amostras de outros métodos quando
-  necessário. Cache não acrescenta amostras de duração zero. O trabalho estimado
-  vai até o limite efetivo, é limitado pelo domínio ainda sem medições e desconta
-  a fração das imagens já processadas no grupo atual.
+- `auto`: linha dinâmica por retorno de carro em terminal interativo; saída
+  textual quando redirecionada ou TERM=dumb. Não requer ANSI.
+- `plain`: linhas ASCII com flush, incluindo heartbeats periódicos.
+- `off`: desativa terminal, monitor e arquivo de apresentação. Os registros
+  científicos originais continuam sendo produzidos pelas operações experimentais.
 
-A ETA é aproximada: cache futuro, poda e paradas antecipadas podem reduzi-la;
-falhas e recuperações podem aumentá-la. Não é uma garantia ou uma previsão do
-tempo até o ótimo. Antes de duas amostras aparece `unavailable`; se não resta
-trabalho físico, aparece `00:00`. Os limites configurado e do domínio são
-exibidos separadamente, inclusive para exaustivas truncadas.
+A saída do terminal usa stderr. Os caminhos finais continuam em stdout.
+Se o leitor do terminal fechar, o arquivo já aberto continua recebendo mensagens.
+Falhas de apresentação não são usadas para ignorar falhas experimentais.
 
-Um grupo só avança o contador depois de todas as imagens, ACKs e verificações,
-do cálculo das métricas e da confirmação no checkpoint (ou cache da avaliação
-final). Falhas de protocolo e recuperação fatal não criam grupos concluídos.
-Aplicações parciais, crashes e timeouts geram avisos imediatos.
-
-## Retomada e integridade
-
-O acompanhamento reconstrói grupos, cache, tempos e métodos concluídos a partir
-do checkpoint e dos eventos atômicos já existentes. Lê `candidates.jsonl` uma
-vez ao abrir a busca para recuperar tentativas interrompidas. Não cria arquivos
-experimentais adicionais nem modifica o formato dos artefatos científicos.
-A validacao independente recupera o prefixo confirmado no cache de avaliação ou no
-relatório validado; grupos incompletos são executados novamente.
-
-**Campanhas da versão anterior podem ser incompatíveis.** A identidade já inclui
-hashes de `adaptive_search.py`, `adaptive_campaign.py`, `adaptive_protocol.py` e
-`config.py`, alterados nesta melhoria. A verificação permanece ativa: nenhum hash
-ou checkpoint foi reescrito para forçar retomada. Conclua uma campanha antiga
-usando a versão que a iniciou ou comece com um diretório novo, como no comando
-acima. O firmware antigo precisa ser recompilado para suportar golden limitado.
-Busca e validacao usam o mesmo binario adaptativo atualizado. Campanhas iniciadas nesta versão podem ser
-retomadas com o mesmo `--run-dir`, configuração científica, dados e firmware;
-modo/intervalo de apresentação podem mudar.
-
-## Verificação sem hardware
+`<run-dir>/adaptive_progress.log` é UTF-8, recebe timestamps com fuso, é atualizado
+com flush durante a execução e é aberto em append. Retomar preserva seu histórico.
+Mensagens iniciais ficam temporariamente em memória quando o diretório ainda não
+foi resolvido e são transferidas ao arquivo assim que ele estiver disponível.
+O log não participa dos hashes científicos ou dos checkpoints.
 
 ```powershell
-python -m pytest tests/test_adaptive_progress.py -q
-python scripts/demo_adaptive_progress.py --output validation/adaptive_progress_demo.txt
+Set-Location C:\Downloads\tinymlfi\framework_jose
+
+# Demonstração completa, sem microcontrolador; pausas provam o heartbeat:
+python scripts/demo_adaptive_progress.py --interval 0.5 --slow-seconds 2
+
+# Executar a busca com os mesmos valores de $cfg e $run usados anteriormente:
+python -m riftv.cli $cfg --step adaptive-search --run-dir $run --adaptive-progress plain --adaptive-progress-interval 2
+
+# Acompanhar em outro PowerShell:
+Get-Content "$run\adaptive_progress.log" -Tail 20 -Wait
+
+# Capturar somente stderr sem misturar os caminhos finais de stdout:
+python -m riftv.cli $cfg --step adaptive-search --run-dir $run --adaptive-progress plain 2> terminal_progress.txt
+
+# Pipeline também no Windows PowerShell 5, que transforma stderr em ErrorRecord:
+python scripts/demo_adaptive_progress.py --interval 0.5 2>&1 | ForEach-Object { $_.ToString() } | Tee-Object demo_terminal.txt
+
+# Testes sem hardware:
+python -m pytest tests/test_adaptive_progress.py tests/test_adaptive_observability.py -q
+python -m pytest -q -rs
 ```
 
-A demonstração executa o mecanismo real de busca com feedback e latência de
-imagens sintéticos. Não abre portas seriais e não representa resultados físicos.
-Veja a saída produzida em [adaptive_progress_demo.txt](../validation/adaptive_progress_demo.txt).
-Os testes cobrem métodos/sementes, cache, contadores após commit, retomada
-parcial/concluída, limites, ETA, crashes, timeouts, recuperação fatal, aplicações
-parciais, validação independente, terminais, CLI e igualdade dos resultados científicos
-com a apresentação ligada/desligada.
+O comando da campanha exige o firmware adaptativo compatível já existente, como
+antes. Esta correção de apresentação não exige recompilar ou gravar firmware.
+Não edite o YAML para apenas trocar modo/intervalo: prefira os argumentos da CLI.
 
-A comparação adicional com o `adaptive_search.py` original do Git está em
-[adaptive_progress_regression.json](../validation/adaptive_progress_regression.json):
-sequência física, grupos por método, métricas, vencedores, níveis, contadores,
-checkpoint, trajetória, candidatos e domínio, excluindo apenas durações reais.
-Os comandos enviados pelo protocolo também são comparados nos testes.
+## Contadores e retomada
 
-Verificação local em 03/12/2026:
+`n/limite` conta consultas lógicas confirmadas depois da persistência, incluindo
+cache. `% of budget cap` usa o orçamento configurado: um método que termina cedo
+continua com seu percentual real. `Methods completed` registra conclusão efetiva.
+`Physical` conta avaliações físicas confirmadas; `Reused` conta cache;
+`Requests`, `Attempts` e `Interrupted` preservam tentativas e interrupções.
+`images=a/b` mostra a avaliação atual; golden tem uma barra separada. Crashes,
+timeouts, recuperações, golden de recuperação e tempo de recuperação continuam
+separados. Nenhum grupo interrompido vira resultado concluído por causa do renderer.
 
-- `python -m pytest tests/test_adaptive_progress.py -q`: **29 aprovados**.
-- `python -m pytest -q -rs --ignore=tests/test_adaptive_firmware.py`:
-  **141 aprovados, 11 ignorados**, em 153,46 s. Cinco ignorados precisam de um
-  supervisor físico e seis dependem de modelos ausentes. Os 20 avisos informam
-  orçamentos não restritivos nas pequenas fixtures sintéticas.
-- O módulo excluído contém o teste de compilação C++; nenhum build ou flash foi
-  executado. `riftv --help` e `git diff --check` também foram verificados.
-- Comparação com o código original do commit
-  `12539c6c93e8c9b25d93460f54b29292e0ecc36f`: 56 grupos físicos e 136 consultas
-  lógicas, com igualdade de todo o conteúdo comparado, salvo durações físicas.
-- Uma medição local de 200.000 eventos de imagem sem renderização, com relógio
-  simulado para manter o throttle, levou 0,468 s (aproximadamente 2,34 microssegundos
-  por evento). Essa medição cobre somente o consumidor, sem UART ou tempo de
-  escrita do terminal. Não substitui uma avaliação física de desempenho.
-- Ruff não estava instalado no ambiente; a validação executada foi a suíte Python.
+A ETA da busca usa as últimas 20 durações físicas confirmadas, com pelo menos duas
+amostras. Cache não acrescenta durações zero. Podas, paradas, cache futuro e
+recuperações afetam a estimativa; execução instável desativa a ETA.
 
-Arquivos da implementação: `riftv/adaptive_progress.py`,
-`riftv/adaptive_search.py`, `riftv/adaptive_campaign.py`,
-`riftv/adaptive_protocol.py`, `riftv/config.py`, `riftv/cli.py`,
-`tests/test_adaptive_progress.py`, `scripts/demo_adaptive_progress.py`,
-`README.md`, este documento e os dois artefatos de demonstração/comparação
-em `validation/`. As alterações anteriores dos YAMLs e dos headers de firmware
-foram preservadas.
+Ctrl+C informa fase, tempo, estado conhecido, diretório e comando de retomada,
+inclusive na configuração, preparação e auditoria. Um arquivo presente não é
+prova de checkpoint válido: o acompanhamento só declara validação depois da
+leitura validada pela busca ou de um commit confirmado. Antes disso informa que
+nenhum checkpoint foi validado na sessão. Trabalho incompleto pode ser repetido.
+A CLI termina com código 130. Exceções reais continuam sendo propagadas.
+
+Para retomar, repita o mesmo comando com **o mesmo YAML e o mesmo `--run-dir`**.
+Não apague arquivos nem altere hashes manualmente. A compatibilidade desta correção
+é estrita: `adaptive_compatibility.py` enumera hashes LF/CRLF exatos do código
+anterior e do código revisado. Somente essas substituições são aceitas, todos os
+outros fontes precisam coincidir e o contexto científico completo deve continuar
+produzindo o hash original. O manifesto mantém a identidade original e registra
+os hashes reais em `observability_compatibility`.
+
+Versões científicas anteriores ou fontes não enumerados continuam rejeitados.
+Os manifestos históricos presentes em `runs/` pertencem a outras versóes e não
+foram migrados. Se a retomada rejeitar a identidade, use a versão que produziu
+aquele checkpoint ou um diretório novo; os resultados convencionais SFI podem
+continuar sendo reutilizados desde que passem na auditoria. A compatibilidade
+anterior da correção de escrita atômica permanece restrita é sua própria lista.
+
+## Validação desta entrega
+
+Resultado da suíte completa: **308 aprovados, 11 ignorados**, em 539,62 s.
+Cinco testes ignorados exigem supervisor físico e seis exigem modelos ausentes.
+Os 42 avisos informam orçamentos não restritivos nas fixtures sintéticas.
+Os 67 testes direcionados e a verificação final da API pública também passaram. `compileall`, ajuda da CLI e
+`git diff --check` passaram. A verificação SHA256 confirmou **2.994 arquivos
+preservados** em `runs`, modelos, configurações e `firmware/src`.
+
+Os novos testes cobrem imports leves, mensagens antes de operações lentas,
+importação SFI instrumentada, 90 transições, importação única, heartbeat sem
+eventos, espera serial bloqueante, modos, arquivo atualizado antes do encerramento,
+append, stderr fechado, Ctrl+C em inicialização/execução, encerramento da thread,
+liberação de serial e retomada dos hashes anteriores sem repetir grupos físicos.
+Também verificam rejeição de mudanças em dados/configuração/firmware/fontes.
+Os testes anteriores mantêm comparações de métricas, métodos, cache, orçamentos,
+recuperação, validação independente e comandos do protocolo.
+
+Uma asserção anterior sobre diretórios históricos passou a permitir exclusivamente
+o novo `adaptive_progress.log`; todos os artefatos científicos continuam exigindo
+igualdade byte a byte, inclusive numa retomada rejeitada.
+
+A comparação adicional com os fontes capturados antes da edição confirmou:
+relatórios SFI byte a byte, sementes iguais, 90 perfis iguais, 180 métricas de
+transições individuais iguais e comandos seriais iguais sobre fixtures sintéticas.
+Não representa uma campanha física. Os relatórios estão em:
+
+- [Comparação com os fontes anteriores](../validation/progress_observability_regression.json).
+- [Verificação dos artefatos preservados](../validation/progress_observability_integrity.json).
+- [Demonstração real capturada](../validation/progress_observability_demo.txt).
+- [Pipeline PowerShell](../validation/progress_observability_powershell_pipeline.txt).
+- [Saída stderr pelo CMD](../validation/progress_observability_cmd_stderr.txt).
+- [Testes completos finais](../validation/progress_observability_verified_tests.log).
+- [Testes direcionados finais](../validation/progress_observability_targeted_final.log).
+
+Validação executada em Windows/PowerShell, incluindo pipeline, e no CMD com
+stdout/stderr redirecionados. COM3 não foi aberta nos testes;
+handshake, espera, timeout, crashes e recuperação são exercitados com clientes
+simulados. O terminal integrado do VS Code não foi inspecionado interativamente;
+usa os mesmos modos ASCII/flush, e a demonstração acima permite verificação local.
+Os testes do parser C++ compilam um executável nativo temporário no host;
+nenhum firmware de dispositivo foi recompilado. O protocolo e o firmware não
+foram alterados.
+
+## Arquivos alterados
+
+`riftv/__init__.py`, `riftv/cli.py`, `riftv/experiment.py`,
+`riftv/adaptive_campaign.py`, `riftv/adaptive_progress.py`,
+`riftv/adaptive_protocol.py`, `riftv/adaptive_sfi.py`,
+`riftv/transition_discovery.py`, `riftv/adaptive_storage.py`,
+`riftv/adaptive_compatibility.py`, `scripts/demo_adaptive_progress.py`,
+`tests/test_adaptive_observability.py`, `tests/test_search_validation_protocol.py`,
+este documento e os relatórios `validation/progress_observability_*`.
+`adaptive_search.py` e `adaptive_validation.py` foram inspecionados e não precisaram
+de alterações. As mudanças locais preexistentes no firmware foram preservadas.
