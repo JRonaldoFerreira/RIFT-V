@@ -221,7 +221,7 @@ class Experiment:
 
     def prepare(self) -> CampaignArtifacts:
         """Generate population, sample, write headers, install into firmware."""
-        if self.cfg.balanced_dataset.enabled:
+        if self.cfg.balanced_dataset.enabled and not self.cfg.adaptive.workflow.enabled:
             if any((self.out_dir / name).exists() for name in ("results.jsonl", "sfi_checkpoint.json")):
                 raise ValueError("Balanced SFI already started; resume with --step run, preserve existing preparation")
             from riftv.balanced_dataset import prepare_balanced
@@ -467,6 +467,9 @@ class Experiment:
 
     def run(self, stop_after: Optional[int] = None) -> Path:
         """Capture statistical results (CSV), or run the opt-in adaptive search (JSON)."""
+        if self.cfg.adaptive.workflow.enabled:
+            from riftv.adaptive_workflow import run_workflow
+            return run_workflow(self.cfg, self.out_dir, progress=getattr(self, "adaptive_progress", None))
         if self.cfg.adaptive.enabled:
             return self.adaptive_search()
         import numpy as np
@@ -861,6 +864,17 @@ class Experiment:
         For hybrid campaigns, returns a dict mapping sub-campaign name to CSV path.
         Adaptive campaigns return best_group.json; independent validation is evaluated explicitly.
         """
+        if self.cfg.adaptive.workflow.enabled:
+            from types import SimpleNamespace
+            from riftv.adaptive_workflow import execute_steps
+            steps = {"prepare", "adaptive-run"}
+            if not skip_build:
+                steps.add("build")
+            if not skip_flash:
+                steps.add("flash")
+            return execute_steps(self.cfg, self.out_dir, steps,
+                SimpleNamespace(mnist_pool=None, verbose=verbose, upload_port=None),
+                getattr(self, "adaptive_progress", None))
         if self.cfg.transition_discovery.enabled and self.cfg.transition_discovery.mode != "manual":
             from riftv.transition_discovery import scan_transitions, format_profiles, generate_transition_configs
             profiles, _ = scan_transitions(self.cfg, self.out_dir)

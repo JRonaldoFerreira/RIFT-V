@@ -1,5 +1,7 @@
 # Campanha RegisterFI dirigida no ESP32-C6 (COM3)
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 Este documento descreve o protocolo historico com holdout. Para novas campanhas,
 use [search + validacao independente](adaptive_independent_validation.md).
 Os diretorios e resultados historicos nao devem ser migrados.

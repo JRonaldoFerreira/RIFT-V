@@ -44,7 +44,7 @@ def _observed(operation):
             raise
         finally:
             self.progress.close()
-            if self.owns_client and self.client:
+            if self.owns_client and self.client and not getattr(self, "_retain_client", False):
                 self.client.stream.close()
     return run
 
@@ -95,6 +95,9 @@ class AdaptiveCampaign:
         return self.out / "sfi_source_manifest.json"
 
     def _connect(self):
+        if self.cfg.adaptive.workflow.enabled and getattr(self, "_workflow_connected", False):
+            return
+        self._workflow_phase = "golden_search"
         protocol_path = self.out / "protocol.jsonl"
         if protocol_path.exists():
             telemetry = [json.loads(line) for line in protocol_path.read_text(encoding="utf-8").splitlines()]
@@ -169,7 +172,8 @@ class AdaptiveCampaign:
                             "adaptive_sfi.py", "targeted_metrics.py", "config.py",
                             "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py",
                               "balanced_dataset.py", "transition_discovery.py", "combinatorial_metrics.py",
-                              "golden_cache.py", "output_metrics.py", "adaptive_comparison.py")},
+                              "golden_cache.py", "output_metrics.py", "adaptive_comparison.py",
+                              "adaptive_workflow.py", "scientific_report.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
         manifest_path = self.out / "manifest.json"
         previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
@@ -195,10 +199,19 @@ class AdaptiveCampaign:
             manifest["yaml_sha256"] = sha256(self.cfg._config_path)
             (self.out / "config.yaml").write_bytes(self.cfg._config_path.read_bytes())
         _write(manifest_path, manifest)
+        if self.cfg.adaptive.workflow.enabled:
+            from riftv.adaptive_workflow import minimum_diagnostic
+            minimum_diagnostic(self)
+            self._workflow_connected = True
         self._notify("phase_started", phase="Hardware and golden identity verified")
 
     def _notify(self, event, **fields):
+        if event == "group_started":
+            self._workflow_method = fields.get("method")
         self.progress({"event": event, **fields})
+
+    def _search_event(self, event):
+        self._notify(event["event"], **{k: v for k, v in event.items() if k != "event"})
 
     def _progress_header(self, phase, pool=None):
         fields = {}
@@ -220,6 +233,9 @@ class AdaptiveCampaign:
                      golden_max_attempts=self.cfg.serial.adaptive_golden_max_attempts, **fields)
 
     def _log(self, event):
+        if self.cfg.adaptive.workflow.enabled:
+            event = {**event, "workflow_phase": getattr(self, "_workflow_phase", "connection"),
+                     "workflow_method": getattr(self, "_workflow_method", None)}
         _append(self.out / "protocol.jsonl", {"host_time_ns": time.time_ns(), **event})
 
     def _recover(self, client):
@@ -257,6 +273,7 @@ class AdaptiveCampaign:
         return None
 
     def _evaluate(self, group, phase="search"):
+        self._workflow_phase = phase
         self._notify("evaluation_started", phase=phase, total=len(self.split[phase]))
         start = time.monotonic()
         evaluation_id = uuid.uuid4().hex
@@ -450,6 +467,10 @@ class AdaptiveCampaign:
         captured = {}
         pool = import_sfi(self.cfg, self.out, self.split, strict=not pilot,
                           capture=captured, progress=self.progress.callback)
+        self._workflow_pool = pool
+        if self.cfg.adaptive.workflow.enabled:
+            from riftv.adaptive_workflow import experiment_plan
+            _write(self.out / "experiment_plan.json", experiment_plan(self.cfg, pool, self.split))
         if self.cfg.transition_discovery.enabled:
             if self.cfg.transition_discovery.mode != "manual":
                 raise ValueError("Select a transition and generate a manual YAML before starting hardware search")
@@ -476,7 +497,7 @@ class AdaptiveCampaign:
         self._notify("phase_started", phase="Preparing discovery images")
         self._connect()
         search = AdaptiveSearch(self.cfg.adaptive, pool, self._evaluate, self.out, self.context,
-                                progress=self.progress.callback)
+                                progress=self._search_event)
         if pilot:
             groups = [(pool[0],)]
             for f in (pool[1:] if self.cfg.adaptive.max_group_size >= 2 else []):
@@ -533,6 +554,9 @@ class AdaptiveCampaign:
                     if key not in frozen_keys and key in search.cache and search.cache[key].get("evaluation_completed", True):
                         winners[f"component_{len(frozen_keys)}"] = search.cache[key]
                         frozen_keys.add(key)
+        if self.cfg.adaptive.workflow.enabled:
+            from riftv.adaptive_comparison import freeze_representatives
+            winners = freeze_representatives(search)
         self._notify("phase_started", phase="Freezing selected groups")
         _write(self.out / "best_group.json", {"context": self.context, "frozen": True,
                                               "selected": winners, "excluded_incomplete_methods": excluded,
@@ -588,6 +612,10 @@ class AdaptiveCampaign:
         return self.out / "best_group.json"
 
     def _paired_exports(self, selected):
+        if self.cfg.adaptive.workflow.enabled:
+            # The unified report consumes committed evaluations once, and puts
+            # presentation products at the experiment root; raw data stays here.
+            return
         self._notify("phase_started", phase="Generating scientific and paired comparison reports")
         from riftv.paired_comparison import export_paired
         phases = {"search": {"methods": selected, "image_ids": self.split["search"]}}
@@ -684,16 +712,19 @@ class AdaptiveCampaign:
         lock_path = self.out / "evaluation_started.json"
         if lock_path.exists() and json.loads(lock_path.read_text(encoding="utf-8")) != lock:
             raise ValueError("Frozen groups changed after evaluation started.")
-        import_sfi(self.cfg, self.out, self.split, strict=True, progress=self.progress.callback)
+        self._workflow_pool = import_sfi(self.cfg, self.out, self.split, strict=True, progress=self.progress.callback)
         self._progress_header("validation")
         self._connect()
         if frozen["context"] != self.context or not frozen.get("frozen"):
             raise ValueError("Frozen winner context does not match this firmware/data/config.")
         # This durable lock precedes the FIRST validation inference, including golden.
         _write(lock_path, lock)
+        from riftv.adaptive_validation import validation_exposure
+        validation_exposure(self.cfg, self.out, self.context, lock["selected_groups_sha256"])
         self._notify("phase_started", phase="Independent dataset: evaluating frozen groups")
         discovery_golden = list(self.client.golden.values())
         self.client.golden_image_range = (self.discovery_count, self.client.capabilities["image_count"])
+        self._workflow_phase = "golden_validation"
         validation_golden = self.client.run_golden()
         from riftv.adaptive_validation import labels_from_validation
         expected_labels = labels_from_validation(self.cfg)

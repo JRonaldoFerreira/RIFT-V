@@ -1,5 +1,7 @@
 # SFI balanceada e descoberta de transições
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 O perfil novo usa o mesmo LeNet-5 INT8, sem reexportação nem alteração da
 quantização. A população direcionada contém `[a7, a0, a1, t0, t1, s7]`, com
 falhas individuais transientes, um slot, amostragem estratificada por operador,
@@ -262,4 +264,4 @@ caminhos v2 exigem preparacao explicita. Manifestos com divisao 30/10 sao recusa
 e seus checkpoints nao podem ser retomados com a nova metodologia. Nenhuma
 campanha SFI longa nem flash foi executado por esta atualizacao. Veja
 [protocolo completo e comandos](adaptive_independent_validation.md) e
-[relatorio desta implementacao](../validation/search_validation_v2/implementation_report.md).
+[relatorio desta implementacao](../../validation/search_validation_v2/implementation_report.md).

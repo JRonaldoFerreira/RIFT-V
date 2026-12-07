@@ -1,0 +1,45 @@
+{
+  "schema": "adaptive-consolidated-v1",
+  "main_yaml": "configs/adaptive_experiment.yaml",
+  "recommended_documentation": "docs/adaptive_experiment.md",
+  "workflow": ["existing_sfi_audit", "firmware_identity_and_capabilities", "minimum_consistency_diagnostic", "development_search", "freeze_profiles_and_components", "independent_validation", "scientific_report"],
+  "main_methods": ["diverse", "random:1337"],
+  "budget_per_method": 90,
+  "historical_sfi": {
+    "path": "runs/registerfi_sfi_balanced_com3_search_validation_v2",
+    "rows_audited": 228000,
+    "selected_seeds": 25,
+    "blockers": [],
+    "new_sfi_executed": false
+  },
+  "fresh_validation": {
+    "path": "models/mnist_final_validation_7_to_1.npz",
+    "source_images": 100,
+    "control_images": 100,
+    "historical_datasets_excluded": 15,
+    "content_and_original_id_overlap": 0,
+    "hardware_predictions_examined": false
+  },
+  "nominal_inference_upper_bound": 68012,
+  "plan": "validation/consolidated_preflight/experiment_plan.json",
+  "cost_exclusions": ["recovery", "interrupted_attempts", "additional_sessions", "firmware_warmups"],
+  "cleanup": {
+    "removed_redundant_yaml_count": 6,
+    "removed_generator": "scripts/generate_adaptive_v3_examples.py",
+    "prior_documentation": "docs/history/",
+    "recovery_git_commit": "3e47b801",
+    "historical_results_deleted": false,
+    "original_register_memory_hybrid_campaigns_preserved": true,
+    "existing_mnist_header_edit_preserved": true
+  },
+  "tests": {
+    "full_regression": {"passed": 353, "skipped": 11, "failures": 0, "xml": "validation/consolidated_full_tests.xml"},
+    "final_workflow_cli_progress_regression": {"passed": 49, "skipped": 0, "failures": 0, "xml": "validation/consolidated_final_tests.xml"},
+    "new_workflow_cases": 18,
+    "backend": "simulated_device_responses",
+    "plot_preview": "validation/consolidated_asr_preservation.png"
+  },
+  "hardware": {"flash_performed": false, "long_campaign_executed": false, "new_hil_results": false},
+  "remaining_physical_verification": ["prepare_build_flash_with_main_yaml", "consistency_gate_on_esp32c6", "complete_search_and_independent_validation"],
+  "limitations": ["one_device_and_model", "MNIST_only", "one_temporal_slot_per_operator", "bounded_search_is_not_global_optimum", "unrecorded_prior_dataset_exposure_cannot_be_detected_automatically"]
+}

@@ -1,5 +1,7 @@
 # Adaptive RegisterFI V3 — revisão metodológica
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 Implementação no checkout `framework_jose`, em 06/12/2026. O objetivo é investigar interações entre falhas transientes na LeNet-5 INT8/MNIST, na ESP32-C6 própria. Nenhuma melhoria de ASR em hardware é afirmada. As campanhas antigas foram preservadas; não foram iniciadas campanhas longas nem gravado firmware na placa.
 
 ## Auditoria anterior à mudança da busca

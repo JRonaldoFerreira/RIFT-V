@@ -19,13 +19,15 @@ dependencies = [
 
 [project.optional-dependencies]
 tf = ["tensorflow>=2.13"]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "matplotlib>=3.7"]
 firmware = ["platformio>=6.1"]
+report = ["matplotlib>=3.7"]
 all = [
     "tensorflow>=2.13",
     "pytest",
     "ruff",
     "platformio>=6.1",
+    "matplotlib>=3.7",
 ]
 
 [project.scripts]

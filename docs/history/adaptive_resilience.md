@@ -1,5 +1,7 @@
 # Execução adaptativa: crashes, progresso e avaliação independente
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 Os limites de crashes e a recuperação de golden incompleto são do host Python.
 A reutilização de golden/perfis após reboot descrita abaixo também exige o
 firmware atualizado com `golden_restore: 1`, disponível na SFI e no adaptativo.

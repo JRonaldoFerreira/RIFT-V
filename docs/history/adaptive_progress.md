@@ -1,5 +1,7 @@
 # Progresso e diagnóstico das campanhas adaptativas
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 Atualização de 05/12/2026. Esta implementação é exclusiva do host: nenhuma SFI
 convencional, recompilação/gravação do firmware de dispositivo ou campanha física foi iniciada
 para validar a correção.
@@ -174,13 +176,13 @@ relatórios SFI byte a byte, sementes iguais, 90 perfis iguais, 180 métricas de
 transições individuais iguais e comandos seriais iguais sobre fixtures sintéticas.
 Não representa uma campanha física. Os relatórios estão em:
 
-- [Comparação com os fontes anteriores](../validation/progress_observability_regression.json).
-- [Verificação dos artefatos preservados](../validation/progress_observability_integrity.json).
-- [Demonstração real capturada](../validation/progress_observability_demo.txt).
-- [Pipeline PowerShell](../validation/progress_observability_powershell_pipeline.txt).
-- [Saída stderr pelo CMD](../validation/progress_observability_cmd_stderr.txt).
-- [Testes completos finais](../validation/progress_observability_verified_tests.log).
-- [Testes direcionados finais](../validation/progress_observability_targeted_final.log).
+- [Comparação com os fontes anteriores](../../validation/progress_observability_regression.json).
+- [Verificação dos artefatos preservados](../../validation/progress_observability_integrity.json).
+- [Demonstração real capturada](../../validation/progress_observability_demo.txt).
+- [Pipeline PowerShell](../../validation/progress_observability_powershell_pipeline.txt).
+- [Saída stderr pelo CMD](../../validation/progress_observability_cmd_stderr.txt).
+- [Testes completos finais](../../validation/progress_observability_verified_tests.log).
+- [Testes direcionados finais](../../validation/progress_observability_targeted_final.log).
 
 Validação executada em Windows/PowerShell, incluindo pipeline, e no CMD com
 stdout/stderr redirecionados. COM3 não foi aberta nos testes;

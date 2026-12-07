@@ -3,6 +3,13 @@
 
 Usage examples:
 
+    # Recommended Adaptive RegisterFI: prepare/build/flash, then complete campaign:
+    riftv configs/adaptive_experiment.yaml --step prepare --step build --step flash
+    riftv configs/adaptive_experiment.yaml --step adaptive-run
+
+    # Repeat adaptive-run to resume; regenerate the report without hardware:
+    riftv configs/adaptive_experiment.yaml --step adaptive-report
+
     # Full pipeline (prepare -> build -> flash -> run -> analyze):
     riftv configs/registerfi_example.yaml
 
@@ -32,9 +39,17 @@ Usage examples:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
+
+def _shell_arguments(values):
+    if os.name == "nt":
+        from subprocess import list2cmdline
+        return list2cmdline([str(value) for value in values])
+    from shlex import join
+    return join([str(value) for value in values])
 
 
 def main() -> None:
@@ -52,10 +67,11 @@ def main() -> None:
             "prepare", "build", "flash", "run", "rebuild-csv",
             "analyze", "overhead", "measure-overhead", "all",
             "adaptive-audit", "adaptive-pilot", "adaptive-search", "adaptive-evaluate",
+            "adaptive-run", "adaptive-report",
             "balanced-dataset", "sfi-plan", "sfi-status", "adaptive-transition-scan",
             "adaptive-transition-generate", "validation-dataset", "compare-experiments",
         ],
-        help="Steps to execute (default: all). adaptive-evaluate validates frozen groups only on independent data. Can be repeated.",
+        help="Steps (default: all). Recommended adaptive-run audits, diagnoses, searches, freezes, validates and reports; repeat to resume. adaptive-report is offline. Can be repeated.",
     )
     parser.add_argument("--verbose", action="store_true", help="Verbose PlatformIO output")
     parser.add_argument("--adaptive-progress", choices=("auto", "plain", "off"), default=None,
@@ -93,7 +109,9 @@ def main() -> None:
             # Lightweight YAML preflight honors YAML off before any presentation.
             # Experiment/config validation still runs below, under the monitor.
             import yaml
-            settings = (yaml.safe_load(args.config.read_text(encoding="utf-8")) or {}).get("adaptive_progress", {})
+            preflight = yaml.safe_load(args.config.read_text(encoding="utf-8")) or {}
+            settings = preflight.get("adaptive_progress", {})
+            consolidated = ((preflight.get("adaptive") or {}).get("workflow") or {}).get("enabled") is True
             mode = args.adaptive_progress if args.adaptive_progress is not None else settings.get("mode", "auto")
             interval = (args.adaptive_progress_interval if args.adaptive_progress_interval is not None
                         else settings.get("interval_s", 2.))
@@ -101,13 +119,12 @@ def main() -> None:
                 progress = AdaptiveProgress(mode, interval)
             except ValueError as exc:
                 parser.error(str(exc))
-            progress.resume_command = "python -m riftv.cli " + " ".join(
-                "'" + arg.replace("'", "''") + "'" for arg in sys.argv[1:])
+            progress.resume_command = "python -m riftv.cli " + _shell_arguments(sys.argv[1:])
             progress.start()
             progress({"event": "phase_started", "phase": "[RIFT-V] Starting adaptive campaign"})
             if args.run_dir:
                 progress({"event": "phase_started", "phase": "[INIT] Checking run directory: " + str(args.run_dir)})
-                progress.attach_log(args.run_dir)
+                progress.attach_log(args.run_dir / "audit" if consolidated else args.run_dir)
         _execute(args, parser, progress)
     except BaseException as exc:
         if progress and not getattr(progress, "failure_reported", False):
@@ -145,10 +162,16 @@ def _execute(args, parser, progress):
     if progress:
         progress.run_dir = exp.out_dir
         if args.run_dir is None and progress.resume_command:
-            progress.resume_command += " --run-dir '" + str(exp.out_dir).replace("'", "''") + "'"
-        progress.attach_log(exp.out_dir)
+            progress.resume_command += " " + _shell_arguments(["--run-dir", exp.out_dir])
+        progress.attach_log(exp.out_dir / "audit" if cfg.adaptive.workflow.enabled else exp.out_dir)
         progress({"event": "phase_started", "phase": "[INIT] Checking run directory: " + str(exp.out_dir)})
     steps = set(args.step) if args.step else {"all"}
+    if cfg.adaptive.workflow.enabled:
+        from riftv.adaptive_workflow import execute_steps
+        print(execute_steps(cfg, exp.out_dir, steps, args, progress))
+        return
+    if steps & {"adaptive-run", "adaptive-report"}:
+        parser.error("adaptive-run/adaptive-report require adaptive.workflow.enabled in the main YAML.")
 
     if "balanced-dataset" in steps:
         from riftv.balanced_dataset import prepare_balanced

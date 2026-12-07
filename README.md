@@ -121,7 +121,7 @@ configs/                 # Example YAML configurations
   multi_injection_memory_example.yaml
   multi_injection_register_example.yaml
   registerfi_sfi_seed.yaml
-  registerfi_adaptive.yaml
+  adaptive_experiment.yaml
 
 firmware/                # ESP32 firmware project
   src/
@@ -348,56 +348,35 @@ Tested examples:
 
 ## Adaptive RegisterFI
 
-O protocolo `search-validation-v2` usa **todas as imagens de descoberta** na
-SFI, na descoberta de transicoes e na busca combinatoria. No perfil balanceado
-sao 400 imagens MNIST, exatamente 40 por classe. Nao existe reserva intermediaria.
-ASR e preservacao consideram apenas imagens golden-correct nos denominadores.
+O fluxo recomendado usa um único [YAML principal](configs/adaptive_experiment.yaml)
+e reutiliza a SFI existente. Audita a proveniência, verifica firmware e comunicação,
+executa um diagnóstico mínimo, compara indivíduos e grupos com uma busca adaptativa
+e uma referência aleatória, congela os perfis, valida em imagens novas e gera o
+relatório científico. Não é necessário executar diagnósticos ou YAMLs separados.
 
-O fluxo e: **SFI balanceada -> analise X -> Y no host -> escolha da transicao ->
-busca -> congelamento dos grupos -> validacao independente**. A selecao manual,
-recomendada e automatica continua usando uma unica SFI para os 90 destinos
-ordenados. Beam, busca aleatoria e referencia exaustiva mantem seus algoritmos.
+No CMD do Windows, a partir da raiz do projeto:
 
-A validacao padrao tem 100 imagens novas da origem e 100 controles, em NPZ
-separado com manifesto. O firmware adaptativo incorpora os dois datasets,
-preservando os IDs de descoberta no prefixo. O golden da busca percorre somente
-a descoberta. Nenhuma inferencia de validacao, incluindo golden e recuperacao,
-ocorre antes de `best_group.json`, `selection_frozen.json` e do bloqueio duravel
-`evaluation_started.json`.
-
-`adaptive-evaluate` executa somente a validacao independente dos grupos
-congelados e retorna `validation_report.json`. Grupos identicos compartilham
-observacoes e cache. Depois do inicio da validacao, a otimizacao fica bloqueada,
-mesmo que a execucao seja interrompida. Os relatorios cientificos comparam Search
-e Validation, sempre com numeradores, denominadores e disponibilidade.
-
-Consulte [o protocolo, a migracao e os comandos PowerShell](docs/adaptive_independent_validation.md),
-[a descoberta balanceada](docs/balanced_transition_discovery.md),
-[os algoritmos e orcamentos](docs/adaptive_multilevel.md),
-[o progresso](docs/adaptive_progress.md) e [crashes e incompletude](docs/adaptive_resilience.md).
-
-Omitir `adaptive` ou definir `adaptive.enabled: false` mantem as campanhas SFI
-convencionais, MemoryFI, hibridas e grupos estaticos. `adaptive-search` retoma
-somente campanhas com contexto identico. YAML, modelo, datasets, origem SFI,
-firmware, codigo host e IDs de busca participam da identidade experimental.
-
-Opcoes antigas `holdout_fraction`, `holdout_image_ids` e
-`balanced_dataset.search_per_class` sao rejeitadas com instrucao de migracao.
-Campanhas, NPZs, manifestos e checkpoints historicos devem permanecer intactos;
-use novos caminhos e a versao original do codigo para retomar o protocolo antigo.
-`compare-experiments` consegue ler relatorios antigos separadamente e rejeita
-misturar protocolos distintos.
-
-O progresso funciona no PowerShell (`--adaptive-progress plain` ou `off`).
-Os testes usam hardware simulado; nao comprovam aplicacao fisica dos bits.
-Os comandos desta atualizacao nao executam automaticamente SFI longa nem flash.
-
-```powershell
-Set-Location C:\Downloads\tinymlfi\framework_jose
-python -m pytest tests -q
-# Preparacao e execucao real: seguir a sequencia completa no documento abaixo.
-# docs/adaptive_independent_validation.md
+```bat
+python -m riftv.cli configs\adaptive_experiment.yaml --step prepare --step build --step flash
+python -m riftv.cli configs\adaptive_experiment.yaml --step adaptive-run
 ```
+
+Repita `adaptive-run` para retomar. Para regenerar os produtos sem hardware,
+use `--step adaptive-report`. O padrão 7 → 1 grava em `runs/adaptive_final_7_to_1/`:
+`scientific_report.md`, `summary.csv`, `individual_vs_combination.csv`,
+`independent_validation.csv`, `experiment_manifest.json` e cinco gráficos SVG.
+Registros brutos, diagnósticos e checkpoints ficam em `audit/`.
+
+As métricas principais são ASR integral, preservação, disponibilidade, aplicação
+completa, ganhos global/local e custo. Os relatórios distinguem exatamente k de
+até k falhas, resultados de busca de validação independente, ganho observado de
+evidência estatística e cobertura parcial de enumeração exaustiva. A referência
+individual é medida no firmware atual, usando as mesmas imagens e critérios.
+
+Consulte [a configuração padrão, os comandos CMD, custos e limitações](docs/adaptive_experiment.md).
+As versões anteriores estão no Git e a documentação histórica fica em `docs/history/`.
+As campanhas originais SFI, MemoryFI, híbridas e grupos estáticos são preservadas.
+Nenhuma campanha longa é executada durante a instalação ou os testes.
 
 ## Result Classification
 
@@ -475,9 +454,3 @@ RIFT-V automatically selects the correct environment based on `campaign.type`.
 pip install -e ".[dev]"
 pytest tests/
 ```
-
-### Validacao independente e comparacao por imagem
-
-A avaliacao final usa imagens independentes e grupos congelados. O piloto de 36
-permanece disponivel; os novos YAMLs usam diretorios exclusivos para este protocolo.
-Veja [configuracao, preparacao e comandos](docs/adaptive_independent_validation.md).

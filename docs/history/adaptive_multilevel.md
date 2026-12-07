@@ -1,5 +1,7 @@
 # Adaptive RegisterFI multinível
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 O protocolo atual usa toda a descoberta e validacao independente, conforme
 [protocolo e migracao](adaptive_independent_validation.md).
 

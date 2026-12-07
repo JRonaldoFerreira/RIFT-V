@@ -8,6 +8,40 @@ from riftv.adaptive_search import RegisterFault, signature
 from riftv.targeted_metrics import full_application
 
 
+def freeze_representatives(search):
+    """Only development scores choose profiles; strongest ASR single is explicit.
+
+    Feasibility constraints still guide search, but cannot lower the reported
+    global individual reference to manufacture a combinatorial advantage.
+    """
+    complete = {k: v for k, v in search.cache.items() if v.get("evaluation_completed", True)}
+    def best(keys):
+        return max((complete[k] for k in keys if k in complete),
+                   key=lambda s: (s["asr_integral"], s["preservation_integral"],
+                                  s["availability"], -s["group_id"]), default=None)
+    single = best(k for k in complete if complete[k]["group_size"] == 1)
+    if single is None:
+        raise ValueError("No complete individual reference; independent validation cannot start.")
+    selected = {"best_single": single}
+    for method, keys in search.methods.items():
+        for size in range(1, search.cfg.max_group_size + 1):
+            winner = best(k for k in keys if search.cache[k]["group_size"] == size)
+            if winner is not None:
+                selected[f"{method}_size_{size}"] = winner
+    singles = {signature(RegisterFault(**f) for f in s["faults"]): s
+               for s in complete.values() if s["group_size"] == 1}
+    frozen = {signature(RegisterFault(**f) for f in s["faults"]) for s in selected.values()}
+    for score in list(selected.values()):
+        for fault in score["faults"]:
+            key = signature([RegisterFault(**fault)])
+            if key not in singles:
+                raise ValueError("A selected group's individual component was not completely evaluated.")
+            if key not in frozen:
+                selected[f"component_{len(frozen)}"] = singles[key]
+                frozen.add(key)
+    return selected
+
+
 def cardinality_report(search):
     singles = [k for k in search.cache if search.cache[k]["group_size"] == 1
                and search.cache[k].get("evaluation_completed", True)]

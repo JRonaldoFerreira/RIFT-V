@@ -1,5 +1,7 @@
 # Busca e validacao independente: protocolo search-validation-v2
 
+> Documento histórico. O fluxo recomendado atual está em [Adaptive RegisterFI consolidado](../adaptive_experiment.md).
+
 ## Desenho experimental e datasets
 
 SFI balanceada -> descoberta das 90 transicoes no host -> selecao manual ou

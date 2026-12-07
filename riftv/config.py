@@ -245,6 +245,21 @@ class CrashPolicyConfig:
 
 
 @dataclass
+class AdaptiveWorkflowConfig:
+    """One recommended experiment; advanced V3 features remain opt-in internally."""
+
+    enabled: bool = False
+    diagnostic_repetitions: int = 3
+    exclude_previous_validation: bool = True
+
+    def validate(self):
+        if type(self.enabled) is not bool or type(self.exclude_previous_validation) is not bool:
+            raise ValueError("adaptive.workflow flags must be YAML booleans.")
+        if type(self.diagnostic_repetitions) is not int or not 2 <= self.diagnostic_repetitions <= 5:
+            raise ValueError("workflow.diagnostic_repetitions must be in 2..5.")
+
+
+@dataclass
 class AdaptiveConfig:
     """Opt-in host-driven RegisterFI; legacy sampling remains the default."""
 
@@ -261,6 +276,7 @@ class AdaptiveConfig:
     exhaustive: ExhaustiveConfig = field(default_factory=ExhaustiveConfig)
     validation: ValidationConfig = field(default_factory=ValidationConfig)
     crash_policy: CrashPolicyConfig = field(default_factory=CrashPolicyConfig)
+    workflow: AdaptiveWorkflowConfig = field(default_factory=AdaptiveWorkflowConfig)
     same_operator_and_slot: bool = True
     combination_domain: str = "intra_operator"
     search_methods: List[str] = field(default_factory=lambda: ["beam"])
@@ -285,6 +301,10 @@ class AdaptiveConfig:
     stop_policy: str = "budget"
 
     def __post_init__(self):
+        if isinstance(self.workflow, dict):
+            self.workflow = AdaptiveWorkflowConfig(**self.workflow)
+        if not isinstance(self.workflow, AdaptiveWorkflowConfig):
+            raise ValueError("adaptive.workflow must be a mapping.")
         if isinstance(self.crash_policy, dict):
             self.crash_policy = CrashPolicyConfig(**self.crash_policy)
         if not isinstance(self.crash_policy, CrashPolicyConfig):
@@ -322,6 +342,17 @@ class AdaptiveConfig:
         self.exhaustive.validate()
         self.validation.validate()
         self.crash_policy.validate()
+        self.workflow.validate()
+        if self.workflow.enabled:
+            if (not self.validation.enabled or campaign.fault_duration != "transient"
+                    or self.combination_domain != "intra_operator" or self.max_group_size > 4
+                    or not campaign.register or campaign.register.slot_count != 1):
+                raise ValueError("Consolidated workflow requires independent validation, transient intra-operator groups, one SFI slot and at most four flips.")
+            if (len(self.search_methods) != 1 or len(self.random_seeds) != 1
+                    or self.stop_policy != "budget" or not self.crash_policy.enabled):
+                raise ValueError("Consolidated workflow requires one adaptive method, one random seed, budget stopping and crash recovery limits.")
+            if max(self.source_class, self.target_class) > 9:
+                raise ValueError("Consolidated workflow is restricted to MNIST classes 0..9.")
         if (not isinstance(self.search_methods, list) or not self.search_methods
                 or len(set(self.search_methods)) != len(self.search_methods)
                 or any(m not in ("beam", "diverse") for m in self.search_methods)):
@@ -425,6 +456,8 @@ class ExperimentConfig:
 
     def resolve_path(self, p: str) -> Path:
         """Resolve a path relative to the config file's parent directory."""
+        if self.adaptive.workflow.enabled:
+            p = p.replace("{source}", str(self.adaptive.source_class)).replace("{target}", str(self.adaptive.target_class))
         path = Path(p)
         if path.is_absolute():
             return path

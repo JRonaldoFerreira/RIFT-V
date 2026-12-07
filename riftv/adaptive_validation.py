@@ -146,7 +146,7 @@ def validation_data(cfg):
         return None
     path = cfg.resolve_path(v.subset_npz)
     manifest = json.loads(_manifest_path(path).read_text(encoding="utf-8"))
-    revised = ("diverse" in cfg.adaptive.search_methods or cfg.adaptive.pool_policy == "stratified"
+    revised = (cfg.adaptive.workflow.enabled or "diverse" in cfg.adaptive.search_methods or cfg.adaptive.pool_policy == "stratified"
                or cfg.adaptive.combination_domain == "inter_operator")
     if revised and manifest.get("schema_version", 1) < 3:
         raise ValueError("Validation belongs to a previous methodology; prepare NEW unexamined images for V3.")
@@ -184,6 +184,25 @@ def validation_data(cfg):
     if int(sum(y == cfg.adaptive.source_class)) != v.source_samples or int(sum(y != cfg.adaptive.source_class)) != v.control_samples:
         raise ValueError("Validation selected counts differ from requested counts.")
     return x, y, ids, manifest
+
+
+def validation_exposure(cfg, out, context=None, selection_hash=None):
+    """A fresh subset can be exposed by one frozen experiment, with safe resume."""
+    if not cfg.adaptive.workflow.enabled:
+        return
+    from riftv.adaptive_storage import atomic_write_json
+    path = cfg.resolve_path(cfg.adaptive.validation.subset_npz).with_suffix(".usage.json")
+    identity = {"experiment": str(Path(out).resolve()),
+                "subset_sha256": sha256(cfg.resolve_path(cfg.adaptive.validation.subset_npz))}
+    if context is not None:
+        identity.update(context=context, selected_groups_sha256=selection_hash)
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        if any(old.get(k) != v for k, v in identity.items()):
+            raise ValueError("Independent dataset already exposed in another experiment/selection; prepare NEW unexamined images.")
+    elif context is not None:
+        # Persist before the first independent golden inference, even if it crashes.
+        atomic_write_json(path, identity)
 
 
 def labels_from_validation(cfg):
