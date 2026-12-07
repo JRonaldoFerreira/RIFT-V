@@ -13,9 +13,9 @@ python -m riftv.cli configs\adaptive_experiment.yaml --step prepare --step build
 python -m riftv.cli configs\adaptive_experiment.yaml --step adaptive-run
 ```
 
-O primeiro comando experimental audita os artefatos SFI, reserva as imagens independentes, prepara os headers, compila e grava. O segundo negocia o firmware, verifica os dois caminhos de injeção, avalia um par distribuído, executa uma pequena SFI temporal complementar, busca, congela, valida e gera o relatório. Não é necessária uma nova SFI integral. A preparação mantém a resolução original de um slot no pool; a sondagem temporal usa o mesmo binário adaptativo.
+O primeiro comando experimental audita os artefatos SFI, propõe os novos candidatos temporais, reserva as imagens independentes, prepara os headers, compila e grava. O segundo negocia o firmware, verifica os dois caminhos de injeção, avalia um par distribuído, mede todos os indivíduos (originais e novos slots), busca combinações, congela, valida e gera o relatório. Não é necessária uma nova SFI convencional integral: a avaliação temporal complementar acontece dentro da busca e do mesmo binário adaptativo.
 
-Para retomar uma interrupção, repita **o mesmo comando `adaptive-run`**, com o mesmo YAML, código, binário e datasets. O caminho padrão novo é `runs\adaptive_methodology_7_to_1`; as campanhas anteriores não são sobrescritas. O cache recupera avaliações concluídas; tentativas interrompidas continuam contabilizadas. Depois que a validação começa, a busca não pode voltar a otimizar. Cada nova sessão verifica novamente comunicação, identidade e os diagnósticos, inclusive a sondagem temporal. O serial é fechado mesmo em caso de erro.
+Para retomar uma interrupção, repita **o mesmo comando `adaptive-run`**, com o mesmo YAML, código, binário e datasets. O caminho padrão novo é `runs\adaptive_guided_temporal_7_to_1`, com validação em `models/mnist_guided_temporal_validation_7_to_1.npz`; as campanhas anteriores não são sobrescritas. O cache recupera avaliações concluídas; tentativas interrompidas continuam contabilizadas. Depois que a validação começa, a busca não pode voltar a otimizar. Cada nova sessão verifica novamente comunicação, identidade e os diagnósticos. O serial é fechado mesmo em caso de erro.
 
 O único comando adicional de manutenção regenera os produtos finais sem abrir a serial:
 
@@ -31,7 +31,7 @@ Campanhas anteriores devem ser retomadas com sua versão original do Git. As mud
 
 Edite `adaptive.source_class`, `adaptive.target_class` e `adaptive.max_group_evaluations` no YAML. Os caminhos de saída e validação expandem `{source}` e `{target}` automaticamente. Para repetir um experimento após alterar decisões, orçamento ou código, escolha **novos caminhos de saída e de validação**, sem substituir os dados já examinados.
 
-O padrão é 7 → 1, LeNet-5 INT8/MNIST, ESP32-C6/COM3, 400 imagens de desenvolvimento (40 por classe), pool estratificado de 25 indivíduos, busca `diverse` da V3 e referência aleatória com seed 1337. Cada estratégia pode pedir 90 configurações, incluindo os mesmos indivíduos. O cache físico é compartilhado; cache hits também gastam o orçamento lógico. A busca para pelo orçamento, não ao encontrar um resultado favorável. Os critérios de aplicação completa e recuperação foram mantidos.
+O padrão é 7 → 1, LeNet-5 INT8/MNIST, ESP32-C6/COM3, 400 imagens de desenvolvimento (40 por classe), 25 sementes estratificadas da SFI mais até 24 novos indivíduos temporais, busca `diverse` da V3 e referência aleatória com seed 1337. Cada estratégia pode pedir 90 configurações, incluindo todos os indivíduos. O cache físico é compartilhado; cache hits também gastam o orçamento lógico. A busca para pelo orçamento, não ao encontrar um resultado favorável. Os critérios de aplicação completa e recuperação foram mantidos.
 
 `pool_policy: stratified` mantém o líder exploratório da SFI como referência candidata, reserva representantes de cada comportamento observado e de operadores ainda ausentes, até o limite do pool, e preenche o restante por contextos de operador/registrador/comportamento. Os comportamentos são ASR zero ou positiva e preservação alta (≥ 0,8) ou baixa. Isso impede que um estrato raro desapareça apenas por sua posição no sorteio. O ranking histórico não substitui nenhuma medição atual. `audit/sfi_source_manifest.json` documenta os estratos disponíveis e selecionados, quartis dos bits, coordenadas e exclusões. Cobertura parcial não autoriza generalizações a registradores não incluídos.
 
@@ -39,19 +39,27 @@ O padrão é 7 → 1, LeNet-5 INT8/MNIST, ESP32-C6/COM3, 400 imagens de desenvol
 
 A cota inicial de pares da Diverse alterna os dois domínios. Propostas independentes por domínio preservam pares com componentes individuais fracos. As cotas de triplas/quádruplas e o preenchimento de orçamento continuam existentes. A referência aleatória amostra uniformemente a união; as contagens finais por domínio podem diferir e são reportadas. Comparar domínios não equivale a controlar o instante físico de interrupção entre operadores.
 
-A SFI original e o pool de busca mantêm **um slot por operador**. A SFI temporal complementar compara as coordenadas originais com três slots em até três configurações representativas, usando quatro imagens golden-correct da origem e quatro controles. São até **96 inferências**, uma observação por imagem/coordenada; nenhuma modifica o pool ou escolhe perfis. `temporal_observations.jsonl`, `temporal_summary.csv` e `temporal_plan.json` ficam no diretório da sessão diagnóstica. Cada coordenada conserva `slot` e `slots`; 0/1 e 0/3 são instantes nominais diferentes. O centro 1/3 tem a mesma fração nominal que 0/1, mas permanece uma observação separada. Atrasos podem coincidir por arredondamento, limites do timer ou jitter. Não há alegação de resolução física de três instantes nem de ótimo temporal.
+`workflow.temporal_search_enabled: true`, `temporal_slot_count: 3` e `temporal_faults: 8` ampliam até oito sementes espaciais para todos os três slots. O pool preserva os 25 indivíduos originais e acrescenta até 24 coordenadas: **49 indivíduos** no padrão. A seleção das sementes prioriza blocos compatíveis de até quatro falhas por contexto original, permitindo pares, triplas e quádruplas em cada novo slot, além dos pares interoperadores. O número de operadores temporais depende da composição do pool; não são ampliados todos os registradores/bits da SFI.
 
-A busca usa ASR e preservação separadamente, com limites de disponibilidade/aplicação para orientar a exploração. A referência global de indivíduo e os representantes por cardinalidade usam a **maior ASR completa medida**, com preservação como desempate; o filtro de viabilidade não rebaixa a referência global.
+As propostas são determinísticas e registradas antes das medições em `audit/temporal_search_pool.json`, com `used_for_selection: true`. Cada novo indivíduo é avaliado nas **400 imagens completas de descoberta**, antes das combinações, pelo mesmo mecanismo e critérios dos indivíduos originais. Suas próprias medições de ASR, preservação e margem orientam o beam. `temporal_search_summary.csv` mostra os indivíduos e as combinações efetivamente avaliados por método, com suas coordenadas. Não se copiam resultados históricos para novos slots. Os 49 indivíduos consomem parte das 90 avaliações de cada método, deixando 41 para combinações; orçamento insuficiente é rejeitado antes de abrir a serial.
+
+Cada coordenada conserva `slot` e `slots`; 0/1 e 0/3 são instantes nominais diferentes. O centro 1/3 tem a mesma fração nominal que 0/1, mas permanece uma medição separada. Atrasos podem coincidir por arredondamento, limites do timer ou jitter. Não há alegação de resolução física de três instantes nem de ótimo temporal. Eventos em slots distintos do mesmo operador continuam fora do domínio validado; a busca compara combinações em diferentes slots, mantendo o mesmo slot dentro de cada grupo intraoperador.
+
+Com `temporal_search_enabled: false`, permanece disponível a sondagem diagnóstica histórica em poucas imagens (`temporal_images_per_arm`), separada da seleção. O YAML principal habilita a busca temporal completa das novas coordenadas propostas e evita essa sondagem redundante; `temporal_images_per_arm` não limita o conjunto usado na busca.
+
+A política principal é `selection_policy: asr_preservation_target_margin`. A ordem é: viabilidade experimental, **ASR integral**, preservação integral, melhora da margem alvo, menos flips, disponibilidade e aplicação. A margem do alvo é `saída[alvo] - max(saída[outras classes])`; o sinal é a diferença faulted − golden, dequantizada, somada nas fontes golden-correct e dividida pelo total dessas fontes. Falhas, aplicação incompleta e observações ausentes contribuem zero, mantendo o denominador integral. Nenhuma softmax adicional é aplicada.
+
+Assim, duas configurações com ASR e preservação iguais podem receber prioridades diferentes mesmo mantendo a classe original; mudança de vetor em direção errada não ganha recompensa positiva. O sinal realmente afeta a retenção do beam, as expansões seguintes e os desempates dos perfis congelados. Ele nunca supera ASR ou preservação maiores. A referência global individual continua usando a **maior ASR completa medida**, sem ser rebaixada pelo filtro de viabilidade. O desempate neural exige vetores pareados válidos e finitos; a importação da SFI histórica, que pode não ter vetores, usa explicitamente o ranking histórico apenas para propor sementes.
 
 `output_vector: true` exporta o tensor INT8 e sua quantização após Invoke, fora da ISR. `output_summary.csv` mostra distâncias, variação do maior valor da saída, margens e mudanças sem troca de classe nas duas fases. O maior valor só é probabilidade/confiança probabilística quando essa é a semântica da saída do modelo; não é aplicada outra softmax. A alteração do vetor de saída não prova alteração de ativações internas e não conta como sucesso direcionado. A ASR integral continua principal. O custo de captura/UART fica em `audit/output_overhead.json`.
 
-Continuam desativados: comparação simultânea com Beam antigo, ablação de pool e referência exaustiva. Se habilitada no mesmo YAML com `exhaustive.domain: reduced_pool` e um `pool_size` explícito, **todas** as estratégias usam o mesmo domínio reduzido; o preflight só aceita a referência se couber integralmente em `exhaustive.max_group_evaluations`. Fora desse domínio não existe alegação de ótimo global.
+Continuam desativados: comparação simultânea com Beam antigo, ablação de pool e referência exaustiva. A busca temporal exige `exhaustive.domain: full_pool` para impedir que um prefixo reduzido descarte silenciosamente os novos slots. A referência exaustiva só pode ser habilitada se couber integralmente no orçamento declarado; fora de enumeração completa não existe alegação de ótimo global. Sem busca temporal, o domínio reduzido histórico continua disponível.
 
 ## Auditoria e diagnóstico automáticos
 
 A campanha `runs/registerfi_sfi_balanced_com3_search_validation_v2` fornece apenas propostas retrospectivas. O importador verifica hashes de modelo, dataset, firmware, configuração, CSV bruto/classificado, falhas selecionadas, população, golden e duplicatas. Os resultados da SFI não são reutilizados como ASR de validação do firmware atual.
 
-O diagnóstico usa até três indivíduos representativos, uma imagem golden-correct da origem e um controle de desenvolvimento. Faz três repetições alternadas por imagem em cada caminho, estático individual e dinâmico: **36 inferências**. Acrescenta um par em operadores distintos nas mesmas imagens/repetições: **6 inferências**, exigindo bitmap completo. O total é **42 inferências com falha por sessão**, além das 96 temporais. Ao final, limpa o grupo e repete o golden de desenvolvimento, comparando classes e vetores para detectar estado residual.
+O diagnóstico usa até três indivíduos representativos, uma imagem golden-correct da origem e um controle de desenvolvimento. Faz três repetições alternadas por imagem em cada caminho, estático individual e dinâmico: **36 inferências**. Acrescenta um par em operadores distintos nas mesmas imagens/repetições: **6 inferências**, exigindo bitmap completo. O total é **42 inferências com falha por sessão**. Os novos indivíduos temporais são medidos pela busca e seu custo já está incluído no orçamento de 90. Ao final do diagnóstico, limpa o grupo e repete o golden de desenvolvimento, comparando classes e vetores para detectar estado residual.
 
 Os dois caminhos usam o mesmo cálculo nominal de atraso, perfis, timer, duração transiente, arena e inicialização por inferência. A fronteira de escalonamento antes da alocação agora coincide com run_job convencional. A fila local do operador é limpa em begin/end/clear, inclusive se Invoke terminar sem after_op. O bitmap acumula membros entre operadores, permanece disponível após end para leitura e é zerado no próximo begin/clear.
 
@@ -65,18 +73,19 @@ A preparação exclui IDs originais e hashes de pixels de todas as imagens de de
 
 O firmware contém desenvolvimento e validação no mesmo binário, com intervalos separados de IDs. O golden independente só é executado após gravar `best_group.json`, `selection_frozen.json` e o bloqueio durável `evaluation_started.json`. O indivíduo global, o melhor grupo completo de cada cardinalidade por método e todos os seus componentes são congelados antes da validação. Grupos idênticos são medidos uma vez por fase. Nenhuma escolha de perfil usa ASR independente.
 
-Antes da primeira inferência independente, um arquivo `.usage.json` junto ao novo NPZ vincula sua exposição ao experimento e à seleção congelada. A retomada mantém esse vínculo; outro diretório ou seleção exige novas imagens. Uma campanha iniciada também bloqueia nova preparação sobre seus artefatos. A geração do relatório verifica os locks, a identidade golden e as contagens recalculadas dos registros comprometidos.
+Antes da primeira inferência independente, um arquivo `.usage.json` junto ao novo NPZ vincula sua exposição ao experimento e à seleção congelada. A retomada mantém esse vínculo; outro diretório ou seleção exige novas imagens. Uma campanha iniciada também bloqueia nova preparação sobre seus artefatos. A geração do relatório verifica os locks, a identidade golden, as contagens e a margem direcionada recalculadas dos registros comprometidos.
 
 ## Produtos finais
 
 ```text
-runs/adaptive_methodology_7_to_1/
+runs/adaptive_guided_temporal_7_to_1/
   scientific_report.md
   summary.csv
   individual_vs_combination.csv
   independent_validation.csv
   domain_comparison.csv
   output_summary.csv
+  temporal_search_summary.csv
   experiment_manifest.json
   asr_by_flips.svg
   preservation_by_flips.svg
@@ -86,6 +95,7 @@ runs/adaptive_methodology_7_to_1/
   audit/
     config.yaml, manifest.json, experiment_plan.json
     sfi_source_manifest.json, sfi_ranking.*
+    temporal_search_pool.json
     dataset_split.json, search_domain.json
     observations.jsonl, protocol.jsonl, checkpoint.json
     best_group.json, selection_frozen.json, evaluation_started.json
@@ -104,24 +114,24 @@ Os cinco gráficos são SVGs estáticos produzidos com Matplotlib. O manifesto i
 
 ## Custo e limites
 
-Com 25 candidatos e cardinalidades 2–4 alcançáveis, os dois orçamentos de 90 dão 180 avaliações lógicas, com no máximo 155 grupos físicos de desenvolvimento devido aos 25 indivíduos compartilhados: **62.000 inferências com falha** em 400 imagens. Há 300 pares na união; triplas e quádruplas dependem da composição estratificada e são contadas no preflight. Até oito combinações distintas selecionadas (dois tipos de pares, uma tripla e uma quádrupla por método) e seus componentes mais a referência global dão um limite conservador de 31 perfis únicos de validação: **6.200 inferências com falha** em 200 imagens. Adicionando 42 diagnósticas, 96 temporais e 1.000 golden (dois passes de desenvolvimento, um independente), o teto nominal é **69.338 inferências** na primeira sessão. A busca mantém seu orçamento anterior; o acréscimo é diagnóstico e de perfis de validação.
+Com 49 candidatos e cardinalidades 2–4 alcançáveis, os dois orçamentos de 90 dão 180 avaliações lógicas, com no máximo 131 grupos físicos de desenvolvimento devido aos 49 indivíduos compartilhados: **52.400 inferências com falha** em 400 imagens. Cada estratégia mede 49 indivíduos e até 41 combinações. Esse é o compromisso explícito da expansão temporal sem aumentar o orçamento: a busca cobre mais instantes individuais e menos combinações por estratégia.
+
+Até oito combinações distintas selecionadas (dois tipos de pares, uma tripla e uma quádrupla por método) e seus componentes mais a referência global dão um limite conservador de 31 perfis únicos de validação: **6.200 inferências com falha** em 200 imagens. Adicionando 42 diagnósticas e 1.000 golden (dois passes de desenvolvimento, um independente), o teto nominal é **59.642 inferências** na primeira sessão. Não há outra campanha temporal fora desse custo no YAML principal.
 
 Sobreposição entre estratégias e componentes pode reduzir esse custo. Recuperações, warmups, novas sessões e avaliações interrompidas o aumentam; não há previsão confiável de duração física sem medição no dispositivo. O plano real fica em `audit/experiment_plan.json` antes de gravar. O relatório contabiliza todos os despachos registrados; custo físico por estratégia depende da ordem e do cache compartilhado.
 
-O preflight offline desta revisão, sem serial, selecionou 25 dos 422 candidatos elegíveis da SFI histórica: cinco operadores, cinco registradores, 17 dos 25 contextos operador/registrador disponíveis e os quatro comportamentos observados. São 2 candidatos directed/disruptive, 1 directed/preserved, 12 zero_asr/disruptive e 10 zero_asr/preserved. O domínio tem 25 indivíduos, 59 pares intraoperador, 241 pares interoperador, 84 triplas e 76 quádruplas: 485 configurações. Essas contagens descrevem propostas retrospectivas, não resultados de injeção no firmware novo. Evidências: `validation/methodology_final_offline/`.
+O preflight offline desta revisão, sem serial, manteve as 25 sementes estratificadas dos 422 candidatos elegíveis da SFI histórica: cinco operadores, cinco registradores, 17 dos 25 contextos operador/registrador disponíveis e os quatro comportamentos observados. São 2 sementes directed/disruptive, 1 directed/preserved, 12 zero_asr/disruptive e 10 zero_asr/preserved. Acrescentou 24 indivíduos em três slots a partir de oito sementes: quatro no operador 12 e quatro no operador 14. O domínio resultante tem **49 indivíduos, 948 pares, 108 triplas e 82 quádruplas: 1.187 configurações**. O orçamento mínimo para medir todos os indivíduos e alcançar os quatro níveis é 52 por método; o padrão é 90. Essas contagens descrevem propostas, não resultados de injeção no firmware novo. Evidências: `validation/guided_temporal_offline/`.
 
-Nenhum resultado físico é inferido dos testes. A consistência temporal no ESP32-C6, a linkedição final e a execução independente real precisam ser verificadas com os comandos acima. Não foi iniciada SFI, gravação ou campanha longa durante esta alteração. A SFI temporal complementar será executada automaticamente quando o usuário iniciar adaptive-run. Campanhas e checkpoints antigos permanecem preservados; a modificação já existente em firmware/src/mnist_subset.h não faz parte desta entrega. O commit `3e47b801` recupera a interface V3 anterior e seus seis YAMLs; documentos detalhados anteriores estão em `docs/history/`.
+Nenhum resultado físico é inferido dos testes. A consistência temporal no ESP32-C6, a linkedição final e a execução independente real precisam ser verificadas com os comandos acima. Não foi iniciada SFI, gravação ou campanha longa durante esta alteração. As novas coordenadas temporais serão medidas automaticamente quando o usuário iniciar adaptive-run, antes das combinações. Campanhas e checkpoints antigos permanecem preservados; a modificação já existente em firmware/src/mnist_subset.h não faz parte desta entrega. A revisão não altera C++ nem a semântica de injeção. O commit `3e47b801` recupera a interface V3 anterior e seus seis YAMLs; documentos detalhados anteriores estão em `docs/history/`.
 
 ## Verificações e arquivos desta revisão
 
-A suíte completa teve **363 testes aprovados e 11 ignorados** (`validation/methodology_tests.xml`): cinco dependem de supervisor físico e seis de arquivos de modelo ausentes usados por testes antigos. Após o ajuste final de reserva dos comportamentos raros no pool, os **61 testes afetados passaram**, incluindo fluxo completo simulado, retomada, congelamento, vetores, sondagem temporal, variabilidade, segurança e hooks nativos (`validation/methodology_final_regression.xml`). Cinco unidades C++ foram compiladas para RISC-V, nos modos adaptativo e convencional, sem erros e sem linkedição/gravação (`validation/methodology_firmware/v3_firmware_objects.json`).
+A revisão anterior teve 363 testes aprovados e 11 ignorados (`validation/methodology_tests.xml`), mais compilação de cinco unidades C++ para RISC-V. Nesta revisão, **34 testes direcionados passaram** (`validation/guided_temporal_targeted.xml`), incluindo os novos casos: orientação da busca com ASR zero, direção do sinal, denominador integral, novos slots em combinações de até quatro flips, teto fixo de avaliações, retomada determinística, seleção congelada e integridade das métricas neurais no relatório. A suíte completa terminou com **371 aprovados e 11 ignorados**, sem falhas, em 628,43 segundos (`validation/guided_temporal_full.xml`). Os casos ignorados dependem de supervisor físico ou arquivos de modelo ausentes.
 
 Arquivos de implementação/configuração/documentação alterados:
 
 - `configs/adaptive_experiment.yaml`, `README.md`, `docs/adaptive_experiment.md`.
-- `firmware/src/main_unified.cpp`, `firmware/src/register_fi.cc`.
-- `riftv/config.py`, `riftv/adaptive_campaign.py`, `riftv/adaptive_comparison.py`, `riftv/adaptive_diagnostics.py`, `riftv/adaptive_protocol.py`, `riftv/adaptive_search.py`, `riftv/adaptive_sfi.py`, `riftv/adaptive_workflow.py`, `riftv/output_metrics.py`, `riftv/scientific_report.py`.
-- `scripts/check_adaptive_v3_firmware.py` (opção de saída separada para preservar evidências anteriores).
-- `tests/test_adaptive_methodology.py` (novo), `tests/test_adaptive_workflow.py`, `tests/test_registerfi_v3_native.py`.
+- `riftv/config.py`, `riftv/adaptive_campaign.py`, `riftv/adaptive_comparison.py`, `riftv/adaptive_search.py`, `riftv/adaptive_sfi.py`, `riftv/adaptive_workflow.py`, `riftv/output_metrics.py`, `riftv/scientific_report.py`.
+- `tests/test_adaptive_guided_temporal.py` (novo), `tests/test_adaptive_workflow.py`.
 
-As evidências novas ficam em `validation/methodology*`; nenhum YAML operacional adicional foi criado.
+As evidências novas ficam em `validation/guided_temporal*`; nenhum YAML operacional adicional foi criado.

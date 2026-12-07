@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import time
 
-from riftv.adaptive_search import GroupDomain, comparison_pool, validate_search_budget
+from riftv.adaptive_search import GroupDomain, comparison_pool, validate_search_budget, temporal_search_pool
 from riftv.adaptive_sfi import import_sfi, sha256, split_images
 from riftv.adaptive_storage import atomic_write_json
 from riftv.adaptive_validation import prepare_validation, validation_data, validation_exposure
@@ -49,8 +49,28 @@ def configure_exclusions(cfg):
     cfg.adaptive.validation.previously_examined_npz = [str(p.resolve()) for p in sorted(paths)]
 
 
+def prepare_search_pool(cfg, pool, output):
+    """Record deterministic proposals before hardware; never copy SFI scores."""
+    expanded = temporal_search_pool(cfg.adaptive, pool)
+    if cfg.adaptive.workflow.temporal_search_enabled:
+        added = [f for f in expanded if f not in pool]
+        plan = {"used_for_selection": True, "historical_sfi_preserved": True,
+            "original_pool": [asdict(f) for f in pool], "added_candidates": [asdict(f) for f in added],
+            "pool_size": len(expanded), "additional_singletons": len(added),
+            "slot_count": cfg.adaptive.workflow.temporal_slot_count,
+            "evaluation": "Every singleton uses the full frozen discovery set on current firmware, before combinations. Counts inside each method budget; cache shared across methods.",
+            "seed_policy": "Compatible blocks up to max_group_size, from audited spatial seeds; no temporal outcome used to propose coordinates.",
+            "namespace": "Keep (op, slot, slots, reg, bit) distinct, including nominally coincident centres. Never copy historical scores."}
+        destination = Path(output) / "temporal_search_pool.json"
+        if destination.exists() and json.loads(destination.read_text(encoding="utf-8")) != plan:
+            raise ValueError("Frozen temporal pool changed. Use a new run directory.")
+        atomic_write_json(destination, plan)
+    return expanded
+
+
 def experiment_plan(cfg, pool, split):
     a = cfg.adaptive
+    pool = temporal_search_pool(a, pool)
     domain = GroupDomain(comparison_pool(a, pool), a.max_group_size, a.combination_domain)
     validate_search_budget(a, domain)
     budgets = {a.search_methods[0]: min(a.max_group_evaluations, domain.total),
@@ -70,11 +90,15 @@ def experiment_plan(cfg, pool, split):
     if a.combination_domain == "mixed" and diagnostic_pair(pool):
         diagnostic += 2 * a.workflow.diagnostic_repetitions
     temporal = (min(len(pool), a.workflow.temporal_faults) * (a.workflow.temporal_slot_count + 1)
-                * 2 * a.workflow.temporal_images_per_arm if a.workflow.temporal_slot_count > 1 else 0)
+                * 2 * a.workflow.temporal_images_per_arm
+                if a.workflow.temporal_slot_count > 1 and not a.workflow.temporal_search_enabled else 0)
     dev, val = len(split["search"]), a.validation.source_samples + a.validation.control_samples
     return {"schema": "adaptive-consolidated-v1", "source": a.source_class, "target": a.target_class,
-        "domain": a.combination_domain, "temporal_slots_per_operator": 1,
+        "domain": a.combination_domain, "temporal_slots_per_operator": sorted({f.slots for f in domain.pool}),
+        "selection_policy": a.selection_policy, "temporal_search_enabled": a.workflow.temporal_search_enabled,
         "pool_size": len(domain.pool), "groups_by_cardinality": domain.counts,
+        "singleton_evaluations_per_method": len(domain.pool),
+        "combination_budget_per_method": max(0, a.max_group_evaluations - len(domain.pool)),
         "domain_groups": domain.total, "logical_group_budgets": budgets,
         "search_unique_groups_upper_bound": unique, "search_faulted_inferences_upper_bound": unique * dev,
         "validation_unique_groups_upper_bound": validation_groups,
@@ -99,6 +123,7 @@ def prepare_workflow(cfg, audit, pool_path=None):
     audit.mkdir(parents=True, exist_ok=True)
     split = split_images(cfg)
     pool = import_sfi(cfg, audit, split, strict=True)
+    pool = prepare_search_pool(cfg, pool, audit)
     plan = experiment_plan(cfg, pool, split)
     destination = cfg.resolve_path(cfg.adaptive.validation.subset_npz)
     if not destination.exists():
@@ -166,7 +191,8 @@ def minimum_diagnostic(campaign):
                     if (row.get("status") != "ok" or not full_application(row, 2)
                             or not truth(row.get("job_ack_seen", False)) or row.get("firmware_hash") != client.firmware_hash):
                         raise ProtocolError("Consistency gate failed: distributed pair lacks complete member application.")
-        temporal_diagnostic(campaign, output, golden)
+        if not campaign.cfg.adaptive.workflow.temporal_search_enabled:
+            temporal_diagnostic(campaign, output, golden)
         client.clear_group()
         # Fault-free rerun after clearing verifies that injection state did not leak.
         campaign._workflow_phase = "golden_search"

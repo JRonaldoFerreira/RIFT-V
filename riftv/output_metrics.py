@@ -1,4 +1,4 @@
-"""Descriptive INT8 model-output diagnostics; no additional softmax."""
+"""INT8 output diagnostics and a directed search tie-breaker; no extra softmax."""
 import math
 import statistics
 import json
@@ -54,6 +54,40 @@ def summarize_outputs(rows):
     for name in ("output_changed", "class_changed", "output_changed_same_class"):
         result[name + "_rate"] = sum(r[name] for r in paired) / len(paired)
     return result
+
+
+def targeted_output_metrics(rows, source, target, size):
+    """Signed change in target-vs-best-other margin on golden-correct sources.
+
+    The denominator is the entire eligible source set, as for integral ASR.
+    Failed, unapplied and missing observations contribute zero, never a gain.
+    This is a directional output signal, not a targeted-success count.
+    """
+    from riftv.targeted_metrics import full_application, truth
+    attempts = paired = 0
+    gains = []
+    for row in rows:
+        golden_pred = row.get("golden_pred_class_ref", row.get("golden_pred_class"))
+        if row.get("label") != source or golden_pred != source:
+            continue
+        attempts += 1
+        if (row.get("status") != "ok" or row.get("dispatched", True) is False
+                or truth(row.get("inferred", False)) or not full_application(row, size)):
+            continue
+        if "golden_output_int8" not in row or "output_int8" not in row:
+            raise ValueError("Target-margin selection requires paired golden/faulted output vectors.")
+        golden = {name: row.get("golden_" + name) for name in
+                  ("output_int8", "output_scale", "output_zero_point")}
+        validate_output(golden, required=True)
+        validate_output(row, required=True)
+        if (golden["output_scale"], golden["output_zero_point"]) != (row["output_scale"], row["output_zero_point"]):
+            raise ValueError("Golden/faulted output quantization differs.")
+        def margin(vector):
+            return vector[target] - max(v for i, v in enumerate(vector) if i != target)
+        gains.append((margin(row["output_int8"]) - margin(golden["output_int8"])) * row["output_scale"])
+        paired += 1
+    return {"target_margin_gain_integral": math.fsum(gains) / attempts if attempts else 0.,
+            "target_margin_source_pairs": paired, "target_margin_source_attempts": attempts}
 
 
 def output_overhead(rows, baud):

@@ -252,12 +252,14 @@ class AdaptiveWorkflowConfig:
     diagnostic_repetitions: int = 3
     diagnostic_faults: int = 1
     temporal_slot_count: int = 1
+    temporal_search_enabled: bool = False
     temporal_faults: int = 3
     temporal_images_per_arm: int = 4
     exclude_previous_validation: bool = True
 
     def validate(self):
-        if type(self.enabled) is not bool or type(self.exclude_previous_validation) is not bool:
+        if any(type(getattr(self, name)) is not bool for name in
+               ("enabled", "exclude_previous_validation", "temporal_search_enabled")):
             raise ValueError("adaptive.workflow flags must be YAML booleans.")
         if type(self.diagnostic_repetitions) is not int or not 2 <= self.diagnostic_repetitions <= 5:
             raise ValueError("workflow.diagnostic_repetitions must be in 2..5.")
@@ -266,6 +268,8 @@ class AdaptiveWorkflowConfig:
             value = getattr(self, name)
             if type(value) is not int or not low <= value <= high:
                 raise ValueError(f"workflow.{name} must be in {low}..{high}.")
+        if self.temporal_search_enabled and (not self.enabled or self.temporal_slot_count < 2):
+            raise ValueError("Temporal search requires workflow.enabled and temporal_slot_count >= 2.")
 
 
 @dataclass
@@ -354,6 +358,8 @@ class AdaptiveConfig:
         self.validation.validate()
         self.crash_policy.validate()
         self.workflow.validate()
+        if self.workflow.temporal_search_enabled and self.exhaustive.domain != "full_pool":
+            raise ValueError("Temporal search requires exhaustive.domain=full_pool so new slots remain in the common pool.")
         if self.workflow.enabled:
             if (not self.validation.enabled or campaign.fault_duration != "transient"
                     or self.combination_domain not in ("intra_operator", "mixed") or self.max_group_size > 4
@@ -376,8 +382,12 @@ class AdaptiveConfig:
         if (type(self.source_class) is not int or type(self.target_class) is not int
                 or self.source_class == self.target_class or min(self.source_class, self.target_class) < 0):
             raise ValueError("adaptive source and target classes must be different nonnegative integers.")
-        if self.selection_policy != "asr_then_preservation":
+        if self.selection_policy not in ("asr_then_preservation", "asr_preservation_target_margin"):
             raise ValueError("Unsupported adaptive.selection_policy.")
+        if self.selection_policy == "asr_preservation_target_margin" and not self.output_vector:
+            raise ValueError("Target-margin selection requires adaptive.output_vector=true.")
+        if self.selection_policy == "asr_preservation_target_margin" and max(self.source_class, self.target_class) > 9:
+            raise ValueError("Target-margin selection requires output classes in 0..9.")
         for key in ("max_unavailability", "min_application_coverage", "target_asr"):
             if not 0 <= getattr(self, key) <= 1:
                 raise ValueError(f"adaptive.{key} must be in [0, 1].")

@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 
 from riftv.adaptive_search import RegisterFault, signature, group_domain
-from riftv.output_metrics import summarize_outputs
+from riftv.output_metrics import summarize_outputs, targeted_output_metrics
 from riftv.adaptive_sfi import sha256
 from riftv.adaptive_storage import atomic_write_json, atomic_write_text
 from riftv.targeted_metrics import full_application, targeted_metrics, truth
@@ -111,6 +111,8 @@ def generate_report(output):
             raise ValueError("Independent golden/freeze lock integrity failed; report refused.")
         authoritative["validation"] = {i: (label, pred) for i, label, pred in _read(audit / "validation_golden.json")}
     source, target = manifest["config"]["source_class"], manifest["config"]["target_class"]
+    neural_guidance = manifest["config"].get("selection_policy") == "asr_preservation_target_margin"
+    temporal_pool = _read(audit / "temporal_search_pool.json")
     selected = frozen["selected"]
     phases = {"search": selected}
     if validation:
@@ -147,6 +149,10 @@ def generate_report(output):
             for name in ("attempts", "dispatched", "completed", "full_application", "source_attempts", "target_successes", "control_attempts", "preserved"):
                 if actual[name] != score[name]:
                     raise ValueError(f"Committed score/observation mismatch: {phase} {name}.")
+            if neural_guidance:
+                neural = targeted_output_metrics(rows, source, target, len(score["faults"]))
+                if any(score.get(name) != value for name, value in neural.items()):
+                    raise ValueError(f"Committed neural score/observation mismatch: {phase}.")
             evidence[key] = [{**r, "_size": len(score["faults"])} for r in rows]
 
     main = [(name, name.rsplit("_size_", 1)[0], score) for name, score in selected.items() if "_size_" in name]
@@ -161,7 +167,9 @@ def generate_report(output):
         for name, score in scores.items():
             output_rows.append({"phase": phase, "profile": name, "flips": len(score["faults"]),
                 "combination_domain": group_domain(RegisterFault(**f) for f in score["faults"]),
-                **summarize_outputs(evidence[(phase, _signature(score))])})
+                **summarize_outputs(evidence[(phase, _signature(score))]),
+                **({name: score[name] for name in ("target_margin_gain_integral", "target_margin_source_pairs",
+                                                  "target_margin_source_attempts")} if neural_guidance else {})})
             if phase == "validation":
                 validation_rows.append({"profile": name, "role": "component" if name.startswith("component_") else "selected",
                     "signature": _signature(score), "flips": len(score["faults"]),
@@ -207,6 +215,7 @@ def generate_report(output):
             "combination_domain": group_domain(RegisterFault(**f) for f in search["faults"]),
             "selection_status": "selected_on_development",
             "signature": _signature(search), "search_asr": _rate(search, "target_successes", "source_attempts"),
+            "search_target_margin_gain_integral": search.get("target_margin_gain_integral"),
             "independent_asr": _rate(val, "target_successes", "source_attempts"),
             "independent_preservation": _rate(val, "preserved", "control_attempts"),
             "availability": _rate(val, "completed", "dispatched"),
@@ -259,6 +268,17 @@ def generate_report(output):
         "limitations": "Image-level evidence only; one device and selected profiles; temporal repetitions are not independent images. Local gain does not demonstrate causal synergy."})
 
     checkpoint = _read(audit / "checkpoint.json", {})
+    if temporal_pool:
+        temporal_rows = []
+        for method, keys in checkpoint.get("methods", {}).items():
+            for key in keys:
+                score = checkpoint["cache"][key]
+                temporal_rows.append({"method": method, "signature": key, "flips": score["group_size"],
+                    "temporal_coordinates": json.dumps(sorted({(f["op"], f["slot"], f["slots"]) for f in score["faults"]})),
+                    "uses_new_slots": any(f["slots"] > 1 for f in score["faults"]),
+                    **{name: score.get(name) for name in ("asr_integral", "preservation_integral", "target_margin_gain_integral",
+                        "evaluation_completed", "constraints_satisfied", "dispatched", "full_application")}})
+        _csv(output / "temporal_search_summary.csv", temporal_rows, list(temporal_rows[0]))
     events = checkpoint.get("events", [])
     protocol = list(_jsonl(audit / "protocol.jsonl"))
     tx = [r for r in protocol if r.get("direction") == "tx" and r.get("cmd") == "run_dynamic"]
@@ -285,7 +305,11 @@ def generate_report(output):
         "development": manifest["split"], "validation": manifest.get("validation_dataset"),
         "host_code_sha256": manifest["host_code_sha256"], "frozen_selection_sha256": frozen_hash,
         "validation_complete": validation_complete, "validation_used_for_selection": False,
-        "temporal_resolution": "Search pool retains original slot_count=1; complementary temporal SFI is separate, descriptive and never used for selection.",
+        "selection_policy": manifest["config"].get("selection_policy", "asr_then_preservation"),
+        "neural_guidance": neural_guidance,
+        "temporal_resolution": ("Bounded multi-slot proposals enter the common search pool. All singles are remeasured on full discovery data inside each method budget; original SFI coordinates stay distinct."
+                                if temporal_pool else "Original search discretization; any complementary temporal diagnostic does not select profiles."),
+        "temporal_search": temporal_pool,
         "temporal_diagnostics": [str(p.relative_to(audit)) for p in sorted(audit.glob("diagnostics/session_*/temporal_plan.json"))],
         "cost": {"faulted_inferences_dispatched": len(tx), "golden_inferences_requested": golden_requested,
                  "active_elapsed_s": state.get("active_elapsed_s"), "sessions": state.get("sessions"),
@@ -340,7 +364,7 @@ def generate_report(output):
         "O perfil individual de referência e os grupos foram congelados na busca; nenhum perfil é selecionado pela ASR de validação.",
         f"4. **A preservação aumentou ou diminuiu?** Em relação ao indivíduo global na validação: aumentos = {sum(v > 0 for v in pdeltas)}, reduções = {sum(v < 0 for v in pdeltas)}, empates = {sum(v == 0 for v in pdeltas)}. "
         "ASR e preservação são métricas distintas; seus ganhos não são somados em um escore final.",
-        "5. **Quais limitações impedem conclusões abrangentes?** Uma LeNet-5 INT8, MNIST, um ESP32-C6 e um pool de busca com um slot por operador. A sondagem temporal complementar é pequena e separada da seleção. "
+        "5. **Quais limitações impedem conclusões abrangentes?** Uma LeNet-5 INT8, MNIST, um ESP32-C6 e um pool limitado; os slots são instantes nominais sujeitos a limites do timer e jitter. "
         "A SFI anterior serve para propostas retrospectivas; seu firmware não fornece validação do firmware atual. "
         "O ótimo global só pode ser alegado no domínio declarado se a enumeração for completa. "
         "Diferenças pareadas entre imagens não estabelecem repetibilidade temporal, causalidade ou generalização para outros dispositivos. "
@@ -370,8 +394,16 @@ def generate_report(output):
         lines += ["", "## Vetor de saída e dimensão temporal", "",
             "output_summary.csv descreve distâncias INT8/dequantizadas, variação do maior valor de saída e margens, incluindo vetores alterados sem troca da classe. "
             "São diagnósticos do tensor de saída; não medem ativações internas nem constituem sucesso direcionado. Os valores só representam probabilidades se a saída do modelo tiver essa semântica. "
-            "A ASR integral permanece a métrica principal. audit/output_overhead.json registra o custo de exportação; nenhuma comparação entre builds é inferida destes vetores. "
-            "A SFI temporal complementar fica em audit/diagnostics/session_*/temporal_*, separada por slot_count, com referência medida no firmware atual e sem participação na seleção."]
+            "A ASR integral permanece a métrica principal. audit/output_overhead.json registra o custo de exportação; nenhuma comparação entre builds é inferida destes vetores."]
+        if neural_guidance:
+            lines += ["A seleção usa viabilidade, ASR integral, preservação e então target_margin_gain_integral: "
+                "a mudança média da margem alvo contra o maior outro valor, em fontes golden-correct. "
+                "Falhas de execução ou aplicação contribuem zero no denominador integral. O sinal desempata candidatos e orienta o beam, sem transformar mudança de vetor em sucesso direcionado."]
+    if temporal_pool:
+        lines += [f"A busca inclui {temporal_pool['additional_singletons']} novos indivíduos temporais, em um pool comum de {temporal_pool['pool_size']}. "
+            "Todos podem participar de pares e grupos compatíveis; os indivíduos usam as mesmas imagens que as combinações. "
+            "temporal_search_summary.csv mostra as coordenadas e avaliações por método, inclusive combinações com novos slots. "
+            "audit/temporal_search_pool.json declara as propostas antes de qualquer medição. A expansão consome parte do orçamento de combinações; não é uma varredura temporal completa."]
     lines += ["", f"Total físico: {len(tx)} inferências com falha despachadas, {golden_requested} inferências golden solicitadas; "
         f"tempo ativo da campanha: {state.get('active_elapsed_s', 'indisponível')} s. "
         "O total inclui diagnósticos, interrupções e retomadas. Tempos por estratégia cobrem avaliações concluídas; o cache é compartilhado na ordem declarada, portanto o custo físico por método depende dessa ordem.", "",

@@ -2,7 +2,7 @@
 # Change only source_class, target_class and max_group_evaluations for the
 # research question. A changed experiment requires a NEW output/dataset path.
 experiment:
-  name: adaptive_methodology
+  name: adaptive_guided_temporal
   description: Individual and combined faults, independent validation, ASR and preservation
 model:
   tflite: ../models/lenet5_mnist_int8.tflite
@@ -22,15 +22,22 @@ adaptive:
     diagnostic_repetitions: 3
     diagnostic_faults: 3
     temporal_slot_count: 3
-    temporal_faults: 3
+    # Expand eight spatial seeds across all three slots. These SINGLETONS are
+    # evaluated on the full discovery set, inside the same 90-group budget.
+    temporal_search_enabled: true
+    temporal_faults: 8
+    # Used only by the diagnostic fallback when temporal_search_enabled=false.
+    # Temporal SEARCH always uses the full frozen discovery image set.
     temporal_images_per_arm: 4
     exclude_previous_validation: true
   initial_sfi_csv: ../runs/registerfi_sfi_balanced_com3_search_validation_v2/classified_results.csv
   initial_sfi_manifest: ../runs/registerfi_sfi_balanced_com3_search_validation_v2/run_manifest.json
   source_class: 7
   target_class: 1
-  candidate_pool_size: 25
+  candidate_pool_size: 25  # Audited spatial seeds, before temporal expansion.
   max_group_size: 4
+  # 25 original + 24 temporal individuals = 49. Minimum with four levels: 52.
+  # 90 includes every individual and leaves 41 combination evaluations.
   max_group_evaluations: 90
   search_methods: [diverse]
   diverse_beam_width: 8
@@ -44,11 +51,12 @@ adaptive:
   require_full_application: true
   stop_policy: budget
   output_vector: true
+  selection_policy: asr_preservation_target_margin
   exhaustive:
     enabled: false
   validation:
     enabled: true
-    subset_npz: ../models/mnist_methodology_validation_{source}_to_{target}.npz
+    subset_npz: ../models/mnist_guided_temporal_validation_{source}_to_{target}.npz
     source_samples: 100
     control_samples: 100
     seed: 20261207
@@ -82,7 +90,7 @@ serial:
   job_timeout_max_s: 60
   adaptive_golden_max_attempts: 3
 output:
-  dir: ../runs/adaptive_methodology_{source}_to_{target}
+  dir: ../runs/adaptive_guided_temporal_{source}_to_{target}
 balanced_dataset:
   enabled: true
   images_per_class: 40

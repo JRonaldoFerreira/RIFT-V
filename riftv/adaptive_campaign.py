@@ -17,7 +17,7 @@ from riftv.adaptive_search import AdaptiveSearch, RegisterFault, canonical_group
 from riftv.adaptive_sfi import import_sfi, labels_from_subset, sha256, split_images, EXPERIMENT_PROTOCOL
 from riftv.targeted_metrics import targeted_metrics, truth
 from riftv.adaptive_storage import atomic_write_json, storage_compatible_context
-from riftv.output_metrics import summarize_outputs
+from riftv.output_metrics import summarize_outputs, targeted_output_metrics
 
 
 def _write(path: Path, obj):
@@ -352,9 +352,12 @@ class AdaptiveCampaign:
                          observed=sum(r["status"] != "not_executed" for r in rows), total=len(images))
         self.client.clear_group()
         metrics = targeted_metrics(rows, self.cfg.adaptive.source_class, self.cfg.adaptive.target_class, len(group))
+        neural = (targeted_output_metrics(rows, self.cfg.adaptive.source_class,
+                                         self.cfg.adaptive.target_class, len(group))
+                  if self.cfg.adaptive.selection_policy == "asr_preservation_target_margin" else {})
         complete = stop_reason is None
         prefix = {"search": "search", "validation": "validation"}[phase]
-        return {**metrics, **summarize_outputs(rows), "group_size": len(group), "evaluation_completed": complete, "early_stopped": not complete,
+        return {**metrics, **summarize_outputs(rows), **neural, "group_size": len(group), "evaluation_completed": complete, "early_stopped": not complete,
                 "target_asr_still_possible": (metrics["asr_upper_bound"] is not None
                                                and metrics["asr_upper_bound"] >= self.cfg.adaptive.target_asr),
                 "constraints_still_possible": (
@@ -411,6 +414,8 @@ class AdaptiveCampaign:
                     "best_signature": best_key, "group_id": winner["group_id"],
                     "group_size": winner["group_size"], "asr_integral": winner["asr_integral"],
                     "preservation_integral": winner["preservation_integral"],
+                    "target_margin_gain_integral": winner.get("target_margin_gain_integral"),
+                    "selection_policy": self.cfg.adaptive.selection_policy,
                     "availability": winner["availability"],
                     "application_coverage": winner["application_coverage"],
                     "constraints_satisfied": winner["constraints_satisfied"],
@@ -470,10 +475,11 @@ class AdaptiveCampaign:
         captured = {}
         pool = import_sfi(self.cfg, self.out, self.split, strict=not pilot,
                           capture=captured, progress=self.progress.callback)
-        self._workflow_pool = pool
         if self.cfg.adaptive.workflow.enabled:
-            from riftv.adaptive_workflow import experiment_plan
+            from riftv.adaptive_workflow import experiment_plan, prepare_search_pool
+            pool = prepare_search_pool(self.cfg, pool, self.out)
             _write(self.out / "experiment_plan.json", experiment_plan(self.cfg, pool, self.split))
+        self._workflow_pool = pool
         if self.cfg.transition_discovery.enabled:
             if self.cfg.transition_discovery.mode != "manual":
                 raise ValueError("Select a transition and generate a manual YAML before starting hardware search")
@@ -716,6 +722,9 @@ class AdaptiveCampaign:
         if lock_path.exists() and json.loads(lock_path.read_text(encoding="utf-8")) != lock:
             raise ValueError("Frozen groups changed after evaluation started.")
         self._workflow_pool = import_sfi(self.cfg, self.out, self.split, strict=True, progress=self.progress.callback)
+        if self.cfg.adaptive.workflow.enabled:
+            from riftv.adaptive_workflow import prepare_search_pool
+            self._workflow_pool = prepare_search_pool(self.cfg, self._workflow_pool, self.out)
         self._progress_header("validation")
         self._connect()
         if frozen["context"] != self.context or not frozen.get("frozen"):

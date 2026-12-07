@@ -6,7 +6,7 @@ import json
 import math
 import time
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -312,7 +312,10 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
             continue
         ranking.append({**metrics, "group_size": 1, "fault": asdict(fault),
                         "source_rows": source_ids[fault]})
-    ranking.sort(key=lambda r: (tuple(-v for v in selection_key(r, a)),
+    # Historical SFI may have no output vectors. It proposes spatial seeds;
+    # neural guidance uses only paired measurements on the current firmware.
+    sfi_policy = replace(a, selection_policy="asr_then_preservation")
+    ranking.sort(key=lambda r: (tuple(-v for v in selection_key(r, sfi_policy)),
                                 -r["completed"], -r["source_attempts"], -r["control_attempts"],
                                 json.dumps(r["fault"], sort_keys=True)))
     explore_n = min(a.candidate_pool_size, math.ceil(a.candidate_pool_size * a.exploration_fraction))
@@ -382,6 +385,7 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                   "excluded": DISCOVERY_REGISTER_EXCLUSIONS,
                   "experiment_scope": "directed discovery; general reliability campaigns may use all registers"},
               "selection": {"policy": a.selection_policy, "pool_policy": a.pool_policy,
+                            "historical_ranking_policy": sfi_policy.selection_policy,
                             "min_source_attempts": a.min_source_attempts,
                             "min_control_attempts": a.min_control_attempts,
                             "exploration_fraction": a.exploration_fraction,

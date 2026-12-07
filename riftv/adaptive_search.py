@@ -8,8 +8,8 @@ import math
 import random
 import time
 import warnings
-from collections import defaultdict
-from dataclasses import asdict, dataclass
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -65,6 +65,15 @@ def group_id(faults: Iterable[RegisterFault]) -> int:
     return int(hashlib.sha256(signature(faults).encode()).hexdigest()[:7], 16)
 
 
+def neural_selection_value(score, cfg):
+    if getattr(cfg, "selection_policy", "asr_then_preservation") != "asr_preservation_target_margin":
+        return ()
+    value = score.get("target_margin_gain_integral")
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("Target-margin selection requires a finite target_margin_gain_integral score.")
+    return (value,)
+
+
 def selection_key(score: dict, cfg: AdaptiveConfig) -> tuple:
     if not score.get("evaluation_completed", True):
         # Even an infeasible COMPLETE evaluation outranks a censored one.
@@ -76,7 +85,41 @@ def selection_key(score: dict, cfg: AdaptiveConfig) -> tuple:
                   and score["availability"] >= 1 - cfg.max_unavailability
                   and score["application_coverage"] >= cfg.min_application_coverage)
     return (int(acceptable), score["asr_integral"], score["preservation_integral"],
+            *neural_selection_value(score, cfg),
             -score["group_size"], score["availability"], score["application_coverage"])
+
+
+def temporal_search_pool(cfg, pool):
+    """Bounded temporal expansion of audited spatial seeds; no borrowed scores.
+
+    Preserve the original coordinates and namespaces. Choose compatible blocks
+    (up to max_group_size per original context) so new slots support intra-op
+    combinations as well as distributed pairs. All singles are measured anew
+    by every strategy, consuming its existing budget and shared physical cache.
+    """
+    pool = list(dict.fromkeys(pool))
+    w = cfg.workflow
+    if not w.temporal_search_enabled:
+        return pool
+    # Consolidated workflow audits an original single-slot campaign. Filtering
+    # makes expansion idempotent when rebuilding plans from an expanded pool.
+    buckets = defaultdict(list)
+    for fault in pool:
+        if fault.slots == 1:
+            buckets[(fault.op, fault.slot, fault.slots)].append(fault)
+    seeds = []
+    ordered = sorted(buckets.values(), key=lambda bucket: -min(len(bucket), cfg.max_group_size))
+    for bucket in ordered:
+        seeds.extend(bucket[:min(cfg.max_group_size, w.temporal_faults - len(seeds))])
+        if len(seeds) == w.temporal_faults:
+            break
+    for fault in pool:
+        if len(seeds) == w.temporal_faults:
+            break
+        if fault.slots == 1 and fault not in seeds:
+            seeds.append(fault)
+    return list(dict.fromkeys([*pool, *(replace(fault, slot=slot, slots=w.temporal_slot_count)
+                                      for fault in seeds for slot in range(w.temporal_slot_count))]))
 
 
 class GroupDomain:
@@ -342,6 +385,10 @@ class AdaptiveSearch:
                 "groups_by_cardinality": self.domain.counts,
                 "requested_max_group_size": self.cfg.max_group_size,
                 "reachable_max_group_size": self.domain.max_size}
+        data["selection_policy"] = self.cfg.selection_policy
+        data["temporal_coordinates"] = [dict(op=op, slot=slot, slots=slots, candidates=n)
+            for (op, slot, slots), n in sorted(Counter(
+                (f.op, f.slot, f.slots) for f in self.pool).items())]
         if self.cfg.combination_domain == "mixed":
             data["pair_domains"] = {name: GroupDomain(self.pool, 2, name).counts.get(2, 0)
                                     for name in ("intra_operator", "inter_operator")}

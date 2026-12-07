@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 
-from riftv.adaptive_search import RegisterFault, signature, group_domain
+from riftv.adaptive_search import RegisterFault, signature, group_domain, neural_selection_value
 from riftv.targeted_metrics import full_application
 
 
@@ -18,6 +18,7 @@ def freeze_representatives(search):
     def best(keys):
         return max((complete[k] for k in keys if k in complete),
                    key=lambda s: (s["asr_integral"], s["preservation_integral"],
+                                  *neural_selection_value(s, search.cfg),
                                   s["availability"], -s["group_id"]), default=None)
     single = best(k for k in complete if complete[k]["group_size"] == 1)
     if single is None:
