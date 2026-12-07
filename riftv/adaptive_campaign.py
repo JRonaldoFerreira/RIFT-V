@@ -135,6 +135,9 @@ class AdaptiveCampaign:
             self.split["validation"] = list(range(len(labels), len(labels) + len(validation_labels)))
         self._notify("hardware_status", detail="Verifying compiled firmware, model and dataset identity")
         caps = self.client.capabilities
+        if self.cfg.adaptive.combination_domain == "mixed" and (
+                caps.get("inter_operator_pairs") != 1 or caps.get("injection_state_version") != 2):
+            raise ProtocolError("Mixed comparison requires rebuilt firmware with validated pair/state semantics (injection_state_version=2).")
         expected_count = len(labels) + len(self.split.get("validation", []))
         if caps.get("image_count") != expected_count:
             raise ProtocolError("Compiled image count differs from the configured NPZ datasets.")
@@ -173,7 +176,7 @@ class AdaptiveCampaign:
                             "adaptive_validation.py", "paired_comparison.py", "adaptive_storage.py",
                               "balanced_dataset.py", "transition_discovery.py", "combinatorial_metrics.py",
                               "golden_cache.py", "output_metrics.py", "adaptive_comparison.py",
-                              "adaptive_workflow.py", "scientific_report.py")},
+                              "adaptive_workflow.py", "adaptive_diagnostics.py", "scientific_report.py")},
                         "golden_identity": [[i, golden[i]["label"], golden[i]["pred_class"]] for i in sorted(golden)]}
         manifest_path = self.out / "manifest.json"
         previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None

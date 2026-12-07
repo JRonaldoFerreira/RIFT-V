@@ -13,6 +13,29 @@ from riftv.adaptive_storage import atomic_write_json
 from riftv.adaptive_validation import prepare_validation, validation_data, validation_exposure
 
 
+def representative_faults(pool, count):
+    """Keep the exploratory leader, then cover other operators/registers/bits."""
+    selected = []
+    for fault in pool:
+        if not selected or fault.op not in {f.op for f in selected}:
+            selected.append(fault)
+        if len(selected) == count:
+            return selected
+    for fault in pool:
+        if fault not in selected and (fault.reg, fault.bit // 8) not in {(f.reg, f.bit // 8) for f in selected}:
+            selected.append(fault)
+        if len(selected) == count:
+            return selected
+    return (selected + [f for f in pool if f not in selected])[:count]
+
+
+def diagnostic_pair(pool):
+    from riftv.adaptive_search import canonical_group
+    import itertools
+    return next((canonical_group(pair, "inter_operator") for pair in itertools.combinations(pool, 2)
+                 if pair[0].op != pair[1].op), None)
+
+
 def configure_exclusions(cfg):
     """Discover local historical validation subsets, without reading their outcomes."""
     if not cfg.adaptive.workflow.exclude_previous_validation:
@@ -39,10 +62,15 @@ def experiment_plan(cfg, pool, split):
     logical = sum(budgets.values())
     unique = min(domain.total, logical - (len(budgets) - 1) * len(domain.pool))
     sizes = [k for k, n in domain.counts.items() if k > 1 and n]
-    combinations = len(budgets) * len(sizes)
-    singles = min(len(domain.pool), 1 + len(budgets) * sum(sizes))
+    extra_pairs = int(a.combination_domain == "mixed" and bool(domain.cross_blocks))
+    combinations = len(budgets) * (len(sizes) + extra_pairs)
+    singles = min(len(domain.pool), 1 + len(budgets) * (sum(sizes) + 2*extra_pairs))
     validation_groups = singles + combinations
-    diagnostic = 4 * a.workflow.diagnostic_repetitions  # one fault, source/control, two paths
+    diagnostic = 4 * a.workflow.diagnostic_repetitions * min(len(pool), a.workflow.diagnostic_faults)
+    if a.combination_domain == "mixed" and diagnostic_pair(pool):
+        diagnostic += 2 * a.workflow.diagnostic_repetitions
+    temporal = (min(len(pool), a.workflow.temporal_faults) * (a.workflow.temporal_slot_count + 1)
+                * 2 * a.workflow.temporal_images_per_arm if a.workflow.temporal_slot_count > 1 else 0)
     dev, val = len(split["search"]), a.validation.source_samples + a.validation.control_samples
     return {"schema": "adaptive-consolidated-v1", "source": a.source_class, "target": a.target_class,
         "domain": a.combination_domain, "temporal_slots_per_operator": 1,
@@ -52,8 +80,9 @@ def experiment_plan(cfg, pool, split):
         "validation_unique_groups_upper_bound": validation_groups,
         "validation_faulted_inferences_upper_bound": validation_groups * val,
         "diagnostic_faulted_inferences_per_session": diagnostic,
+        "temporal_faulted_inferences_per_session_upper_bound": temporal,
         "golden_inferences_initial_passes": 2 * dev + val,
-        "total_inferences_upper_bound_without_recovery": unique * dev + validation_groups * val + diagnostic + 2 * dev + val,
+        "total_inferences_upper_bound_without_recovery": unique * dev + validation_groups * val + diagnostic + temporal + 2 * dev + val,
         "limits": "Bounds exclude interrupted attempts, new sessions, retries, recovery golden passes and firmware warmups. Shared cache reduces physical work; historical SFI is never dispatched.",
         "hil_executed": False}
 
@@ -98,19 +127,46 @@ def minimum_diagnostic(campaign):
     output = root / f"session_{number:04d}"
     output.mkdir()
     client.diagnostic_backend = "serial" if campaign.owns_client else "injected_client"
-    campaign._notify("phase_started", phase="Automatic consistency gate: one single, two development images")
+    faults = representative_faults(pool, campaign.cfg.adaptive.workflow.diagnostic_faults)
+    campaign._notify("phase_started", phase="Automatic consistency gate: representative singles and distributed pair")
     try:
         campaign._workflow_phase = "diagnostic"
-        report = run_diagnostic(client, pool[:1], images,
+        report = run_diagnostic(client, faults, images,
                                 campaign.cfg.adaptive.workflow.diagnostic_repetitions, output)
         rows = [json.loads(line) for line in (output / "diagnostic_observations.jsonl").read_text(encoding="utf-8").splitlines()]
-        expected = 4 * campaign.cfg.adaptive.workflow.diagnostic_repetitions
+        expected = 4 * len(faults) * campaign.cfg.adaptive.workflow.diagnostic_repetitions
         if len(rows) != expected or any(r.get("status") != "ok" or not full_application(r, 1)
                 or not truth(r.get("dispatched", False)) or not truth(r.get("job_ack_seen", False))
                 or r.get("firmware_hash") != client.firmware_hash for r in rows):
             raise ProtocolError("Consistency gate failed: missing/invalid response, partial injection or firmware identity mismatch.")
-        if any(len({r["pred_class"] for r in rows if r["image_id"] == image}) != 1 for image in images):
-            raise ProtocolError("Consistency gate failed: predictions differ across paths/repetitions. Inspect diagnostics; stochastic timing is not proof of a mechanism bug.")
+        stable_disagreements = []
+        variable_cases = []
+        for image in images:
+            for key in {r["fault_signature"] for r in rows}:
+                predictions = [{r["pred_class"] for r in rows if r["image_id"] == image
+                                and r["fault_signature"] == key and r["injection_path"] == path}
+                               for path in ("static_single", "dynamic")]
+                if any(len(p) > 1 for p in predictions):
+                    variable_cases.append({"image_id": image, "fault_signature": key})
+                elif predictions[0] != predictions[1]:
+                    stable_disagreements.append({"image_id": image, "fault_signature": key})
+        if stable_disagreements:
+            raise ProtocolError("Consistency gate failed: stable prediction disagreement between paths. Inspect delays/builds; this limited sample cannot distinguish timing bias from a mechanism bug.")
+        if report["diagnosis"]["nominal_delay_mismatches"]:
+            raise ProtocolError("Consistency gate failed: nominal timer delays differ between paths.")
+        pair = diagnostic_pair(pool) if campaign.cfg.adaptive.combination_domain == "mixed" else None
+        distributed = []
+        if pair:
+            for rep in range(campaign.cfg.adaptive.workflow.diagnostic_repetitions):
+                for image in images:
+                    row = {**client.run_image(pair, image), "repetition": rep, "faults": [asdict(f) for f in pair]}
+                    distributed.append(row)
+                    with (output / "distributed_observations.jsonl").open("a", encoding="utf-8") as stream:
+                        stream.write(json.dumps(row, allow_nan=False) + "\n")
+                    if (row.get("status") != "ok" or not full_application(row, 2)
+                            or not truth(row.get("job_ack_seen", False)) or row.get("firmware_hash") != client.firmware_hash):
+                        raise ProtocolError("Consistency gate failed: distributed pair lacks complete member application.")
+        temporal_diagnostic(campaign, output, golden)
         client.clear_group()
         # Fault-free rerun after clearing verifies that injection state did not leak.
         campaign._workflow_phase = "golden_search"
@@ -118,13 +174,53 @@ def minimum_diagnostic(campaign):
         if {i: (r["label"], r["pred_class"]) for i, r in again.items()} != {
                 i: (r["label"], r["pred_class"]) for i, r in golden.items()}:
             raise ProtocolError("Consistency gate failed: fault-free state changed after clear_group.")
+        if any(again[i].get("output_int8") != golden[i].get("output_int8") for i in golden):
+            raise ProtocolError("Consistency gate failed: fault-free output changed after clear_group.")
         atomic_write_json(output / "gate.json", {"passed": True, "context": campaign.context,
-            "faults": [asdict(pool[0])], "development_image_ids": images, "trials": report["observations"],
+            "faults": [asdict(f) for f in faults], "development_image_ids": images,
+            "trials": report["observations"], "distributed_trials": len(distributed),
+            "within_path_variable_cases": variable_cases,
             "interpretation": "Limited consistency check; no timing equivalence or historical SFI reproduction claim."})
     except BaseException as exc:
         atomic_write_json(output / "gate.json", {"passed": False, "context": campaign.context,
             "error": f"{type(exc).__name__}: {exc}"})
         raise
+
+
+def temporal_diagnostic(campaign, output, golden):
+    """Small complementary SFI on development only; never feeds search or cache."""
+    from dataclasses import replace
+    from riftv.targeted_metrics import targeted_metrics
+    from riftv.output_metrics import summarize_outputs
+    import pandas as pd
+    w = campaign.cfg.adaptive.workflow
+    if w.temporal_slot_count == 1:
+        return
+    campaign._workflow_phase = "temporal_diagnostic"
+    images = []
+    for source in (True, False):
+        images += [i for i in campaign.split["search"] if golden[i]["label"] == golden[i]["pred_class"]
+                   and (golden[i]["label"] == campaign.cfg.adaptive.source_class) == source][:w.temporal_images_per_arm]
+    faults = representative_faults(campaign._workflow_pool, w.temporal_faults)
+    summaries = []
+    # Each coordinate retains its slot COUNT. slot 0/1 and 0/3 are never aliases.
+    for base in faults:
+        for fault in [base, *(replace(base, slot=s, slots=w.temporal_slot_count) for s in range(w.temporal_slot_count))]:
+            rows = []
+            for image in images:
+                row = {**campaign.client.run_image((fault,), image), "fault": asdict(fault),
+                       "temporal_namespace": f"slots_{fault.slots}"}
+                rows.append(row)
+                with (output / "temporal_observations.jsonl").open("a", encoding="utf-8") as stream:
+                    stream.write(json.dumps(row, allow_nan=False) + "\n")
+            summaries.append({**asdict(fault), "nominal_fraction": (fault.slot + .5)/fault.slots,
+                **targeted_metrics(rows, campaign.cfg.adaptive.source_class, campaign.cfg.adaptive.target_class, 1),
+                **summarize_outputs(rows), "observed_delay_us": sorted({r["delay_us"] for r in rows if "delay_us" in r})})
+    pd.DataFrame(summaries).to_csv(output / "temporal_summary.csv", index=False)
+    atomic_write_json(output / "temporal_plan.json", {"original_slot_count": 1, "complementary_slot_count": w.temporal_slot_count,
+        "development_image_ids": images, "configurations": len(summaries), "faulted_inferences": len(summaries)*len(images),
+        "used_for_selection": False, "historical_sfi_preserved": True,
+        "limitations": "Exploratory sampled SFI, one observation per image/configuration. Slots are nominal centres of current measured operator means; clamping and interrupt jitter can collapse actual instants. No temporal optimum or internal-activation claim."})
 
 
 def run_workflow(cfg, output, client=None, progress=None):

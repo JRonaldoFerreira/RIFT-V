@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 
-from riftv.adaptive_search import RegisterFault, signature
+from riftv.adaptive_search import RegisterFault, signature, group_domain
 from riftv.targeted_metrics import full_application
 
 
@@ -28,6 +28,12 @@ def freeze_representatives(search):
             winner = best(k for k in keys if search.cache[k]["group_size"] == size)
             if winner is not None:
                 selected[f"{method}_size_{size}"] = winner
+        if getattr(search.cfg, "combination_domain", "intra_operator") == "mixed":
+            for domain in ("intra_operator", "inter_operator"):
+                winner = best(k for k in keys if complete.get(k, {}).get("group_size") == 2
+                              and group_domain(RegisterFault(**f) for f in complete[k]["faults"]) == domain)
+                if winner is not None:
+                    selected[f"{method}:{domain}_size_2"] = winner
     singles = {signature(RegisterFault(**f) for f in s["faults"]): s
                for s in complete.values() if s["group_size"] == 1}
     frozen = {signature(RegisterFault(**f) for f in s["faults"]) for s in selected.values()}

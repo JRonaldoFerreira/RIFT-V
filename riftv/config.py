@@ -250,6 +250,10 @@ class AdaptiveWorkflowConfig:
 
     enabled: bool = False
     diagnostic_repetitions: int = 3
+    diagnostic_faults: int = 1
+    temporal_slot_count: int = 1
+    temporal_faults: int = 3
+    temporal_images_per_arm: int = 4
     exclude_previous_validation: bool = True
 
     def validate(self):
@@ -257,6 +261,11 @@ class AdaptiveWorkflowConfig:
             raise ValueError("adaptive.workflow flags must be YAML booleans.")
         if type(self.diagnostic_repetitions) is not int or not 2 <= self.diagnostic_repetitions <= 5:
             raise ValueError("workflow.diagnostic_repetitions must be in 2..5.")
+        for name, low, high in (("diagnostic_faults", 1, 8), ("temporal_slot_count", 1, 5),
+                                ("temporal_faults", 1, 8), ("temporal_images_per_arm", 1, 10)):
+            value = getattr(self, name)
+            if type(value) is not int or not low <= value <= high:
+                raise ValueError(f"workflow.{name} must be in {low}..{high}.")
 
 
 @dataclass
@@ -330,7 +339,7 @@ class AdaptiveConfig:
             raise ValueError("adaptive.require_initial_sfi must be true: search requires audited SFI seeds.")
         if not self.require_full_application:
             raise ValueError("Adaptive experiments require full application.")
-        if self.combination_domain not in ("intra_operator", "inter_operator"):
+        if self.combination_domain not in ("intra_operator", "inter_operator", "mixed"):
             raise ValueError("Unsupported adaptive.combination_domain.")
         if self.same_operator_and_slot != (self.combination_domain == "intra_operator"):
             raise ValueError("same_operator_and_slot must agree with combination_domain.")
@@ -339,15 +348,17 @@ class AdaptiveConfig:
         if self.combination_domain == "inter_operator" and (
                 self.max_group_size > 2 or campaign.fault_duration != "transient"):
             raise ValueError("Experimental inter_operator supports transient pairs only (max_group_size <= 2).")
+        if self.combination_domain == "mixed" and (campaign.fault_duration != "transient" or self.max_group_size > 4):
+            raise ValueError("Mixed domain supports transient intra-operator groups up to four and interoperator pairs only.")
         self.exhaustive.validate()
         self.validation.validate()
         self.crash_policy.validate()
         self.workflow.validate()
         if self.workflow.enabled:
             if (not self.validation.enabled or campaign.fault_duration != "transient"
-                    or self.combination_domain != "intra_operator" or self.max_group_size > 4
+                    or self.combination_domain not in ("intra_operator", "mixed") or self.max_group_size > 4
                     or not campaign.register or campaign.register.slot_count != 1):
-                raise ValueError("Consolidated workflow requires independent validation, transient intra-operator groups, one SFI slot and at most four flips.")
+                raise ValueError("Consolidated workflow requires independent validation, transient intra-operator or mixed groups, one SFI slot and at most four flips.")
             if (len(self.search_methods) != 1 or len(self.random_seeds) != 1
                     or self.stop_policy != "budget" or not self.crash_policy.enabled):
                 raise ValueError("Consolidated workflow requires one adaptive method, one random seed, budget stopping and crash recovery limits.")

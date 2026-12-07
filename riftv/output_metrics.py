@@ -36,6 +36,7 @@ def output_delta(golden, faulted):
     return {"output_l1_int8": sum(abs(d) for d in differences),
             "output_l2_dequantized": math.sqrt(sum(d*d for d in differences)) * scale,
             "original_class_output_delta": differences[original] * scale,
+            "top1_output_delta": (max(f) - max(g)) * scale,
             "original_class_margin_delta": (margin(f) - margin(g)) * scale,
             "top1_margin_delta": (top_margin(f) - top_margin(g)) * scale,
             "output_changed": changed, "class_changed": class_changed,
@@ -47,8 +48,9 @@ def summarize_outputs(rows):
     if not paired:
         return {"output_paired_observations": 0}
     result = {"output_paired_observations": len(paired)}
-    for name in ("output_l1_int8", "output_l2_dequantized", "original_class_output_delta", "original_class_margin_delta", "top1_margin_delta"):
-        result[name + "_mean"] = statistics.mean(r[name] for r in paired)
+    for name in ("output_l1_int8", "output_l2_dequantized", "original_class_output_delta", "top1_output_delta", "original_class_margin_delta", "top1_margin_delta"):
+        values = [r[name] for r in paired if name in r]
+        result[name + "_mean"] = statistics.mean(values) if values else None
     for name in ("output_changed", "class_changed", "output_changed_same_class"):
         result[name + "_rate"] = sum(r[name] for r in paired) / len(paired)
     return result

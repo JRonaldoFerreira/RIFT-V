@@ -269,13 +269,15 @@ class DynamicClient:
 
     def set_group(self, faults):
         group = canonical_group(faults, self.combination_domain)
-        if self.combination_domain == "inter_operator" and not self.capabilities.get("inter_operator_pairs"):
+        from riftv.adaptive_search import group_domain
+        actual_domain = group_domain(group) if self.combination_domain == "mixed" else self.combination_domain
+        if actual_domain == "inter_operator" and not self.capabilities.get("inter_operator_pairs"):
             raise ProtocolError("Firmware has no experimental interoperator pair support.")
         if len(group) > self.capabilities.get("max_faults", 0):
             raise ProtocolError("Group exceeds the negotiated firmware capacity.")
         self.active_group = None
         gid = group_id(group)
-        domain = {} if self.combination_domain == "intra_operator" else {"domain": self.combination_domain}
+        domain = {} if actual_domain == "intra_operator" else {"domain": actual_domain}
         seq = self._send("set_group", group_id=gid, faults=[asdict(f) for f in group], **domain)
         ack = self._wait("group_ack", seq, group_id=gid)
         if ack.get("accepted") is not True:

@@ -9,7 +9,8 @@ import json
 import math
 from pathlib import Path
 
-from riftv.adaptive_search import RegisterFault, signature
+from riftv.adaptive_search import RegisterFault, signature, group_domain
+from riftv.output_metrics import summarize_outputs
 from riftv.adaptive_sfi import sha256
 from riftv.adaptive_storage import atomic_write_json, atomic_write_text
 from riftv.targeted_metrics import full_application, targeted_metrics, truth
@@ -152,11 +153,15 @@ def generate_report(output):
     if not main:
         raise ValueError("This report requires the consolidated workflow's exact-cardinality selection.")
     rows, gains, tests = [], [], {}
+    output_rows = []
     validation_rows = []
     for phase, scores in phases.items():
         baseline = scores["best_single"]
         singles = {_signature(s): s for s in scores.values() if len(s["faults"]) == 1}
         for name, score in scores.items():
+            output_rows.append({"phase": phase, "profile": name, "flips": len(score["faults"]),
+                "combination_domain": group_domain(RegisterFault(**f) for f in score["faults"]),
+                **summarize_outputs(evidence[(phase, _signature(score))])})
             if phase == "validation":
                 validation_rows.append({"profile": name, "role": "component" if name.startswith("component_") else "selected",
                     "signature": _signature(score), "flips": len(score["faults"]),
@@ -180,6 +185,7 @@ def generate_report(output):
                 test_ids.append(tid)
                 tests.setdefault(tid, _test(evidence[(phase, _signature(ref))], evidence[(phase, _signature(score))], source, target))
             gains.append({"phase": phase, "profile": name, "flips": len(score["faults"]),
+                "combination_domain": group_domain(RegisterFault(**f) for f in score["faults"]),
                 "global_asr_gain": global_gain, "local_asr_gain": local_gain,
                 "preservation_difference": _difference(_rate(score, "preserved", "control_attempts"), _rate(baseline, "preserved", "control_attempts")),
                 "global_test": test_ids[0] if test_ids else None,
@@ -198,6 +204,7 @@ def generate_report(output):
     def summary_row(name, method, search, k, scope):
         val = phases.get("validation", {}).get(name)
         return {"method": method, "k": k, "scope": scope, "profile": name, "flips": len(search["faults"]),
+            "combination_domain": group_domain(RegisterFault(**f) for f in search["faults"]),
             "selection_status": "selected_on_development",
             "signature": _signature(search), "search_asr": _rate(search, "target_successes", "source_attempts"),
             "independent_asr": _rate(val, "target_successes", "source_attempts"),
@@ -224,7 +231,27 @@ def generate_report(output):
                 rows.append(summary_row(best_name, method, best, k, "at_most_k"))
     _csv(output / "summary.csv", rows, list(rows[0]))
     _csv(output / "individual_vs_combination.csv", gains,
-         ["phase", "profile", "flips", "global_asr_gain", "local_asr_gain", "preservation_difference", "global_p_holm", "global_positive_supported", "local_positive_supported"])
+         ["phase", "profile", "flips", "combination_domain", "global_asr_gain", "local_asr_gain", "preservation_difference", "global_p_holm", "global_positive_supported", "local_positive_supported"])
+    if manifest["config"].get("output_vector"):
+        _csv(output / "output_summary.csv", output_rows, list(dict.fromkeys(k for r in output_rows for k in r)))
+    domain_rows = []
+    if manifest["config"]["combination_domain"] == "mixed":
+        checkpoint_domains = _read(audit / "checkpoint.json", {})
+        for method in methods:
+            keys = checkpoint_domains.get("methods", {}).get(method, [])
+            cache = checkpoint_domains.get("cache", {})
+            for declared in ("intra_operator", "inter_operator"):
+                name = f"{method}:{declared}_size_2"
+                candidates = [cache[key] for key in keys if cache[key]["group_size"] == 2
+                              and group_domain(RegisterFault(**f) for f in cache[key]["faults"]) == declared]
+                row = (summary_row(name, method, selected[name], 2, "exactly_k") if name in selected else
+                       {**{field: None for field in template}, "method": method, "k": 2,
+                        "scope": "exactly_k", "selection_status": "no_complete_configuration"})
+                row.update(combination_domain=declared, evaluated_pairs=len(candidates),
+                    complete_pairs=sum(s.get("evaluation_completed", True) for s in candidates),
+                    valid_pairs=_read(audit / "search_domain.json", {}).get("pair_domains", {}).get(declared, 0))
+                domain_rows.append(row)
+        _csv(output / "domain_comparison.csv", domain_rows, list(domain_rows[0]))
     _csv(output / "independent_validation.csv", validation_rows,
          ["profile", "role", "signature", "flips", "asr", "target_successes", "source_attempts", "preservation", "preserved", "control_attempts", "availability", "completed", "dispatched", "full_application_rate", "full_application", "evaluation_completed"])
     atomic_write_json(audit / "paired_statistics.json", {"tests": tests,
@@ -258,7 +285,8 @@ def generate_report(output):
         "development": manifest["split"], "validation": manifest.get("validation_dataset"),
         "host_code_sha256": manifest["host_code_sha256"], "frozen_selection_sha256": frozen_hash,
         "validation_complete": validation_complete, "validation_used_for_selection": False,
-        "temporal_resolution": "one slot per operator; no within-operator temporal-resolution claim",
+        "temporal_resolution": "Search pool retains original slot_count=1; complementary temporal SFI is separate, descriptive and never used for selection.",
+        "temporal_diagnostics": [str(p.relative_to(audit)) for p in sorted(audit.glob("diagnostics/session_*/temporal_plan.json"))],
         "cost": {"faulted_inferences_dispatched": len(tx), "golden_inferences_requested": golden_requested,
                  "active_elapsed_s": state.get("active_elapsed_s"), "sessions": state.get("sessions"),
                  "unique_search_configurations": len(checkpoint.get("cache", {})),
@@ -312,7 +340,7 @@ def generate_report(output):
         "O perfil individual de referência e os grupos foram congelados na busca; nenhum perfil é selecionado pela ASR de validação.",
         f"4. **A preservação aumentou ou diminuiu?** Em relação ao indivíduo global na validação: aumentos = {sum(v > 0 for v in pdeltas)}, reduções = {sum(v < 0 for v in pdeltas)}, empates = {sum(v == 0 for v in pdeltas)}. "
         "ASR e preservação são métricas distintas; seus ganhos não são somados em um escore final.",
-        "5. **Quais limitações impedem conclusões abrangentes?** Uma LeNet-5 INT8, MNIST, um ESP32-C6, uma campanha SFI prévia e um slot por operador. "
+        "5. **Quais limitações impedem conclusões abrangentes?** Uma LeNet-5 INT8, MNIST, um ESP32-C6 e um pool de busca com um slot por operador. A sondagem temporal complementar é pequena e separada da seleção. "
         "A SFI anterior serve para propostas retrospectivas; seu firmware não fornece validação do firmware atual. "
         "O ótimo global só pode ser alegado no domínio declarado se a enumeração for completa. "
         "Diferenças pareadas entre imagens não estabelecem repetibilidade temporal, causalidade ou generalização para outros dispositivos. "
@@ -329,6 +357,21 @@ def generate_report(output):
         "|---|---:|---:|---:|---:|"]
     for cost in costs:
         lines.append(f"| {cost['method']} | {cost['configurations_evaluated']} | {cost['physical_configurations_completed']} | {cost['inferences_dispatched']} | {cost['elapsed_s_committed']:.2f} |")
+    if domain_rows:
+        lines += ["", "## Pares intraoperador e interoperador", "",
+            "Mesmo pool, firmware, imagens, elegibilidade e ASR integral; perfis escolhidos na busca e congelados juntos. "
+            "Diverse divide a cota inicial de pares entre domínios, sem aumentar o orçamento total. A referência aleatória amostra uniformemente a união; "
+            "o preenchimento de orçamento pode alterar as contagens finais. Não há pareamento dos instantes físicos entre operadores.", "",
+            "| Método | Domínio | Pares avaliados / válidos | ASR busca | ASR independente |",
+            "|---|---|---:|---:|---:|"]
+        for r in domain_rows:
+            lines.append(f"| {r['method']} | {r['combination_domain']} | {r['evaluated_pairs']} / {r['valid_pairs']} | {r.get('search_asr')} | {r.get('independent_asr')} |")
+    if manifest["config"].get("output_vector"):
+        lines += ["", "## Vetor de saída e dimensão temporal", "",
+            "output_summary.csv descreve distâncias INT8/dequantizadas, variação do maior valor de saída e margens, incluindo vetores alterados sem troca da classe. "
+            "São diagnósticos do tensor de saída; não medem ativações internas nem constituem sucesso direcionado. Os valores só representam probabilidades se a saída do modelo tiver essa semântica. "
+            "A ASR integral permanece a métrica principal. audit/output_overhead.json registra o custo de exportação; nenhuma comparação entre builds é inferida destes vetores. "
+            "A SFI temporal complementar fica em audit/diagnostics/session_*/temporal_*, separada por slot_count, com referência medida no firmware atual e sem participação na seleção."]
     lines += ["", f"Total físico: {len(tx)} inferências com falha despachadas, {golden_requested} inferências golden solicitadas; "
         f"tempo ativo da campanha: {state.get('active_elapsed_s', 'indisponível')} s. "
         "O total inclui diagnósticos, interrupções e retomadas. Tempos por estratégia cobrem avaliações concluídas; o cache é compartilhado na ordem declarada, portanto o custo físico por método depende dessa ordem.", "",

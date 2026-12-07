@@ -39,6 +39,8 @@ def canonical_group(faults: Iterable[RegisterFault], domain="intra_operator") ->
     group = tuple(sorted(faults))
     if not 1 <= len(group) <= MAX_DYNAMIC_FAULTS or len(set(group)) != len(group):
         raise ValueError(f"A dynamic group needs 1..{MAX_DYNAMIC_FAULTS} distinct faults.")
+    if domain == "mixed":
+        domain = group_domain(group)
     if domain == "intra_operator":
         if len({(f.op, f.slot, f.slots) for f in group}) != 1:
             raise ValueError("Adaptive groups require the same operator and slot.")
@@ -85,7 +87,7 @@ class GroupDomain:
             raise ValueError(f"max_group_size must be in 1..{MAX_DYNAMIC_FAULTS}.")
         self.pool = list(dict.fromkeys(pool))
         self.combination_domain = combination_domain
-        if combination_domain not in ("intra_operator", "inter_operator"):
+        if combination_domain not in ("intra_operator", "inter_operator", "mixed"):
             raise ValueError("Unknown combination domain.")
         if combination_domain == "inter_operator" and max_size > 2:
             raise ValueError("Interoperator domain is restricted to pairs.")
@@ -98,6 +100,16 @@ class GroupDomain:
         self.blocks = [(k, bucket, math.comb(len(bucket), k))
                        for k in range(1, self.max_size + 1)
                        for bucket in self.buckets if len(bucket) >= k]
+        self.cross_blocks = []
+        if combination_domain == "mixed" and max_size >= 2:
+            ops = defaultdict(list)
+            for f in sorted(self.pool):
+                ops[f.op].append(f)
+            self.cross_blocks = [(2, (tuple(left), tuple(right)), len(left)*len(right))
+                                 for left, right in itertools.combinations(ops.values(), 2)]
+            self.blocks += self.cross_blocks
+            if self.cross_blocks:
+                self.max_size = max(self.max_size, 2)
         if combination_domain == "inter_operator":
             ops = defaultdict(list)
             for f in sorted(self.pool):
@@ -111,10 +123,14 @@ class GroupDomain:
                        for k in range(1, self.max_size + 1)}
         self.total = sum(self.counts.values())
 
+    def cross_block(self, k, bucket):
+        return k == 2 and (self.combination_domain == "inter_operator" or
+                           (self.combination_domain == "mixed" and isinstance(bucket[0], tuple)))
+
     def groups(self, min_size=1):
         for k, bucket, _ in self.blocks:
             if k >= min_size:
-                if self.combination_domain == "inter_operator" and k == 2:
+                if self.cross_block(k, bucket):
                     yield from itertools.product(*bucket)
                 else:
                     yield from itertools.combinations(bucket, k)
@@ -129,7 +145,7 @@ class GroupDomain:
             if rank >= count:
                 rank -= count
                 continue
-            if self.combination_domain == "inter_operator" and k == 2:
+            if self.cross_block(k, bucket):
                 left, right = bucket
                 return left[rank // len(right)], right[rank % len(right)]
             chosen, start = [], 0
@@ -185,14 +201,41 @@ def stratified_order(items, seed):
 def diverse_seed_rows(ranking, size, seed):
     if not ranking:
         return []
-    candidates = {str(i): ((RegisterFault(**r["fault"]),), None) for i, r in enumerate(ranking)}
+    # Architectural context AND observed behaviour. ASR is exploratory only;
+    # zero-ASR, preserved and disruptive seeds get a turn too.
+    def behaviour(row):
+        return ("directed" if row.get("asr_integral", 0) > 0 else "zero_asr",
+                "preserved" if row.get("preservation_integral", 0) >= .8 else "disruptive")
+    buckets = defaultdict(list)
+    for row in ranking:
+        f = row["fault"]
+        buckets[(f["op"], f["slot"], f["slots"], f["reg"], *behaviour(row))].append(row)
+    rng = random.Random(seed)
+    contexts = sorted(buckets)
+    rng.shuffle(contexts)
+    for values in buckets.values():
+        rng.shuffle(values)
     selected = [ranking[0]]  # Keep the strongest individual as an independent baseline.
-    for key in stratified_order(candidates, seed):
-        if len(selected) >= size:
-            break
-        row = ranking[int(key)]
-        if row not in selected:
-            selected.append(row)
+    # A rare behavioural stratum must not disappear just because its context
+    # occurred late in the seeded round-robin. Reserve one per behaviour first.
+    behaviours = sorted({behaviour(r) for r in ranking})
+    for category in behaviours:
+        if len(selected) < size and category not in {behaviour(r) for r in selected}:
+            selected.append(rng.choice([r for r in ranking if behaviour(r) == category]))
+    operators = sorted({r["fault"]["op"] for r in ranking})
+    rng.shuffle(operators)
+    for op in operators:
+        if len(selected) < size and op not in {r["fault"]["op"] for r in selected}:
+            selected.append(rng.choice([r for r in ranking if r["fault"]["op"] == op]))
+    while contexts and len(selected) < size:
+        remaining = []
+        for key in contexts:
+            row = buckets[key].pop()
+            if row not in selected and len(selected) < size:
+                selected.append(row)
+            if buckets[key]:
+                remaining.append(key)
+        contexts = remaining
     return selected
 
 
@@ -293,12 +336,16 @@ class AdaptiveSearch:
 
     def _write_domain(self):
         data = {"domain": self.cfg.exhaustive.domain, "combination_domain": self.cfg.combination_domain,
-                "selection": "SFI-ranked prefix before search",
+                "selection": f"Frozen {self.cfg.pool_policy} pool before current-firmware search",
                 "original_pool_size": len(self.original_pool), "effective_pool_size": len(self.pool),
                 "pool": [asdict(f) for f in self.pool], "valid_groups": self.domain.total,
                 "groups_by_cardinality": self.domain.counts,
                 "requested_max_group_size": self.cfg.max_group_size,
                 "reachable_max_group_size": self.domain.max_size}
+        if self.cfg.combination_domain == "mixed":
+            data["pair_domains"] = {name: GroupDomain(self.pool, 2, name).counts.get(2, 0)
+                                    for name in ("intra_operator", "inter_operator")}
+            data["inter_operator_limit"] = "transient pairs on distinct operators only"
         (self.out / "search_domain.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     def _save(self):
@@ -362,7 +409,7 @@ class AdaptiveSearch:
             if not cached:
                 score = self.evaluate(group)
                 self.cache[key] = {**score, "group_size": len(group), "group_id": group_id(group),
-                                   "combination_domain": self.cfg.combination_domain,
+                                   "combination_domain": group_domain(group),
                                    "faults": [asdict(f) for f in group]}
                 self.cache[key]["constraints_satisfied"] = selection_key(self.cache[key], self.cfg)[0] > 0
             order.append(key)
@@ -596,6 +643,13 @@ class AdaptiveSearch:
             samples = itertools.islice(self.domain.random_groups(self.cfg.seed + 104729*k, k, k), 2*quota)
             for group in samples:
                 proposals.setdefault(signature(group), (group, None))
+            if self.cfg.combination_domain == "mixed" and k == 2:
+                # Ensure weak intraoperator pairs remain represented even when
+                # the much larger cross-operator space dominates random draws.
+                for name in ("intra_operator", "inter_operator"):
+                    subset = GroupDomain(self.pool, 2, name)
+                    for group in itertools.islice(subset.random_groups(self.cfg.seed + 104729*k), quota):
+                        proposals.setdefault(signature(group), (group, None))
             if previous is None:
                 self.events.append({"event": "level_candidates", "method": method, "cardinality": k,
                     "generated": len(proposals), "signatures": sorted(proposals),
@@ -603,7 +657,14 @@ class AdaptiveSearch:
                     "discarded_by_quota": max(0, len(proposals) - quota),
                     "quota_shortfall": max(0, quota - len(proposals))})
             keys = []
-            for key in itertools.islice(stratified_order(proposals, self.cfg.seed + 15485863*k), quota):
+            ordered = stratified_order(proposals, self.cfg.seed + 15485863*k)
+            if self.cfg.combination_domain == "mixed" and k == 2:
+                # Split the existing pair quota equally; never add evaluations.
+                streams = [iter(stratified_order({key: value for key, value in proposals.items()
+                           if group_domain(value[0]) == name}, self.cfg.seed + 15485863*k))
+                           for name in ("intra_operator", "inter_operator")]
+                ordered = (key for pair in itertools.zip_longest(*streams) for key in pair if key is not None)
+            for key in itertools.islice(ordered, quota):
                 group, parent = proposals[key]
                 self._one(group, method, parent)
                 keys.append(key)

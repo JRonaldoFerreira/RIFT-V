@@ -570,6 +570,7 @@ void register_fi_begin_inference(register_fi_context_t* ctx, int32_t fault_index
   }
 
 #ifdef MULTI_FI_MAX_COUNT
+  ctx->op_fault_count = 0;
   ctx->op_fault_next_idx = 0;
   ctx->applied_mask = 0;
   for (uint8_t i = 0; i < MULTI_FI_MAX_COUNT; ++i) {
@@ -626,6 +627,12 @@ void register_fi_end_inference(register_fi_context_t* ctx) {
   ctx->active_fault_ptr = nullptr;
   ctx->active_target_op = UINT32_MAX;
   ctx->active_reg_mask = 0u;
+#ifdef MULTI_FI_MAX_COUNT
+  // Invoke may exit before after_op. Keep the accumulated application bitmap
+  // available to the caller, but never carry an operator queue to another job.
+  ctx->op_fault_count = 0;
+  ctx->op_fault_next_idx = 0;
+#endif
   if (!g_microfi_profile_all_ops) {
     g_microfi_active_op_mask = 0u;
   }
@@ -1069,8 +1076,11 @@ void register_fi_clear_group(register_fi_context_t* ctx) {
   if (ctx == nullptr) {
     return;
   }
+  register_fi_end_inference(ctx);
   ctx->group_fault_count = 0;
   ctx->op_fault_count = 0;
+  ctx->op_fault_next_idx = 0;
+  ctx->applied_mask = 0;
 }
 #endif
 

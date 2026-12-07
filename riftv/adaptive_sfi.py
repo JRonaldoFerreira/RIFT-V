@@ -363,6 +363,13 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     if a.pool_policy == "stratified":
         from riftv.adaptive_search import diverse_seed_rows
         selected = diverse_seed_rows(ranking, a.candidate_pool_size, a.seed)
+    def coverage(rows):
+        return {"operators": dict(sorted(Counter(str(r["fault"]["op"]) for r in rows).items())),
+                "operator_register_contexts": len({(r["fault"]["op"], r["fault"]["reg"]) for r in rows}),
+                "registers": dict(sorted(Counter(str(r["fault"]["reg"]) for r in rows).items())),
+                "bit_quartiles": dict(sorted(Counter(str(r["fault"]["bit"] // 8) for r in rows).items())),
+                "behaviours": dict(sorted(Counter(("directed" if r["asr_integral"] > 0 else "zero_asr") + "/" +
+                    ("preserved" if r["preservation_integral"] >= .8 else "disruptive") for r in rows).items()))}
     report = {"source_csv": str(path), "source_csv_sha256": csv_hash,
               "source_manifest": manifest, "source_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None,
               "golden_policy": "golden prediction equals NPZ label; search IDs only; full measured injection",
@@ -378,8 +385,9 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                             "min_source_attempts": a.min_source_attempts,
                             "min_control_attempts": a.min_control_attempts,
                             "exploration_fraction": a.exploration_fraction,
-                            "exploitation_seeds": len(exploit),
-                            "exploration_seeds": len(selected) - len(exploit),
+                            "exploitation_seeds": len(exploit) if a.pool_policy == "legacy" else int(bool(selected)),
+                            "exploration_seeds": len(selected) - (len(exploit) if a.pool_policy == "legacy" else int(bool(selected))),
+                            "coverage_available": coverage(ranking), "coverage_selected": coverage(selected),
                             "selected_faults": [r["fault"] for r in selected]},
               "search_ready": not blockers,
               "blockers": blockers, "ranking_is_exploratory": True,

@@ -91,6 +91,28 @@ int main() {
   assert(ctx.applied_mask==0 && g_microfi_active_op_mask==0);
   register_fi_before_op(&ctx,3); assert(!timer_instance.active);
   register_fi_end_inference(&ctx);
+  // Exit Invoke before after_op, then clear while a timer is still armed.
+  register_fi_set_group(&ctx,pool,pair,2); register_fi_begin_inference(&ctx,-1);
+  register_fi_before_op(&ctx,3); assert(timer_instance.active && ctx.op_fault_count==1);
+  register_fi_end_inference(&ctx);
+  assert(!timer_instance.active && ctx.op_fault_count==0 && ctx.op_fault_next_idx==0);
+  register_fi_begin_inference(&ctx,-1); register_fi_before_op(&ctx,3);
+  register_fi_clear_group(&ctx);
+  assert(!timer_instance.active && ctx.applied_mask==0 && g_microfi_active_op_mask==0);
+  auto saved=frame.a7; fire(); assert(frame.a7==saved); // stale callback is harmless
+  // Same timer semantics for noninitial temporal slots and high/sign bits.
+  for (int slot=0; slot<3; ++slot) {
+    register_fault_t trial{0,3,(uint8_t)slot,3,16,(uint8_t)(slot==2 ? 31 : slot)};
+    ctx.fault_list=&trial; ctx.fault_count=1; frame.a7=0;
+    register_fi_begin_inference(&ctx,0); register_fi_before_op(&ctx,3);
+    auto delay=timer_instance.delay; fire(); assert(frame.a7==(1u<<trial.bit_index));
+    register_fi_end_inference(&ctx); frame.a7=0;
+    register_fi_set_group(&ctx,&trial,single,1); register_fi_begin_inference(&ctx,-1);
+    register_fi_before_op(&ctx,3); assert(timer_instance.delay==delay); fire();
+    assert(frame.a7==(1u<<trial.bit_index) && ctx.applied_mask==1);
+    register_fi_end_inference(&ctx); register_fi_clear_group(&ctx);
+  }
+  ctx.fault_list=pool; ctx.fault_count=3;
   // Regression: a noninitial slot without a profile must fail on both paths.
   ctx.op_profiles[3].mean_duration_us=0;
   register_fi_begin_inference(&ctx,2); register_fi_before_op(&ctx,3);

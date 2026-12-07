@@ -350,7 +350,7 @@ Tested examples:
 
 O fluxo recomendado usa um único [YAML principal](configs/adaptive_experiment.yaml)
 e reutiliza a SFI existente. Audita a proveniência, verifica firmware e comunicação,
-executa um diagnóstico mínimo, compara indivíduos e grupos com uma busca adaptativa
+executa diagnósticos de injeção e uma pequena sondagem temporal, compara indivíduos e grupos com uma busca adaptativa
 e uma referência aleatória, congela os perfis, valida em imagens novas e gera o
 relatório científico. Não é necessário executar diagnósticos ou YAMLs separados.
 
@@ -362,9 +362,9 @@ python -m riftv.cli configs\adaptive_experiment.yaml --step adaptive-run
 ```
 
 Repita `adaptive-run` para retomar. Para regenerar os produtos sem hardware,
-use `--step adaptive-report`. O padrão 7 → 1 grava em `runs/adaptive_final_7_to_1/`:
+use `--step adaptive-report`. O padrão 7 → 1 grava em `runs/adaptive_methodology_7_to_1/`:
 `scientific_report.md`, `summary.csv`, `individual_vs_combination.csv`,
-`independent_validation.csv`, `experiment_manifest.json` e cinco gráficos SVG.
+`independent_validation.csv`, `domain_comparison.csv`, `output_summary.csv`, `experiment_manifest.json` e cinco gráficos SVG.
 Registros brutos, diagnósticos e checkpoints ficam em `audit/`.
 
 As métricas principais são ASR integral, preservação, disponibilidade, aplicação
@@ -372,6 +372,11 @@ completa, ganhos global/local e custo. Os relatórios distinguem exatamente k de
 até k falhas, resultados de busca de validação independente, ganho observado de
 evidência estatística e cobertura parcial de enumeração exaustiva. A referência
 individual é medida no firmware atual, usando as mesmas imagens e critérios.
+
+O YAML principal ativa pool estratificado, vetores INT8 e a união de grupos
+intraoperador (até quatro membros no mesmo slot) com pares transientes em
+operadores distintos. A busca mantém 90 configurações por estratégia; a sondagem
+temporal usa até 96 inferências separadas, sem escolher perfis de validação.
 
 Consulte [a configuração padrão, os comandos CMD, custos e limitações](docs/adaptive_experiment.md).
 As versões anteriores estão no Git e a documentação histórica fica em `docs/history/`.

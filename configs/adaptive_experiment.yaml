@@ -2,7 +2,7 @@
 # Change only source_class, target_class and max_group_evaluations for the
 # research question. A changed experiment requires a NEW output/dataset path.
 experiment:
-  name: adaptive_final
+  name: adaptive_methodology
   description: Individual and combined faults, independent validation, ASR and preservation
 model:
   tflite: ../models/lenet5_mnist_int8.tflite
@@ -20,6 +20,10 @@ adaptive:
   workflow:
     enabled: true
     diagnostic_repetitions: 3
+    diagnostic_faults: 3
+    temporal_slot_count: 3
+    temporal_faults: 3
+    temporal_images_per_arm: 4
     exclude_previous_validation: true
   initial_sfi_csv: ../runs/registerfi_sfi_balanced_com3_search_validation_v2/classified_results.csv
   initial_sfi_manifest: ../runs/registerfi_sfi_balanced_com3_search_validation_v2/run_manifest.json
@@ -32,17 +36,19 @@ adaptive:
   diverse_beam_width: 8
   random_seeds: [1337]
   seed: 1337
-  pool_policy: legacy
-  combination_domain: intra_operator
-  same_operator_and_slot: true
+  pool_policy: stratified
+  # Union: intraoperator groups up to four + transient pairs across operators.
+  # The pair quota in Diverse is shared between both domains; total stays 90.
+  combination_domain: mixed
+  same_operator_and_slot: false
   require_full_application: true
   stop_policy: budget
-  output_vector: false
+  output_vector: true
   exhaustive:
     enabled: false
   validation:
     enabled: true
-    subset_npz: ../models/mnist_final_validation_{source}_to_{target}.npz
+    subset_npz: ../models/mnist_methodology_validation_{source}_to_{target}.npz
     source_samples: 100
     control_samples: 100
     seed: 20261207
@@ -76,7 +82,7 @@ serial:
   job_timeout_max_s: 60
   adaptive_golden_max_attempts: 3
 output:
-  dir: ../runs/adaptive_final_{source}_to_{target}
+  dir: ../runs/adaptive_methodology_{source}_to_{target}
 balanced_dataset:
   enabled: true
   images_per_class: 40

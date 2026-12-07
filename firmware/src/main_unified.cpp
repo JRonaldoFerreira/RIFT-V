@@ -907,7 +907,7 @@ extern "C" void app_main(void) {
 #else
                    "\"inter_operator_pairs\":0,"
 #endif
-                   "\"injection_equivalence\":1,\"output_vector\":1,\"scoped_golden\":true,\"golden_restore\":1,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
+                   "\"injection_equivalence\":1,\"injection_state_version\":2,\"output_vector\":1,\"scoped_golden\":true,\"golden_restore\":1,\"max_faults\":%u,\"max_line_bytes\":%u,\"image_count\":%lu,"
                    "\"boot_id\":%lu,\"firmware_hash\":\"%s\",\"model_sha256\":\"%s\","
                    "\"subset_sha256\":\"%s\",\"validation_sha256\":\"%s\",\"fault_duration\":\"%s\",\"op_mask\":%lu}\n",
                    static_cast<long>(dynamic.seq), static_cast<unsigned>(kDynamicMaxFaults),
@@ -968,6 +968,8 @@ extern "C" void app_main(void) {
         wdt_active = true;
       }
       esp_task_wdt_add(NULL);
+      // Match the conventional run_job scheduling boundary before allocation.
+      vTaskDelay(1);
       esp_task_wdt_reset();
       InferenceSummary summary{};
       summary.pred_class = -1;

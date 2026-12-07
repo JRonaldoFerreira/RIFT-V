@@ -44,15 +44,19 @@ def diagnostic_reports(rows, output, identity):
             "static_device_us": a.get("device_execution_us"), "dynamic_device_us": b.get("device_execution_us"),
             "static_invoke_us": a.get("device_invoke_us"), "dynamic_invoke_us": b.get("device_invoke_us"),
             "static_delay_us": a.get("delay_us"), "dynamic_delay_us": b.get("delay_us")})
+        equivalence[-1]["output_vector_disagreement"] = (a["output_int8"] != b["output_int8"]
+            if "output_int8" in a and "output_int8" in b else None)
     repeatability = []
     for (fault, image, path), observations in sorted(repeated.items()):
         times = [r["device_execution_us"] for r in observations if "device_execution_us" in r]
         predictions = {r["pred_class"] for r in observations if r.get("status") == "ok"}
+        vectors = {tuple(r["output_int8"]) for r in observations if "output_int8" in r}
         repeatability.append({"fault_signature": fault, "image_id": image, "injection_path": path,
             "repetitions": len(observations), "independent_images": 1,
             "available": sum(r.get("status") == "ok" for r in observations),
             "full_application": sum(full_application(r, 1) for r in observations),
             "distinct_available_predictions": len(predictions),
+            "distinct_output_vectors": len(vectors),
             "device_us_mean": statistics.mean(times) if times else None,
             "device_us_stdev": statistics.stdev(times) if len(times) > 1 else None})
     pd.DataFrame(equivalence).to_csv(output / "injection_equivalence.csv", index=False)
@@ -64,6 +68,12 @@ def diagnostic_reports(rows, output, identity):
         "interpretation": "Classification differences alone do not prove a bug. Inspect availability, full application, delays, temporal variability and build identity separately.",
         "static_application_evidence": "single-path injection_status; dynamic uses ISR member bitmap",
         "hil_executed": identity.get("backend") == "serial"}
+    report["diagnosis"] = {
+        "build_identity_mismatches": sum(r.get("static_firmware_hash") != r.get("dynamic_firmware_hash") for r in equivalence),
+        "nominal_delay_mismatches": sum(r.get("static_delay_us") != r.get("dynamic_delay_us") for r in equivalence),
+        "classification_disagreements": sum(r.get("classification_disagreement") is True for r in equivalence),
+        "within_path_variable_cases": sum(r["distinct_available_predictions"] > 1 for r in repeatability),
+        "interpretation": "Within-path variation is compatible with timing variability; stable cross-path disagreement requires investigation. Neither identifies root cause alone. Historical SFI used another build; its ASR is not a current-build measurement."}
     atomic_write_json(output / "injection_diagnostics.json", report)
     return report
 
