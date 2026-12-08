@@ -23,7 +23,7 @@ adaptive:
     diagnostic_faults: 3
     temporal_slot_count: 3
     # Expand eight spatial seeds across all three slots. These SINGLETONS are
-    # evaluated on the full discovery set, inside the same 90-group budget.
+    # evaluated on the full discovery set, inside the same 200-group budget.
     temporal_search_enabled: true
     temporal_faults: 8
     # Used only by the diagnostic fallback when temporal_search_enabled=false.
@@ -32,20 +32,20 @@ adaptive:
     exclude_previous_validation: true
   initial_sfi_csv: ../runs/registerfi_sfi_balanced_com3_search_validation_v2/classified_results.csv
   initial_sfi_manifest: ../runs/registerfi_sfi_balanced_com3_search_validation_v2/run_manifest.json
-  source_class: 7
-  target_class: 1
+  source_class: 1
+  target_class: 8
   candidate_pool_size: 25  # Audited spatial seeds, before temporal expansion.
   max_group_size: 4
   # 25 original + 24 temporal individuals = 49. Minimum with four levels: 52.
-  # 90 includes every individual and leaves 41 combination evaluations.
-  max_group_evaluations: 90
+  # 200 includes all individuals and leaves the remaining budget for combinations.
+  max_group_evaluations: 200
   search_methods: [diverse]
   diverse_beam_width: 8
   random_seeds: [1337]
   seed: 1337
   pool_policy: stratified
   # Union: intraoperator groups up to four + transient pairs across operators.
-  # The pair quota in Diverse is shared between both domains; total stays 90.
+  # The pair quota in Diverse is shared between both domains; total stays 200.
   combination_domain: mixed
   same_operator_and_slot: false
   require_full_application: true
