@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import time
 from collections import Counter
 from dataclasses import asdict, replace
@@ -72,6 +71,94 @@ def split_images(cfg: ExperimentConfig) -> dict:
             "search_distribution": dict(sorted(Counter(map(str, labels[search])).items())),
             "development_subset": len(search) != len(labels),
             "dataset_manifest_sha256": sha256(manifest_path) if manifest_path.exists() else None}
+
+
+def _select_seed_rows(ranking, a, balanced=False):
+    """Apply shared requested quotas, preserving each policy's selection method."""
+    exploit_n, explore_n = a.seed_quotas()
+    exploit = ranking[:exploit_n]
+    selected = list(exploit)
+    if a.pool_policy == "stratified":
+        from riftv.adaptive_search import diverse_seed_rows
+        # Only the exploration quota uses the existing stratification algorithm.
+        selected.extend(diverse_seed_rows(ranking[len(exploit):],
+                                         a.candidate_pool_size - len(exploit), a.seed))
+    elif a.pool_policy == "legacy":
+        represented = {(r["fault"]["op"], r["fault"]["reg"]) for r in selected}
+        for row in ranking[len(exploit):]:
+            stratum = (row["fault"]["op"], row["fault"]["reg"])
+            if len(selected) >= a.candidate_pool_size:
+                break
+            if stratum not in represented:
+                selected.append(row)
+                represented.add(stratum)
+        if balanced and a.candidate_pool_size >= 2:
+            # Reserve exploration for compatible pairs, including weak individual
+            # seeds. A collection of isolated operator/slot seeds cannot form groups.
+            from collections import defaultdict
+            buckets = defaultdict(list)
+            for row in ranking:
+                f = row["fault"]
+                buckets[(f["op"], f["slot"], f["slots"])].append(row)
+            selected = list(exploit)
+            for bucket in sorted(buckets):
+                rows = buckets[bucket]
+                if len(rows) < 2:
+                    continue
+                present = [r for r in selected if (r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) == bucket]
+                needed = 2 - min(2, len(present))
+                additions = [r for r in reversed(rows) if r not in selected][:needed]
+                if len(selected) + len(additions) <= a.candidate_pool_size:
+                    selected.extend(additions)
+            for row in ranking:
+                if len(selected) == a.candidate_pool_size:
+                    break
+                if row not in selected:
+                    selected.append(row)
+            pairs = Counter((r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) for r in selected)
+            compatible = next((rows for rows in buckets.values() if len(rows) >= 2), None)
+            if compatible and max(pairs.values(), default=0) < 2:
+                pair = [compatible[0], compatible[-1]]
+                prefix = [r for r in selected if r not in pair]
+                selected = prefix[:max(0, a.candidate_pool_size - 2)] + pair
+        for row in ranking[len(exploit):]:
+            if len(selected) >= a.candidate_pool_size:
+                break
+            if row not in selected:
+                selected.append(row)
+    else:
+        raise ValueError("adaptive.pool_policy must be legacy or stratified.")
+
+    exploit_faults = {RegisterFault(**r["fault"]) for r in exploit}
+    selected_seeds = [{"fault": r["fault"],
+                       "category": "exploitation" if RegisterFault(**r["fault"]) in exploit_faults
+                       else "exploration"} for r in selected]
+    actual_exploit = sum(r["category"] == "exploitation" for r in selected_seeds)
+    actual_explore = len(selected) - actual_exploit
+    deviations = []
+    if explore_n / a.candidate_pool_size != a.exploration_fraction:
+        deviations.append({"reason": "integer_quota_rounding",
+                           "detail": "Exploration is rounded up; exploitation is the complementary integer quota."})
+    if len(ranking) < a.candidate_pool_size:
+        deviations.append({"reason": "insufficient_eligible_candidates",
+                           "detail": "Keep available candidates without replacement; exploitation prefix has priority.",
+                           "available": len(ranking), "requested": a.candidate_pool_size})
+    if actual_exploit < len(exploit):
+        deviations.append({"reason": "legacy_balanced_compatible_pair_reservation",
+                           "detail": "Existing compatible-pair fallback replaced exploitation seeds; categories reflect retained coordinates.",
+                           "replaced_exploitation_seeds": len(exploit) - actual_exploit})
+    return selected, {"requested_pool_size": a.candidate_pool_size,
+                      "effective_pool_size": len(selected),
+                      "exploration_fraction": a.exploration_fraction,
+                      "effective_exploration_fraction": actual_explore / len(selected) if selected else None,
+                      "requested_exploitation_seeds": exploit_n,
+                      "requested_exploration_seeds": explore_n,
+                      "exploitation_seeds": actual_exploit,
+                      "exploration_seeds": actual_explore,
+                      "pool_policy": a.pool_policy, "seed": a.seed,
+                      "rounding_rule": "ceil(candidate_pool_size * exploration_fraction)",
+                      "quotas_met": (actual_exploit, actual_explore) == (exploit_n, explore_n),
+                      "deviations": deviations, "selected_seeds": selected_seeds}
 
 
 def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True, capture=None, progress=None) -> list[RegisterFault]:
@@ -318,54 +405,9 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
     ranking.sort(key=lambda r: (tuple(-v for v in selection_key(r, sfi_policy)),
                                 -r["completed"], -r["source_attempts"], -r["control_attempts"],
                                 json.dumps(r["fault"], sort_keys=True)))
-    explore_n = min(a.candidate_pool_size, math.ceil(a.candidate_pool_size * a.exploration_fraction))
-    exploit = ranking[:max(0, a.candidate_pool_size - explore_n)]
-    selected = list(exploit)
-    represented = {(r["fault"]["op"], r["fault"]["reg"]) for r in selected}
-    for row in ranking[len(exploit):]:
-        stratum = (row["fault"]["op"], row["fault"]["reg"])
-        if len(selected) >= a.candidate_pool_size:
-            break
-        if stratum not in represented:
-            selected.append(row)
-            represented.add(stratum)
-    if cfg.balanced_dataset.enabled and a.candidate_pool_size >= 2:
-        # Reserve exploration for compatible pairs, including weak individual
-        # seeds. A collection of isolated operator/slot seeds cannot form groups.
-        from collections import defaultdict
-        buckets = defaultdict(list)
-        for row in ranking:
-            f = row["fault"]
-            buckets[(f["op"], f["slot"], f["slots"])].append(row)
-        selected = list(exploit)
-        for bucket in sorted(buckets):
-            rows = buckets[bucket]
-            if len(rows) < 2:
-                continue
-            present = [r for r in selected if (r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) == bucket]
-            needed = 2 - min(2, len(present))
-            additions = [r for r in reversed(rows) if r not in selected][:needed]
-            if len(selected) + len(additions) <= a.candidate_pool_size:
-                selected.extend(additions)
-        for row in ranking:
-            if len(selected) == a.candidate_pool_size:
-                break
-            if row not in selected:
-                selected.append(row)
-        pairs = Counter((r["fault"]["op"], r["fault"]["slot"], r["fault"]["slots"]) for r in selected)
-        compatible = next((rows for rows in buckets.values() if len(rows) >= 2), None)
-        if compatible and max(pairs.values(), default=0) < 2:
-            selected = selected[:max(0, a.candidate_pool_size - 2)] + [compatible[0], compatible[-1]]
-    for row in ranking[len(exploit):]:
-        if len(selected) >= a.candidate_pool_size:
-            break
-        if row not in selected:
-            selected.append(row)
+    selected, selection_audit = _select_seed_rows(ranking, a, cfg.balanced_dataset.enabled)
     if not ranking:
         blockers.append("No eligible source-class individual with proven injection and audited golden")
-    if a.pool_policy == "stratified":
-        from riftv.adaptive_search import diverse_seed_rows
-        selected = diverse_seed_rows(ranking, a.candidate_pool_size, a.seed)
     def coverage(rows):
         return {"operators": dict(sorted(Counter(str(r["fault"]["op"]) for r in rows).items())),
                 "operator_register_contexts": len({(r["fault"]["op"], r["fault"]["reg"]) for r in rows}),
@@ -384,13 +426,10 @@ def import_sfi(cfg: ExperimentConfig, output_dir: Path, split: dict, strict=True
                   "included": cfg.campaign.register.registers,
                   "excluded": DISCOVERY_REGISTER_EXCLUSIONS,
                   "experiment_scope": "directed discovery; general reliability campaigns may use all registers"},
-              "selection": {"policy": a.selection_policy, "pool_policy": a.pool_policy,
+              "selection": {**selection_audit, "policy": a.selection_policy,
                             "historical_ranking_policy": sfi_policy.selection_policy,
                             "min_source_attempts": a.min_source_attempts,
                             "min_control_attempts": a.min_control_attempts,
-                            "exploration_fraction": a.exploration_fraction,
-                            "exploitation_seeds": len(exploit) if a.pool_policy == "legacy" else int(bool(selected)),
-                            "exploration_seeds": len(selected) - (len(exploit) if a.pool_policy == "legacy" else int(bool(selected))),
                             "coverage_available": coverage(ranking), "coverage_selected": coverage(selected),
                             "selected_faults": [r["fault"] for r in selected]},
               "search_ready": not blockers,

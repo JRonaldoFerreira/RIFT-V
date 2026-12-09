@@ -242,7 +242,7 @@ def stratified_order(items, seed):
 
 
 def diverse_seed_rows(ranking, size, seed):
-    if not ranking:
+    if not ranking or size <= 0:
         return []
     # Architectural context AND observed behaviour. ASR is exploratory only;
     # zero-ASR, preserved and disruptive seeds get a turn too.

@@ -278,8 +278,11 @@ def test_main_yaml_defaults_and_cli_routing(monkeypatch, tmp_path):
     cfg = load_config(path)
     assert cfg.adaptive.workflow.enabled and cfg.adaptive.search_methods == ["diverse"]
     assert cfg.adaptive.random_seeds == [1337] and not cfg.adaptive.exhaustive.enabled
-    assert cfg.resolve_path(cfg.adaptive.validation.subset_npz).name == "mnist_guided_temporal_validation_7_to_1.npz"
-    assert cfg.resolve_output_dir().name == "adaptive_guided_temporal_7_to_1"
+    direction = f"{cfg.adaptive.source_class}_to_{cfg.adaptive.target_class}"
+    assert cfg.resolve_path(cfg.adaptive.validation.subset_npz).name == f"mnist_guided_temporal_validation_{direction}.npz"
+    assert cfg.resolve_output_dir().name == f"adaptive_guided_temporal_{direction}"
+    assert cfg.adaptive.exploration_fraction == 0.25
+    assert cfg.adaptive.seed_quotas() == (18, 7)
     assert cfg.adaptive.pool_policy == "stratified" and cfg.adaptive.output_vector
     assert cfg.adaptive.combination_domain == "mixed" and not cfg.adaptive.same_operator_and_slot
     assert cfg.adaptive.workflow.diagnostic_faults == cfg.adaptive.workflow.temporal_slot_count == 3

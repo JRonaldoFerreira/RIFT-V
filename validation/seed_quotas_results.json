@@ -1,0 +1,28 @@
+{
+  "new_quota_tests": {
+    "passed": 266
+  },
+  "full_suite_initial": {
+    "passed": 636,
+    "failed": 1,
+    "skipped": 11
+  },
+  "workflow_module_recheck": {
+    "passed": 18
+  },
+  "final_unique_cases": {
+    "passed": 637,
+    "skipped": 11
+  },
+  "remaining_failed_cases": [],
+  "note": "Final unique counts combine the full run with the subsequent workflow-module recheck; the full suite was not run a second time.",
+  "corrected_existing_test": "test_main_yaml_defaults_and_cli_routing: expected 7_to_1 but the existing YAML already declared 1_to_8; path assertions now use the configured classes and also check seed quotas.",
+  "yaml_configs_verified": 7,
+  "historical_manifests_verified_unchanged": 4,
+  "hardware_campaigns_run": false,
+  "reports": [
+    "seed_quotas_targeted.xml",
+    "seed_quotas_full.xml",
+    "seed_quotas_workflow.xml"
+  ]
+}

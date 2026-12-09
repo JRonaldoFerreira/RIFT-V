@@ -1,0 +1,30 @@
+[
+  {
+    "path": "runs\\adaptive_guided_temporal_1_to_8\\audit\\sfi_source_manifest.json",
+    "sha256": "fafc4708473eac1c59b7efd27305c8fc55e5ab94c0e120a8000c94ffaba7cf9f",
+    "configured": 0.25,
+    "exploitation": 1,
+    "exploration": 24
+  },
+  {
+    "path": "runs\\adaptive_guided_temporal_5_to_1\\audit\\sfi_source_manifest.json",
+    "sha256": "e6056095436f6e4fd0dd0a615a2cb0cffd9ecd5a41986a08b295cea55e631ba2",
+    "configured": 0.25,
+    "exploitation": 1,
+    "exploration": 24
+  },
+  {
+    "path": "runs\\adaptive_guided_temporal_7_to_1\\audit\\sfi_source_manifest.json",
+    "sha256": "ab5ec5e3c219184e923ff907568c4fc5f4f2fe7ca667f977bee3bee277794a39",
+    "configured": 0.25,
+    "exploitation": 1,
+    "exploration": 24
+  },
+  {
+    "path": "runs\\adaptive_guided_temporal_7_to_9\\audit\\sfi_source_manifest.json",
+    "sha256": "4ef302aaad6641b17b0d9eac5a1c9c29e837cd25ffd172a979b3a3191e5c25c1",
+    "configured": 0.25,
+    "exploitation": 1,
+    "exploration": 24
+  }
+]

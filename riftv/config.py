@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -308,7 +309,7 @@ class AdaptiveConfig:
     # from ranking as a feasible result in the 100-image MNIST pilot.
     min_source_attempts: int = 5
     min_control_attempts: int = 5
-    # One quarter of a 12-seed pool explores other operator/register strata.
+    # Requested exploration quota is ceil(candidate_pool_size * fraction), for both pool policies.
     exploration_fraction: float = 0.25
     # "budget" compares preservation after perfect ASR; "target_asr" is opt-in.
     stop_policy: str = "budget"
@@ -330,6 +331,16 @@ class AdaptiveConfig:
             self.exhaustive = ExhaustiveConfig(**self.exhaustive)
         if not isinstance(self.exhaustive, ExhaustiveConfig):
             raise ValueError("adaptive.exhaustive must be a mapping.")
+
+    def seed_quotas(self) -> tuple[int, int]:
+        """Requested (exploitation, exploration); preserve legacy ceiling rounding."""
+        if type(self.candidate_pool_size) is not int or self.candidate_pool_size < 1:
+            raise ValueError("adaptive.candidate_pool_size must be a positive integer.")
+        if (type(self.exploration_fraction) not in (int, float)
+                or not 0 <= self.exploration_fraction <= 1):
+            raise ValueError("adaptive.exploration_fraction must be a finite number in [0, 1].")
+        exploration = math.ceil(self.candidate_pool_size * self.exploration_fraction)
+        return self.candidate_pool_size - exploration, exploration
 
     def validate(self, campaign: CampaignConfig) -> None:
         for name in ("enabled", "require_initial_sfi", "same_operator_and_slot", "require_full_application", "output_vector"):
@@ -391,8 +402,7 @@ class AdaptiveConfig:
         for key in ("max_unavailability", "min_application_coverage", "target_asr"):
             if not 0 <= getattr(self, key) <= 1:
                 raise ValueError(f"adaptive.{key} must be in [0, 1].")
-        if not 0 <= self.exploration_fraction < 1:
-            raise ValueError("adaptive.exploration_fraction must be in [0, 1).")
+        self.seed_quotas()
         if self.stop_policy not in ("budget", "target_asr"):
             raise ValueError("adaptive.stop_policy must be budget or target_asr.")
         for key in ("min_source_attempts", "min_control_attempts"):

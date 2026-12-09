@@ -44,6 +44,9 @@ adaptive:
   random_seeds: [1337]
   seed: 1337
   pool_policy: stratified
+  # Shared quota rule: ceil(25 * 0.25) = 7 exploration + 18 exploitation.
+  # Set 0.40 for 10 exploration + 15 exploitation; allowed range: [0, 1].
+  exploration_fraction: 0.25
   # Union: intraoperator groups up to four + transient pairs across operators.
   # The pair quota in Diverse is shared between both domains; total stays 200.
   combination_domain: mixed

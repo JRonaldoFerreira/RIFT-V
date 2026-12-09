@@ -382,6 +382,14 @@ medidos nas mesmas imagens de descoberta e participam das combinações, dentro
 das mesmas 90 configurações por estratégia. A ASR permanece a métrica principal;
 nenhum dado de validação orienta a seleção.
 
+Nas políticas `legacy` e `stratified`, `exploration_fraction` solicita
+`ceil(candidate_pool_size * exploration_fraction)` sementes de exploration;
+as demais vagas são de exploitation. O intervalo aceito é `[0, 1]`.
+Com 25 sementes, `0.25` solicita 7 + 18 e `0.40` solicita 10 + 15.
+O manifesto SFI registra cotas solicitadas, categorias por coordenada, contagens
+efetivas e justificativas de divergências, incluindo escassez de candidatos e
+a reserva histórica de pares do `legacy` balanceado.
+
 Consulte [a configuração padrão, os comandos CMD, custos e limitações](docs/adaptive_experiment.md).
 As versões anteriores estão no Git e a documentação histórica fica em `docs/history/`.
 As campanhas originais SFI, MemoryFI, híbridas e grupos estáticos são preservadas.

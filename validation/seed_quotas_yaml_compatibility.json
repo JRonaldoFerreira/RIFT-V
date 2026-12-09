@@ -1,0 +1,58 @@
+[
+  {
+    "config": "configs\\adaptive_experiment.yaml",
+    "policy": "stratified",
+    "requested_pool_size": 25,
+    "exploration_fraction": 0.25,
+    "exploitation": 18,
+    "exploration": 7
+  },
+  {
+    "config": "configs\\registerfi_adaptive.yaml",
+    "policy": "legacy",
+    "requested_pool_size": 12,
+    "exploration_fraction": 0.25,
+    "exploitation": 9,
+    "exploration": 3
+  },
+  {
+    "config": "configs\\registerfi_adaptive_balanced_com3.yaml",
+    "policy": "legacy",
+    "requested_pool_size": 25,
+    "exploration_fraction": 0.25,
+    "exploitation": 18,
+    "exploration": 7
+  },
+  {
+    "config": "configs\\registerfi_adaptive_com3_20261202.yaml",
+    "policy": "legacy",
+    "requested_pool_size": 25,
+    "exploration_fraction": 0.25,
+    "exploitation": 18,
+    "exploration": 7
+  },
+  {
+    "config": "configs\\registerfi_adaptive_historical.yaml",
+    "policy": "legacy",
+    "requested_pool_size": 12,
+    "exploration_fraction": 0.25,
+    "exploitation": 9,
+    "exploration": 3
+  },
+  {
+    "config": "configs\\registerfi_adaptive_pilot36.yaml",
+    "policy": "legacy",
+    "requested_pool_size": 12,
+    "exploration_fraction": 0.25,
+    "exploitation": 9,
+    "exploration": 3
+  },
+  {
+    "config": "configs\\registerfi_adaptive_resilient_com3.yaml",
+    "policy": "legacy",
+    "requested_pool_size": 25,
+    "exploration_fraction": 0.25,
+    "exploitation": 18,
+    "exploration": 7
+  }
+]
