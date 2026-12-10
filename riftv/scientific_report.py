@@ -305,6 +305,8 @@ def generate_report(output):
         "development": manifest["split"], "validation": manifest.get("validation_dataset"),
         "host_code_sha256": manifest["host_code_sha256"], "frozen_selection_sha256": frozen_hash,
         "validation_complete": validation_complete, "validation_used_for_selection": False,
+        "excluded_component_references": frozen.get("excluded_component_references", []),
+        "component_reference_compatibility": manifest.get("component_reference_compatibility"),
         "selection_policy": manifest["config"].get("selection_policy", "asr_then_preservation"),
         "neural_guidance": neural_guidance,
         "temporal_resolution": ("Bounded multi-slot proposals enter the common search pool. All singles are remeasured on full discovery data inside each method budget; original SFI coordinates stay distinct."
@@ -334,6 +336,10 @@ def generate_report(output):
         lines.append(f"| {row['method']} | {row['flips']} | {search_text} | "
             f"{independent('target_successes', 'source_attempts')} | {independent('preserved', 'control_attempts')} | "
             f"{independent('completed', 'dispatched')} | {independent('full_application', 'dispatched')} |")
+    if frozen.get("excluded_component_references"):
+        lines += ["", f"Seleção final: {len(frozen['excluded_component_references'])} combinações concluídas foram excluídas "
+            "por referências individuais incompletas ou ausentes. Os perfis escolhidos são os melhores entre os comparáveis; "
+            "os resultados da busca permanecem no checkpoint e os motivos estão em audit/best_group.json."]
     lines += ["", "ASR integral e preservação usam todas as imagens golden-correct elegíveis; crashes, timeouts e aplicação incompleta nunca contam como sucesso. "
         "Disponibilidade usa respostas válidas / inferências despachadas. Aplicação completa usa bitmap completo / tentativas despachadas. "
         "Avaliações censuradas são incompletas e não são ranqueadas como medições finais.", "",

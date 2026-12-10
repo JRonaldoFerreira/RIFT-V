@@ -36,6 +36,7 @@ def diagnostic_reports(rows, output, identity):
             "firmware_hash": identity.get("firmware_hash"),
             "static_firmware_hash": a.get("firmware_hash"), "dynamic_firmware_hash": b.get("firmware_hash"),
             "static_available": available[0], "dynamic_available": available[1],
+            "nominal_delay_comparable": all(available),
             "availability_disagreement": available[0] != available[1],
             "static_pred": a.get("pred_class"), "dynamic_pred": b.get("pred_class"),
             "classification_disagreement": a.get("pred_class") != b.get("pred_class") if all(available) else None,
@@ -70,7 +71,9 @@ def diagnostic_reports(rows, output, identity):
         "hil_executed": identity.get("backend") == "serial"}
     report["diagnosis"] = {
         "build_identity_mismatches": sum(r.get("static_firmware_hash") != r.get("dynamic_firmware_hash") for r in equivalence),
-        "nominal_delay_mismatches": sum(r.get("static_delay_us") != r.get("dynamic_delay_us") for r in equivalence),
+        "nominal_delay_mismatches": sum(r["nominal_delay_comparable"]
+            and r.get("static_delay_us") != r.get("dynamic_delay_us") for r in equivalence),
+        "nominal_delay_unavailable_pairs": sum(not r["nominal_delay_comparable"] for r in equivalence),
         "classification_disagreements": sum(r.get("classification_disagreement") is True for r in equivalence),
         "within_path_variable_cases": sum(r["distinct_available_predictions"] > 1 for r in repeatability),
         "interpretation": "Within-path variation is compatible with timing variability; stable cross-path disagreement requires investigation. Neither identifies root cause alone. Historical SFI used another build; its ASR is not a current-build measurement."}

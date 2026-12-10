@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 # LF/CRLF variants are generated from the reviewed before/after source bytes.
 OBSERVABILITY_BEFORE = {'adaptive_campaign.py': ('87ac3541f88b70c0e42061bb400116bfb9d983b9b560dad645e785bb3fcd7fe0',
@@ -46,3 +47,64 @@ def observability_compatible_context(current, previous):
     compatible = {**current, "host_code_sha256": old}
     digest = hashlib.sha256(json.dumps(compatible, sort_keys=True).encode()).hexdigest()
     return compatible if digest == previous.get("context") else current
+
+
+# This patch only filters final representatives and reports their exclusions.
+# Search proposals, measurements, metrics, configuration and budgets are unchanged.
+COMPONENT_REFERENCE_BEFORE = {
+    "adaptive_comparison.py": ("685d78e3d4cb5ed4616e3f76318a3518d8b4ff5752422f01c110a1be14f7b140",
+                               "9911b9da2109e12033710347276751e611b20ca3f56f877820ef5f2865a2ad85"),
+    "adaptive_campaign.py": ("26557ec774108e3912656ba06e3f717806312c0173d46b9562faff1b12a21ef0",
+                             "c9b3536e9b58a684ebc1a9aeeb3a1eebc3fb8e655af4db3221238bc3b54859d7"),
+    "scientific_report.py": ("606269094bb475d7ca697c246d235fc3646a49dffe555b0fb4e87999ab8c2681",
+                             "8c060c0dd7facb3322d301e0a7db35e476f0cc6d2e9f63843dcb7dcfb81b19ea"),
+}
+COMPONENT_REFERENCE_AFTER = {
+    "adaptive_comparison.py": ("4f4e339d90a0513ccc20683e0ecfafc77ffdbd9b2e554091099daf666d3bff70",
+                               "cd09e40885cee898fd20a4729d2d253c2b4c2b3052519291af89f9f88e0611df"),
+    "adaptive_campaign.py": ("861d3dd696905dbdd53fa5420342d4308b96a3b5bd6d852aee47b9918810dcd9",
+                             "ad979a45de57fb93c44853b4d871a7ba92a23b708a07612ab9f9b493df0d4291"),
+    "scientific_report.py": ("715c4a5ed9b701d0224998bb7408fdce187f311df08ccf22c46380da32e9a204",
+                             "8f97d770946dc4224fa78e216d4e365df921a1d60eac6ff4f0d9ecb0294aa9c0"),
+}
+
+
+def component_reference_compatible_context(current, previous, output):
+    """Reuse unchanged search evidence for this exact pre-selection repair only.
+
+    A first migration requires a checkpoint and no frozen selection/validation.
+    Later resumes require the same explicitly recorded runtime sources, so a
+    frozen selection is never changed by applying this compatibility exception.
+    """
+    if previous is None:
+        return current
+    old, new = previous.get("host_code_sha256", {}), current["host_code_sha256"]
+    if set(old) != set(new):
+        return current
+    changed = {name for name in old if old[name] != new[name]}
+    if not changed or not changed <= set(COMPONENT_REFERENCE_BEFORE):
+        return current
+    if any(old[name] not in COMPONENT_REFERENCE_BEFORE[name]
+           or new[name] not in COMPONENT_REFERENCE_AFTER.get(name, ()) for name in changed):
+        return current
+    compatible = {**current, "host_code_sha256": old}
+    digest = hashlib.sha256(json.dumps(compatible, sort_keys=True).encode()).hexdigest()
+    if digest != previous.get("context"):
+        return current
+    output = Path(output)
+    recorded = previous.get("component_reference_compatibility")
+    if recorded is not None:
+        if (recorded.get("patch") != "complete-component-references-v1"
+                or recorded.get("runtime_host_code_sha256") != new):
+            return current
+    else:
+        markers = ("best_group.json", "selection_frozen.json", "evaluation_started.json",
+                   "validation_golden.json", "validation_evaluation_cache.json", "validation_report.json")
+        if any((output / name).exists() for name in markers):
+            return current
+        checkpoint = output / "checkpoint.json"
+        if not checkpoint.exists():
+            return current
+        if json.loads(checkpoint.read_text(encoding="utf-8")).get("context") != previous.get("context"):
+            return current
+    return compatible

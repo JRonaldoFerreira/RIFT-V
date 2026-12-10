@@ -182,6 +182,10 @@ class AdaptiveCampaign:
         previous = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
         runtime_host = context_data["host_code_sha256"]
         context_data = storage_compatible_context(context_data, previous)
+        from riftv.adaptive_compatibility import component_reference_compatible_context
+        component_context = component_reference_compatible_context(context_data, previous, self.out)
+        component_patch = component_context is not context_data
+        context_data = component_context
         self.context = hashlib.sha256(json.dumps(context_data, sort_keys=True).encode()).hexdigest()
         manifest = {"context": self.context, **context_data, "protocol_version": PROTOCOL_VERSION,
                     "serial": asdict(self.cfg.serial), "firmware_identity": "ESP-IDF app ELF SHA256",
@@ -190,10 +194,21 @@ class AdaptiveCampaign:
                     "incomplete_ranking": "below every complete evaluation; never selected for independent validation",
                     "backend": "serial" if self.owns_client else "injected_client"}
         if previous is not None and previous["context"] != self.context:
-            raise ValueError("Adaptive session context changed. Use a new run directory.")
+            restart = None
+            if self.cfg.adaptive.workflow.enabled:
+                from riftv.adaptive_workflow import archive_failed_gate_context
+                restart = archive_failed_gate_context(self.out, context_data, previous)
+            if restart is None:
+                raise ValueError("Adaptive session context changed. Use a new run directory.")
+            manifest["pre_search_restart"] = restart
+            self._notify("hardware_status", detail="Archived failed consistency gate context; restarting diagnostics before search")
+        elif previous is not None and "pre_search_restart" in previous:
+            manifest["pre_search_restart"] = previous["pre_search_restart"]
         if runtime_host != context_data["host_code_sha256"]:
-            manifest["observability_compatibility"] = {
-                "patch": "adaptive-observability-v1", "context_preserved": True,
+            key = "component_reference_compatibility" if component_patch else "observability_compatibility"
+            manifest[key] = {
+                "patch": "complete-component-references-v1" if component_patch else "adaptive-observability-v1",
+                "context_preserved": True,
                 "runtime_host_code_sha256": runtime_host}
         _write(self.out / "golden.json", list(golden.values()))
         if self.cfg.adaptive.output_vector:
@@ -563,12 +578,14 @@ class AdaptiveCampaign:
                     if key not in frozen_keys and key in search.cache and search.cache[key].get("evaluation_completed", True):
                         winners[f"component_{len(frozen_keys)}"] = search.cache[key]
                         frozen_keys.add(key)
+        excluded_components = []
         if self.cfg.adaptive.workflow.enabled:
             from riftv.adaptive_comparison import freeze_representatives
-            winners = freeze_representatives(search)
+            winners = freeze_representatives(search, excluded_components)
         self._notify("phase_started", phase="Freezing selected groups")
         _write(self.out / "best_group.json", {"context": self.context, "frozen": True,
                                               "selected": winners, "excluded_incomplete_methods": excluded,
+                                              "excluded_component_references": excluded_components,
                                               "validation_used_for_selection": False})
         _write(self.out / "selection_frozen.json", {
             "context": self.context, "selected_groups_sha256": sha256(self.out / "best_group.json"),

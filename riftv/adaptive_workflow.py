@@ -135,11 +135,80 @@ def prepare_workflow(cfg, audit, pool_path=None):
     return plan
 
 
-def minimum_diagnostic(campaign):
-    """Strict, small consistency gate; failure preserves evidence and stops selection."""
-    from riftv.adaptive_diagnostics import run_diagnostic
+def _diagnostic_completed(row, size, firmware_hash):
+    """Accept recovered inference unavailability without treating it as valid output."""
     from riftv.adaptive_protocol import ProtocolError
     from riftv.targeted_metrics import full_application, truth
+    status = row.get("status")
+    reason = None
+    if row.get("firmware_hash") != firmware_hash:
+        reason = "firmware identity mismatch"
+    elif not truth(row.get("dispatched", False)) or truth(row.get("inferred", False)):
+        reason = "missing physical dispatch"
+    elif status in ("ok", "invoke_failed"):
+        if not truth(row.get("result_seen", False)) or not truth(row.get("job_ack_seen", False)):
+            reason = "missing result or job acknowledgement"
+        elif not full_application(row, size):
+            reason = "partial injection"
+    elif status in ("crash", "timeout"):
+        if (row.get("recovery_method") in (None, "", "none")
+                or truth(row.get("recovery_failed", False))):
+            reason = "inference unavailable without verified recovery"
+        elif status == "crash" and not (truth(row.get("confirmed_crash", False))
+                                         and truth(row.get("boot_seen", False))):
+            reason = "crash without reboot evidence"
+        elif truth(row.get("result_seen", False)) and not full_application(row, size):
+            reason = "partial injection in observed result"
+    else:
+        reason = "invalid response status"
+    if reason:
+        raise ProtocolError(f"Consistency gate failed: {reason}; status={status}, "
+                            f"image={row.get('image_id')}, path={row.get('injection_path')}, "
+                            f"repetition={row.get('repetition')}.")
+    return status == "ok"
+
+
+def archive_failed_gate_context(output, current, previous):
+    """Start a new host context only when a failed gate prevented all search work."""
+    import hashlib
+    output = Path(output)
+    old_hosts = previous.get("host_code_sha256", {})
+    new_hosts = current["host_code_sha256"]
+    changed = {name for name in old_hosts if old_hosts[name] != new_hosts.get(name)}
+    if (set(old_hosts) != set(new_hosts) or not changed
+            or not changed <= {"adaptive_campaign.py", "adaptive_workflow.py", "adaptive_diagnostics.py"}):
+        return None
+    # Config, firmware, datasets, golden references and all other sources still match.
+    old_identity = {**current, "host_code_sha256": old_hosts}
+    if hashlib.sha256(json.dumps(old_identity, sort_keys=True).encode()).hexdigest() != previous.get("context"):
+        return None
+    markers = ("checkpoint.json", "candidates.jsonl", "search_domain.json", "search_trajectory.jsonl",
+               "observations.jsonl", "observations.csv", "scores.csv", "comparison.json",
+               "best_group.json", "selection_frozen.json", "evaluation_started.json",
+               "validation_evaluation_cache.json", "validation_observations.jsonl", "validation_report.json")
+    if any((output / name).exists() for name in markers):
+        return None
+    sessions = sorted((output / "diagnostics").glob("session_*"))
+    if not sessions:
+        return None
+    for session in sessions:
+        gate = session / "gate.json"
+        if not gate.exists() or json.loads(gate.read_text(encoding="utf-8")).get("passed") is not False:
+            return None
+    root = output / "diagnostics"
+    number = 1
+    while (root / f"pre_search_manifest_{number:04d}.json").exists():
+        number += 1
+    archive = root / f"pre_search_manifest_{number:04d}.json"
+    atomic_write_json(archive, previous)
+    return {"previous_context": previous["context"], "previous_manifest": str(archive.relative_to(output)),
+            "reason": "Diagnostic host update after failed gate; no search evaluations exist."}
+
+
+def minimum_diagnostic(campaign):
+    """Check completed evidence; recovered crashes/timeouts remain unavailable trials."""
+    from riftv.adaptive_diagnostics import run_diagnostic
+    from riftv.adaptive_protocol import ProtocolError
     client = campaign.client
     golden = dict(client.golden)
     images = [next(i for i in campaign.split["search"] if golden[i]["label"] == golden[i]["pred_class"]
@@ -160,17 +229,30 @@ def minimum_diagnostic(campaign):
                                 campaign.cfg.adaptive.workflow.diagnostic_repetitions, output)
         rows = [json.loads(line) for line in (output / "diagnostic_observations.jsonl").read_text(encoding="utf-8").splitlines()]
         expected = 4 * len(faults) * campaign.cfg.adaptive.workflow.diagnostic_repetitions
-        if len(rows) != expected or any(r.get("status") != "ok" or not full_application(r, 1)
-                or not truth(r.get("dispatched", False)) or not truth(r.get("job_ack_seen", False))
-                or r.get("firmware_hash") != client.firmware_hash for r in rows):
-            raise ProtocolError("Consistency gate failed: missing/invalid response, partial injection or firmware identity mismatch.")
+        if len(rows) != expected:
+            raise ProtocolError(f"Consistency gate failed: missing observations ({len(rows)}/{expected}).")
+        completed = [r for r in rows if _diagnostic_completed(r, 1, client.firmware_hash)]
+        completed_paths = {}
+        for row in completed:
+            key = (row["fault_signature"], row["image_id"], row["repetition"])
+            completed_paths.setdefault(key, set()).add(row["injection_path"])
+        paired_images = {key[1] for key, paths in completed_paths.items()
+                         if paths == {"static_single", "dynamic"}}
+        if paired_images != set(images):
+            raise ProtocolError("Consistency gate failed: insufficient completed paired observations for source/control images; recovered unavailable trials cannot verify path consistency.")
         stable_disagreements = []
         variable_cases = []
+        unavailable_cases = []
         for image in images:
             for key in {r["fault_signature"] for r in rows}:
-                predictions = [{r["pred_class"] for r in rows if r["image_id"] == image
+                predictions = [{r["pred_class"] for r in completed if r["image_id"] == image
                                 and r["fault_signature"] == key and r["injection_path"] == path}
                                for path in ("static_single", "dynamic")]
+                if any(r["status"] != "ok" for r in rows
+                       if r["image_id"] == image and r["fault_signature"] == key):
+                    unavailable_cases.append({"image_id": image, "fault_signature": key})
+                if not all(predictions):
+                    continue
                 if any(len(p) > 1 for p in predictions):
                     variable_cases.append({"image_id": image, "fault_signature": key})
                 elif predictions[0] != predictions[1]:
@@ -188,9 +270,9 @@ def minimum_diagnostic(campaign):
                     distributed.append(row)
                     with (output / "distributed_observations.jsonl").open("a", encoding="utf-8") as stream:
                         stream.write(json.dumps(row, allow_nan=False) + "\n")
-                    if (row.get("status") != "ok" or not full_application(row, 2)
-                            or not truth(row.get("job_ack_seen", False)) or row.get("firmware_hash") != client.firmware_hash):
-                        raise ProtocolError("Consistency gate failed: distributed pair lacks complete member application.")
+                    _diagnostic_completed(row, 2, client.firmware_hash)
+            if {r["image_id"] for r in distributed if r["status"] == "ok"} != set(images):
+                raise ProtocolError("Consistency gate failed: insufficient completed distributed pair observations for source/control images.")
         if not campaign.cfg.adaptive.workflow.temporal_search_enabled:
             temporal_diagnostic(campaign, output, golden)
         client.clear_group()
@@ -205,6 +287,9 @@ def minimum_diagnostic(campaign):
         atomic_write_json(output / "gate.json", {"passed": True, "context": campaign.context,
             "faults": [asdict(f) for f in faults], "development_image_ids": images,
             "trials": report["observations"], "distributed_trials": len(distributed),
+            "completed_trials": len(completed), "unavailable_trials": len(rows) - len(completed),
+            "distributed_unavailable_trials": sum(r["status"] != "ok" for r in distributed),
+            "unavailable_cases": unavailable_cases,
             "within_path_variable_cases": variable_cases,
             "interpretation": "Limited consistency check; no timing equivalence or historical SFI reproduction claim."})
     except BaseException as exc:

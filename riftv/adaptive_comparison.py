@@ -8,19 +8,40 @@ from riftv.adaptive_search import RegisterFault, signature, group_domain, neural
 from riftv.targeted_metrics import full_application
 
 
-def freeze_representatives(search):
+def freeze_representatives(search, excluded_components=None):
     """Only development scores choose profiles; strongest ASR single is explicit.
 
     Feasibility constraints still guide search, but cannot lower the reported
     global individual reference to manufacture a combinatorial advantage.
+    A complete combination also needs complete individual references for its
+    local comparison. Censored components do not invalidate other candidates.
     """
     complete = {k: v for k, v in search.cache.items() if v.get("evaluation_completed", True)}
+    singles = {signature(RegisterFault(**f) for f in s["faults"]): s
+               for s in complete.values() if s["group_size"] == 1}
+    eligible = {}
+    for key, candidate in complete.items():
+        missing = []
+        for fault in candidate["faults"]:
+            part = signature([RegisterFault(**fault)])
+            if part not in singles:
+                missing.append({"signature": part, "fault": fault,
+                    "reason": "incomplete" if part in search.cache else "missing",
+                    "stop_reason": search.cache.get(part, {}).get("stop_reason")})
+        if missing:
+            if excluded_components is not None:
+                excluded_components.append({"signature": key, "group_id": candidate["group_id"],
+                    "group_size": candidate["group_size"], "reason": "incomplete_individual_references",
+                    "methods": [name for name, keys in search.methods.items() if key in keys],
+                    "components": missing})
+        else:
+            eligible[key] = candidate
     def best(keys):
-        return max((complete[k] for k in keys if k in complete),
+        return max((eligible[k] for k in keys if k in eligible),
                    key=lambda s: (s["asr_integral"], s["preservation_integral"],
                                   *neural_selection_value(s, search.cfg),
                                   s["availability"], -s["group_id"]), default=None)
-    single = best(k for k in complete if complete[k]["group_size"] == 1)
+    single = best(k for k in eligible if eligible[k]["group_size"] == 1)
     if single is None:
         raise ValueError("No complete individual reference; independent validation cannot start.")
     selected = {"best_single": single}
@@ -31,12 +52,10 @@ def freeze_representatives(search):
                 selected[f"{method}_size_{size}"] = winner
         if getattr(search.cfg, "combination_domain", "intra_operator") == "mixed":
             for domain in ("intra_operator", "inter_operator"):
-                winner = best(k for k in keys if complete.get(k, {}).get("group_size") == 2
-                              and group_domain(RegisterFault(**f) for f in complete[k]["faults"]) == domain)
+                winner = best(k for k in keys if eligible.get(k, {}).get("group_size") == 2
+                              and group_domain(RegisterFault(**f) for f in eligible[k]["faults"]) == domain)
                 if winner is not None:
                     selected[f"{method}:{domain}_size_2"] = winner
-    singles = {signature(RegisterFault(**f) for f in s["faults"]): s
-               for s in complete.values() if s["group_size"] == 1}
     frozen = {signature(RegisterFault(**f) for f in s["faults"]) for s in selected.values()}
     for score in list(selected.values()):
         for fault in score["faults"]:

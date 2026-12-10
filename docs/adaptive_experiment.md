@@ -27,6 +27,10 @@ Se usar `--run-dir`, ele indica a raiz do experimento, não sua subpasta `audit`
 
 Campanhas anteriores devem ser retomadas com sua versão original do Git. As mudanças de metodologia e código invalidam a identidade dos checkpoints antigos; o fluxo novo exige outro diretório e novas imagens independentes.
 
+Uma atualização do diagnóstico pode reiniciar uma sessão que falhou nessa etapa antes de qualquer avaliação de busca. Isso exige configuração, firmware, datasets e referências golden idênticos, todos os diagnósticos anteriores reprovados e ausência de checkpoints, candidatos ou observações de busca. O manifesto anterior fica em `audit/diagnostics/pre_search_manifest_*.json`; a nova sessão recebe a identidade do código atual e refaz o diagnóstico.
+
+No diagnóstico, crashes confirmados e timeouts com recuperação verificada são observações indisponíveis. Eles ficam registrados, sem virar predições ou divergências de atraso. A comparação exige ao menos um par concluído nos dois caminhos para cada imagem de origem/controle; o par distribuído também precisa de observações concluídas para essas imagens. Respostas concluídas com injeção parcial, ACK ausente, identidade divergente ou diferenças estáveis entre caminhos continuam interrompendo a busca. `gate.json` separa `completed_trials` e `unavailable_trials`.
+
 ## Parâmetros e domínio padrão
 
 Edite `adaptive.source_class`, `adaptive.target_class` e `adaptive.max_group_evaluations` no YAML. Os caminhos de saída e validação expandem `{source}` e `{target}` automaticamente. Para repetir um experimento após alterar decisões, orçamento ou código, escolha **novos caminhos de saída e de validação**, sem substituir os dados já examinados.
@@ -110,6 +114,10 @@ O diagnóstico usa o caminho estático individual no **mesmo binário adaptativo
 A preparação exclui IDs originais e hashes de pixels de todas as imagens de desenvolvimento, de datasets locais `models/*validation*.npz` e de caminhos adicionais em `adaptive.validation.previously_examined_npz`. Reserva, com seed fixa, 100 imagens da origem e 100 controles estratificados entre as demais classes. Dados históricos são apenas lidos. O novo NPZ e seu manifesto não são sobrescritos. Datasets examinados fora desse inventário devem ser declarados; a ferramenta não conhece exposições externas não registradas.
 
 O firmware contém desenvolvimento e validação no mesmo binário, com intervalos separados de IDs. O golden independente só é executado após gravar `best_group.json`, `selection_frozen.json` e o bloqueio durável `evaluation_started.json`. O indivíduo global, o melhor grupo completo de cada cardinalidade por método e todos os seus componentes são congelados antes da validação. Grupos idênticos são medidos uma vez por fase. Nenhuma escolha de perfil usa ASR independente.
+
+A combinação escolhida também precisa de referências individuais completas para todos os seus componentes. Quando um componente é censurado pelos limites de crashes/recuperações, a seleção usa a melhor combinação comparável disponível da mesma cardinalidade e domínio. As combinações excluídas e seus motivos ficam em `audit/best_group.json` (`excluded_component_references`) e no manifesto final; o relatório informa essa limitação. Se nenhuma combinação for comparável, os indivíduos e demais cardinalidades continuam disponíveis. Os resultados censurados permanecem no checkpoint e não são repetidos para contornar o orçamento.
+
+A correção `complete-component-references-v1` permite retomar a busca salva antes do congelamento, com os hashes exatos de código anterior/atual e toda a configuração, firmware, dados e referências inalterados. O contexto do checkpoint é preservado e os hashes do código em execução ficam em `manifest.json/component_reference_compatibility`. Uma seleção já congelada pela versão anterior impede essa migração; as retomadas posteriores da correção preservam a seleção congelada.
 
 Antes da primeira inferência independente, um arquivo `.usage.json` junto ao novo NPZ vincula sua exposição ao experimento e à seleção congelada. A retomada mantém esse vínculo; outro diretório ou seleção exige novas imagens. Uma campanha iniciada também bloqueia nova preparação sobre seus artefatos. A geração do relatório verifica os locks, a identidade golden, as contagens e a margem direcionada recalculadas dos registros comprometidos.
 

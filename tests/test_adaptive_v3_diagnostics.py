@@ -41,12 +41,21 @@ def test_diagnostic_fails_closed_on_old_firmware():
 
 
 def test_unavailable_is_not_classification_difference(tmp_path):
-    row = dict(fault_signature="f", image_id=0, repetition=0, pred_class=1, status="ok", applied_mask=1)
+    row = dict(fault_signature="f", image_id=0, repetition=0, pred_class=1, status="ok", applied_mask=1, delay_us=50)
     rows = [{**row, "injection_path": "static_single"},
-            {**row, "injection_path": "dynamic", "status": "timeout", "pred_class": -1}]
+            {**row, "injection_path": "dynamic", "status": "timeout", "pred_class": -1, "delay_us": None}]
     report = diagnostic_reports(rows, tmp_path, {})
     assert report["paired_trials"] == 1
     import pandas as pd
     pair = pd.read_csv(tmp_path / "injection_equivalence.csv").iloc[0]
     assert pair.availability_disagreement
     assert pd.isna(pair.classification_disagreement)
+    assert report["diagnosis"]["nominal_delay_mismatches"] == 0
+    assert report["diagnosis"]["nominal_delay_unavailable_pairs"] == 1
+
+
+def test_completed_nominal_delay_mismatch_is_preserved(tmp_path):
+    row = dict(fault_signature="f", image_id=0, repetition=0, pred_class=1, status="ok", applied_mask=1)
+    report = diagnostic_reports([{**row, "injection_path": "static_single", "delay_us": 50},
+                                 {**row, "injection_path": "dynamic", "delay_us": 51}], tmp_path, {})
+    assert report["diagnosis"]["nominal_delay_mismatches"] == 1
